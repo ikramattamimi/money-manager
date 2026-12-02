@@ -35,6 +35,7 @@ import AccountTotalForm from '@/components/money/AccountTotalForm.vue';
 import NetWorthSpark from '@/components/money/NetWorthSpark.vue';
 import TotalCard from '@/components/money/TotalCard.vue';
 import { accountsApi, type Account, type AccountTotal } from '@/features/accounts/api';
+import type { TablesUpdate } from '@/lib/database.types';
 import { accountKeys } from '@/features/accounts/keys';
 import { groupStyle } from '@/features/accounts/style';
 import { useAccountMonths, useAccountYear } from '@/features/accounts/useAccountMonth';
@@ -53,8 +54,9 @@ import { MONTHS_LONG, MONTHS_SHORT } from '@/lib/time';
 definePageMeta({ layout: 'app' });
 useHead({ title: 'Akun · Money Manager' });
 
-const { canEdit, book } = useActiveBook();
-const { accounts, grouped, groups, active, totalViews, totalById } = useAccounts();
+const { canEdit, book, bookId } = useActiveBook();
+const { accounts, grouped, groups, active, totalViews, totalById, totalIdsOf, inTotal } =
+  useAccounts();
 const hasTotals = computed(() => totalViews.value.length > 0);
 const mutations = useAccountMutations();
 
@@ -92,7 +94,7 @@ const strip = computed(() => {
   let assets = 0;
   let debts = 0;
   for (const a of active.value) {
-    if (!a.include_in_total) continue;
+    if (!inTotal(a)) continue;
     const b = balanceOf(a);
     if (b >= 0) assets += b;
     else debts -= b;
@@ -184,12 +186,13 @@ const subtitleOf = (a: Account) => {
     .filter(Boolean)
     .join(' · ');
 };
-/** Nama total hanya perlu ditulis kalau ada lebih dari satu total */
+/** Nama total yang diikuti akun (satu akun bisa di beberapa total) */
 const totalLabel = (a: Account) => {
-  const total = a.total_id ? totalById.value.get(a.total_id) : undefined;
-  if (!total && !a.include_in_total) return 'tidak ikut total';
-  if (!total) return hasTotals.value ? 'tidak ikut total' : '';
-  return totalViews.value.length > 1 ? total.name : '';
+  const names = totalIdsOf(a.id)
+    .map((id) => totalById.value.get(id)?.name)
+    .filter(Boolean);
+  if (names.length) return names.join(', ');
+  return !hasTotals.value && a.include_in_total ? '' : 'tidak ikut total';
 };
 
 const sorting = ref(false);
@@ -236,12 +239,9 @@ function tapRow(a: Account) {
 const bulkBusy = ref(false);
 const BULK_BTN =
   'flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-[14px] bg-fill text-xs font-semibold text-primary-accent transition-transform duration-150 ease-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-5';
-type Field = 'group_id' | 'include_in_total' | 'archived' | 'total_id';
-/** Total akun: ikut total aset = masuk salah satu total */
-const patchFor = <F extends Field>(field: F, value: Account[F]) =>
-  field === 'total_id'
-    ? { total_id: value as string | null, include_in_total: value !== null }
-    : { [field]: value };
+type Field = 'group_id' | 'include_in_total' | 'archived';
+const patchFor = <F extends Field>(field: F, value: Account[F]): TablesUpdate<'accounts'> =>
+  ({ [field]: value }) as TablesUpdate<'accounts'>;
 /** Ubah satu kolom untuk semua akun terpilih, dengan Urungkan ke nilai lama */
 async function bulkSet<F extends Field>(field: F, value: Account[F], message: string) {
   const list = chosen.value;
@@ -275,13 +275,39 @@ function moveTo(groupId: string, name: string) {
   bulkSet('group_id', groupId, `dipindah ke ${name}`);
 }
 
-// Total akun: pilih total (atau buat baru) untuk akun terpilih
+// Total akun: pilih total (atau buat baru) untuk akun terpilih. Satu akun boleh
+// masuk beberapa total, jadi pilihan di sini menambahkannya ke total itu.
 const totalPicker = ref(false);
 const creatingTotal = ref(false);
 watch(totalPicker, (open) => open || (creatingTotal.value = false));
+/** Masukkan akun terpilih ke satu total, atau keluarkan dari semua total */
+async function bulkMembers(totalId: string | null, name: string) {
+  const list = chosen.value;
+  if (!list.length) return;
+  bulkBusy.value = true;
+  const ids = list.map((a) => a.id);
+  const before = new Map(ids.map((id) => [id, totalIdsOf(id)] as const));
+  try {
+    if (totalId) await accountsApi.addMembers(bookId.value!, ids, totalId);
+    else await accountsApi.clearMembers(ids);
+    await client.invalidateQueries({ queryKey: accountKeys.all });
+    stopSelecting();
+    toast.show(`${list.length} akun ${name}`, () =>
+      Promise.all(
+        [...before].map(([id, totalIds]) => accountsApi.setMembers(bookId.value!, id, totalIds)),
+      )
+        .then(() => client.invalidateQueries({ queryKey: accountKeys.all }))
+        .catch((e: Error) => toast.show(e.message)),
+    );
+  } catch (e) {
+    toast.show((e as Error).message);
+  } finally {
+    bulkBusy.value = false;
+  }
+}
 function setTotal(totalId: string | null, name: string) {
   totalPicker.value = false;
-  bulkSet('total_id', totalId, totalId ? `masuk ${name}` : 'tidak ikut total');
+  bulkMembers(totalId, totalId ? `masuk ${name}` : 'tidak ikut total');
 }
 
 // ---------- urutkan grup (mode Urutkan) ----------

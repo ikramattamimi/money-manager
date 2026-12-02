@@ -1,4 +1,4 @@
-import type { Transaction } from '@/features/transactions/api';
+import { TX_SELECT, withLinks, type Transaction } from '@/features/transactions/api';
 import type { Database } from '@/lib/database.types';
 import { useSupabase } from '@/lib/supabase';
 
@@ -55,7 +55,7 @@ export const statsApi = {
   ): Promise<Transaction[]> {
     const { data, error } = await useSupabase()
       .from('transactions')
-      .select('*')
+      .select(TX_SELECT)
       .eq('book_id', bookId)
       .eq('type', type)
       .eq('is_adjustment', false)
@@ -65,7 +65,7 @@ export const statsApi = {
       .order('occurred_at', { ascending: false })
       .limit(2000);
     if (error) throw new Error('Gagal memuat transaksi tanpa kategori.', { cause: error });
-    return data;
+    return (data as unknown as Parameters<typeof withLinks>[0][]).map(withLinks);
   },
 
   /** Total per catatan (toko/tempat) untuk [from, to), terbesar dulu */

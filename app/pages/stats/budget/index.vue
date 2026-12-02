@@ -30,18 +30,28 @@ const budgetOf = (id: string | null) => views.value.find((v) => v.category_id ==
 const open = ref<string | null>(null);
 
 const rows = computed(() =>
-  categories.tree('expense').map((p) => ({
-    id: p.id,
-    label: p.name,
-    icon: categoryIcon(p.icon),
-    tone: asTone(p.tone),
-    budget: budgetOf(p.id),
-    subs: p.children.map((c) => ({ id: c.id, label: c.name, budget: budgetOf(c.id) })),
-  })),
+  categories.tree('expense').map((p) => {
+    const own = budgetOf(p.id);
+    const subs = p.children.map((c) => ({ id: c.id, label: c.name, budget: budgetOf(c.id) }));
+    // Induk tanpa limit sendiri: nominal yang tampil = jumlah budget sub-kategorinya
+    const subSum = subs.reduce((s, x) => s + (x.budget?.limit ?? 0), 0);
+    return {
+      id: p.id,
+      label: p.name,
+      icon: categoryIcon(p.icon),
+      tone: asTone(p.tone),
+      own,
+      subs,
+      subSum,
+      value: own ? own.limit : subSum,
+      fromSubs: !own && subSum > 0,
+    };
+  }),
 );
 const total = computed(() => budgetOf(null));
 const href = (id: string) => `/stats/budget/${id}/edit?month=${key.value}`;
 const amount = (b: { limit: number } | null) => (b ? formatRupiah(b.limit) : 'Rp 0');
+const rp = (n: number) => formatRupiah(n);
 const NuxtLink = resolveComponent('NuxtLink');
 </script>
 
@@ -49,12 +59,7 @@ const NuxtLink = resolveComponent('NuxtLink');
   <div
     class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-0 md:mt-0 md:flow-root md:overflow-clip md:rounded-2xl"
   >
-    <NavBar
-      title="Atur budget"
-      back="Statistik"
-      back-to="/stats"
-      line
-    >
+    <NavBar title="Atur budget" back="Statistik" back-to="/stats" line>
       <div class="flex items-center justify-center gap-0.5 pb-1.5">
         <button
           type="button"
@@ -89,9 +94,10 @@ const NuxtLink = resolveComponent('NuxtLink');
           <b class="text-label font-semibold">Semua pengeluaran</b>
           <span class="text-note text-muted-foreground">Budget total bulanan</span>
         </span>
-        <span :class="['shrink-0 text-amount', total ? 'font-semibold' : 'text-muted-foreground']">{{
-          amount(total)
-        }}</span>
+        <span
+          :class="['shrink-0 text-amount', total ? 'font-semibold' : 'text-muted-foreground']"
+          >{{ amount(total) }}</span
+        >
       </component>
     </div>
 
@@ -107,15 +113,15 @@ const NuxtLink = resolveComponent('NuxtLink');
             <span class="flex min-w-0 flex-1 flex-col">
               <b class="truncate text-label font-medium">{{ r.label }}</b>
               <span v-if="r.subs.length" class="truncate text-note text-muted-foreground">{{
-                r.subs.map((s) => s.label).join(', ')
+                (r.fromSubs ? 'Jumlah sub-kategori · ' : '') + r.subs.map((s) => s.label).join(', ')
               }}</span>
             </span>
             <span
               :class="[
                 'shrink-0 pr-2 text-amount',
-                r.budget ? 'font-semibold' : 'text-muted-foreground',
+                r.value ? 'font-semibold' : 'text-muted-foreground',
               ]"
-              >{{ amount(r.budget) }}</span
+              >{{ r.value ? rp(r.value) : 'Rp 0' }}</span
             >
           </component>
           <button
@@ -141,11 +147,14 @@ const NuxtLink = resolveComponent('NuxtLink');
             v-for="s in r.subs"
             :key="s.id"
             :to="canEdit ? href(s.id) : undefined"
-            class="set-row flex min-h-12 items-center gap-3 bg-surface-2 py-2 pl-14 pr-6 active:bg-fill-press"
+            class="set-row flex min-h-12 items-center gap-3 bg-surface-2 py-2 pl-14 pr-12 active:bg-fill-press"
           >
             <b class="min-w-0 flex-1 truncate text-label font-medium">{{ s.label }}</b>
             <span
-              :class="['shrink-0 text-amount', s.budget ? 'font-semibold' : 'text-muted-foreground']"
+              :class="[
+                'shrink-0 text-amount',
+                s.budget ? 'font-semibold' : 'text-muted-foreground',
+              ]"
               >{{ amount(s.budget) }}</span
             >
           </component>

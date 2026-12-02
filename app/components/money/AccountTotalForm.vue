@@ -34,7 +34,7 @@ const props = withDefaults(
 const emit = defineEmits<{ close: []; created: [total: AccountTotal] }>();
 
 const { bookId } = useActiveBook();
-const { accountTotals, grouped, totalById } = useAccounts();
+const { accountTotals, grouped, totalIdsOf, totalById } = useAccounts();
 const mutations = useAccountMutations();
 const client = useQueryClient();
 const toast = useToast();
@@ -55,7 +55,9 @@ const list = computed(() =>
   ),
 );
 const initial = computed(() =>
-  props.total ? list.value.filter((a) => a.total_id === props.total!.id).map((a) => a.id) : [],
+  props.total
+    ? list.value.filter((a) => totalIdsOf(a.id).includes(props.total!.id)).map((a) => a.id)
+    : [],
 );
 const picked = ref<string[] | null>(null);
 const chosen = computed(() => picked.value ?? initial.value);
@@ -67,9 +69,11 @@ const sum = computed(() =>
   list.value.filter((a) => chosen.value.includes(a.id)).reduce((s, a) => s + a.balance, 0),
 );
 const caption = (a: (typeof list.value)[number]) => {
-  const other =
-    a.total_id && a.total_id !== props.total?.id ? totalById.value.get(a.total_id) : null;
-  return other ? `${a.group} · sekarang di ${other.name}` : a.group;
+  const others = totalIdsOf(a.id)
+    .filter((id) => id !== props.total?.id)
+    .map((id) => totalById.value.get(id)?.name)
+    .filter(Boolean);
+  return others.length ? `${a.group} · juga di ${others.join(', ')}` : a.group;
 };
 
 // Dua bagian mengikuti keanggotaan yang tersimpan (`initial`), bukan centang yang
@@ -90,14 +94,14 @@ const sections = computed(() => {
   ];
 });
 
-/** Simpan keanggotaan: yang dicentang masuk, yang dilepas tidak ikut total */
+/** Simpan keanggotaan: yang dicentang masuk, yang dilepas keluar dari total ini */
 async function saveMembers(totalId: string) {
   if (picked.value === null) return;
   const add = picked.value.filter((id) => !initial.value.includes(id));
   const drop = initial.value.filter((id) => !picked.value!.includes(id));
   await Promise.all([
-    accountsApi.updateMany(add, { total_id: totalId, include_in_total: true }),
-    accountsApi.updateMany(drop, { total_id: null, include_in_total: false }),
+    accountsApi.addMembers(bookId.value!, add, totalId),
+    accountsApi.removeMembers(drop, totalId),
   ]);
   if (add.length || drop.length) await client.invalidateQueries({ queryKey: accountKeys.all });
 }
@@ -150,10 +154,9 @@ async function remove() {
     danger: true,
   });
   if (!ok) return;
-  mutations.deleteTotal.mutate(
-    { id, bookId: bookId.value },
-    { onSuccess: () => toast.show(`${name} dihapus`) },
-  );
+  mutations.deleteTotal.mutate(id, {
+    onSuccess: () => toast.show(`${name} dihapus`),
+  });
   emit('close');
 }
 </script>
@@ -229,7 +232,7 @@ async function remove() {
           </GroupRow>
         </div>
         <p v-if="i === sections.length - 1" :class="FORM_NOTE">
-          Tiap akun hanya masuk satu total. Akun pindah bagian setelah disimpan.
+          Satu akun bisa ikut beberapa total. Akun pindah bagian setelah disimpan.
         </p>
       </template>
     </template>

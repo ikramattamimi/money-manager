@@ -14,6 +14,7 @@ import type { AccountGroup } from '@/features/accounts/api';
 import { groupStyle } from '@/features/accounts/style';
 import { useAccountMutations, useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
+import { formatRupiah } from '@/lib/format';
 
 // Kelola grup akun gaya grup iOS: tambah grup sendiri, ganti nama/jenis,
 // urutkan (seret pegangan), hapus yang kosong. Urutan grup di sini dipakai di
@@ -27,6 +28,10 @@ const mutations = useAccountMutations();
 
 const sorting = ref(false);
 const list = computed(() => groups.data.value ?? []);
+
+/** Akun aktif di tiap grup, urut seperti di halaman Akun */
+const accountList = (g: AccountGroup) =>
+  (accounts.data.value ?? []).filter((a) => a.group_id === g.id && !a.archived);
 
 function subtitle(g: AccountGroup) {
   const all = (accounts.data.value ?? []).filter((a) => a.group_id === g.id);
@@ -102,17 +107,40 @@ function openForm(group: AccountGroup | null) {
         </SortableList>
       </div>
       <div v-else class="mx-4 overflow-hidden rounded-group bg-card">
-        <component
-          :is="GroupRow"
-          v-for="g in list"
-          :key="g.id"
-          :title="g.name"
-          :subtitle="subtitle(g)"
-          :chevron="canEdit"
-          v-on="canEdit ? { click: () => openForm(g) } : {}"
-        >
-          <template #icon><ToneIcon v-bind="groupStyle(g)" size="sm" solid /></template>
-        </component>
+        <template v-for="g in list" :key="g.id">
+          <component
+            :is="GroupRow"
+            :title="g.name"
+            :subtitle="subtitle(g)"
+            :chevron="canEdit"
+            v-on="canEdit ? { click: () => openForm(g) } : {}"
+          >
+            <template #icon><ToneIcon v-bind="groupStyle(g)" size="sm" solid /></template>
+          </component>
+          <!-- Akun yang ada di grup ini, biar tidak cuma nama grupnya yang kelihatan -->
+          <NuxtLink
+            v-for="a in accountList(g)"
+            :key="a.id"
+            :to="`/accounts/${a.id}`"
+            class="flex min-h-11 items-center gap-3 py-1.5 pl-[58px] pr-3.5 text-left active:bg-fill-press"
+          >
+            <span class="size-1.5 shrink-0 rounded-full bg-ter" aria-hidden="true" />
+            <b class="min-w-0 flex-1 truncate text-label font-medium">{{ a.name }}</b>
+            <span
+              :class="[
+                'shrink-0 text-amount',
+                a.balance < 0 ? 'text-exp' : 'text-muted-foreground',
+              ]"
+              >{{ formatRupiah(a.balance) }}</span
+            >
+          </NuxtLink>
+          <p
+            v-if="!accountList(g).length"
+            class="m-0 pb-2 pl-[58px] pr-3.5 text-note text-muted-foreground"
+          >
+            Belum ada akun di grup ini.
+          </p>
+        </template>
       </div>
       <p class="m-0 px-8 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
         {{

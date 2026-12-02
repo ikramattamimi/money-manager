@@ -37,10 +37,32 @@ export function useAccounts() {
     enabled,
     staleTime: 5 * 60_000,
   });
+  const members = useQuery({
+    queryKey: computed(() => accountKeys.members(bookId.value)),
+    queryFn: () => accountsApi.members(bookId.value!),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
 
   const byId = computed(() => new Map((accounts.data.value ?? []).map((a) => [a.id, a])));
   const active = computed(() => (accounts.data.value ?? []).filter((a) => !a.archived));
   const groupById = computed(() => new Map((groups.data.value ?? []).map((g) => [g.id, g])));
+
+  /** Total yang diikuti tiap akun (satu akun bisa di banyak total) */
+  const totalIdsByAccount = computed(() => {
+    const map = new Map<string, string[]>();
+    for (const m of members.data.value ?? []) {
+      const list = map.get(m.account_id);
+      if (list) list.push(m.total_id);
+      else map.set(m.account_id, [m.total_id]);
+    }
+    return map;
+  });
+  const totalIdsOf = (accountId: string) => totalIdsByAccount.value.get(accountId) ?? [];
+  const hasTotals = computed(() => (accountTotals.data.value ?? []).length > 0);
+  /** Ikut total aset: ada keanggotaan kalau buku punya total, selain itu saklar lama */
+  const inTotal = (a: Account) =>
+    hasTotals.value ? totalIdsOf(a.id).length > 0 : a.include_in_total;
 
   /** Grup akun berisi akun aktif, hanya grup yang punya akun */
   const grouped = computed<AccountGroupView[]>(() =>
@@ -52,12 +74,12 @@ export function useAccounts() {
       .filter((g) => g.accounts.length > 0),
   );
 
-  /** Aset, utang, dan bersih dari akun yang `include_in_total` */
+  /** Aset, utang, dan bersih dari akun yang ikut total (anggota total, atau saklar lama) */
   const totals = computed(() => {
     let assets = 0;
     let debts = 0;
     for (const a of active.value) {
-      if (!a.include_in_total) continue;
+      if (!inTotal(a)) continue;
       if (a.balance >= 0) assets += a.balance;
       else debts += a.balance;
     }
@@ -67,7 +89,7 @@ export function useAccounts() {
   /** Total buatan sendiri beserta akun aktif dan saldonya, urut seperti diatur */
   const totalViews = computed<AccountTotalView[]>(() =>
     (accountTotals.data.value ?? []).map((t) => {
-      const list = active.value.filter((a) => a.total_id === t.id);
+      const list = active.value.filter((a) => totalIdsOf(a.id).includes(t.id));
       return { ...t, accounts: list, sum: list.reduce((s, a) => s + a.balance, 0) };
     }),
   );
@@ -87,6 +109,7 @@ export function useAccounts() {
     accounts,
     groups,
     accountTotals,
+    members,
     byId,
     active,
     grouped,
@@ -94,6 +117,9 @@ export function useAccounts() {
     totalViews,
     totalById,
     transactionsTotal,
+    totalIdsOf,
+    hasTotals,
+    inTotal,
     style,
     name,
     groupById,
@@ -116,6 +142,7 @@ export function useAccountLedger(
 export function useAccountMutations() {
   const client = useQueryClient();
   const toast = useToast();
+  const { bookId } = useActiveBook();
   const invalidate = () => client.invalidateQueries({ queryKey: accountKeys.all });
   const onError = (error: Error) => toast.show(error.message);
 
@@ -200,8 +227,27 @@ export function useAccountMutations() {
       onError,
     }),
     deleteTotal: useMutation({
-      mutationFn: ({ id, bookId }: { id: string; bookId: string }) =>
-        accountsApi.deleteTotal(id, bookId),
+      mutationFn: (id: string) => accountsApi.deleteTotal(id),
+      onSuccess: invalidate,
+      onError,
+    }),
+    /** Ganti seluruh keanggotaan satu akun (form akun) */
+    setMembers: useMutation({
+      mutationFn: ({ accountId, totalIds }: { accountId: string; totalIds: string[] }) =>
+        accountsApi.setMembers(bookId.value!, accountId, totalIds),
+      onSuccess: invalidate,
+      onError,
+    }),
+    /** Masukkan / keluarkan banyak akun dari satu total */
+    addMembers: useMutation({
+      mutationFn: ({ accountIds, totalId }: { accountIds: string[]; totalId: string }) =>
+        accountsApi.addMembers(bookId.value!, accountIds, totalId),
+      onSuccess: invalidate,
+      onError,
+    }),
+    removeMembers: useMutation({
+      mutationFn: ({ accountIds, totalId }: { accountIds: string[]; totalId: string }) =>
+        accountsApi.removeMembers(accountIds, totalId),
       onSuccess: invalidate,
       onError,
     }),
@@ -217,8 +263,15 @@ export function useAccountMutations() {
       onError,
     }),
     adjust: useMutation({
-      mutationFn: ({ id, actual, asTransaction }: { id: string; actual: number; asTransaction?: boolean }) =>
-        accountsApi.adjust(id, actual, asTransaction),
+      mutationFn: ({
+        id,
+        actual,
+        asTransaction,
+      }: {
+        id: string;
+        actual: number;
+        asTransaction?: boolean;
+      }) => accountsApi.adjust(id, actual, asTransaction),
       onSuccess: () => {
         invalidate();
         client.invalidateQueries({ queryKey: transactionKeys.all });

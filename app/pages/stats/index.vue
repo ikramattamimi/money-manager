@@ -271,7 +271,15 @@ const noteRows = computed(() => {
           ]"
         >
           <Donut
-            :slices="slices.map((s) => ({ key: s.id, value: s.value, tone: s.tone }))"
+            :slices="
+              slices.map((s) => ({
+                key: s.id,
+                value: s.value,
+                tone: s.tone,
+                name: s.label,
+                display: formatRupiah(s.value),
+              }))
+            "
             :label="`${kind === 'expense' ? 'Pengeluaran' : 'Pemasukan'} per kategori, total ${formatRupiah(total)}`"
             :caption="kind === 'expense' ? 'Pengeluaran' : 'Pemasukan'"
             :total="formatRupiah(total)"

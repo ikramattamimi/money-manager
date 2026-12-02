@@ -89,7 +89,7 @@ watch([view, year, month], () => selection.stop());
 onBeforeUnmount(() => selection.stop());
 
 // ---------- cakupan: total yang tampil di Transaksi (mis. Uang bulanan) atau semua ----------
-const { accounts, totalViews } = useAccounts();
+const { totalViews } = useAccounts();
 // Bawaan semua akun; total dipilih lewat tombol di samping Filter (null = semua akun)
 const scopeChoice = useState<string | null>('tx:scope', () => null);
 const scope = computed(
@@ -102,11 +102,7 @@ function pickScope(id: string | null) {
 }
 const scopeId = computed(() => scope.value?.id ?? null);
 const scopeIds = computed(() =>
-  scope.value
-    ? new Set(
-        (accounts.data.value ?? []).filter((a) => a.total_id === scope.value!.id).map((a) => a.id),
-      )
-    : null,
+  scope.value ? new Set(scope.value.accounts.map((a) => a.id)) : null,
 );
 watch(scopeId, () => selection.stop());
 

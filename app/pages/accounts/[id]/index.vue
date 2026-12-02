@@ -49,6 +49,11 @@ const { accounts, byId, groupById } = useAccounts();
 const { rowView } = useTxDisplay();
 const editor = useTxEditor();
 
+// Tombol + global (sejajar navbar/tab bar) di layar ini memilih akun ini;
+// dilepas saat keluar supaya tidak terbawa ke halaman lain.
+watch(id, (value) => (editor.contextAccount.value = value), { immediate: true });
+onBeforeUnmount(() => (editor.contextAccount.value = null));
+
 const account = computed(() => byId.value.get(id.value) ?? null);
 const group = computed(() =>
   account.value ? groupById.value.get(account.value.group_id) : undefined,

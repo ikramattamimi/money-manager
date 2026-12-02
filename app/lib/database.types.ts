@@ -26,6 +26,7 @@ export type Database = {
           tone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
@@ -58,6 +59,60 @@ export type Database = {
           },
         ]
       }
+      account_total_members: {
+        Row: {
+          account_id: string
+          book_id: string
+          created_at: string
+          id: string
+          total_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          book_id: string
+          created_at?: string
+          id?: string
+          total_id: string
+        }
+        Update: {
+          account_id?: string
+          book_id?: string
+          created_at?: string
+          id?: string
+          total_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_total_members_account_id_book_id_fkey"
+            columns: ["account_id", "book_id"]
+            isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id", "book_id"]
+          },
+          {
+            foreignKeyName: "account_total_members_account_id_book_id_fkey"
+            columns: ["account_id", "book_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id", "book_id"]
+          },
+          {
+            foreignKeyName: "account_total_members_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_total_members_total_id_book_id_fkey"
+            columns: ["total_id", "book_id"]
+            isOneToOne: false
+            referencedRelation: "account_totals"
+            referencedColumns: ["id", "book_id"]
+          },
+        ]
+      }
       account_totals: {
         Row: {
           book_id: string
@@ -68,6 +123,7 @@ export type Database = {
           sort: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
@@ -110,9 +166,9 @@ export type Database = {
           opening_balance: number
           sort: number
           statement_day: number | null
-          total_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           book_id: string
@@ -126,7 +182,6 @@ export type Database = {
           opening_balance?: number
           sort?: number
           statement_day?: number | null
-          total_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -142,7 +197,6 @@ export type Database = {
           opening_balance?: number
           sort?: number
           statement_day?: number | null
-          total_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -162,6 +216,33 @@ export type Database = {
           },
         ]
       }
+      ai_usage: {
+        Row: {
+          count: number
+          day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          day: string
+          user_id?: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       book_invites: {
         Row: {
           accepted_at: string | null
@@ -175,6 +256,7 @@ export type Database = {
           role: Database["public"]["Enums"]["book_role"]
           token: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -216,6 +298,7 @@ export type Database = {
           role: Database["public"]["Enums"]["book_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
@@ -255,6 +338,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -287,6 +371,7 @@ export type Database = {
           start_on: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           book_id: string
@@ -333,26 +418,27 @@ export type Database = {
           created_at: string
           emoji: string
           icon: string
-          tone: string
           id: string
           kind: Database["public"]["Enums"]["category_kind"]
           name: string
           parent_id: string | null
           sort: number
+          tone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           book_id: string
           created_at?: string
           emoji?: string
           icon?: string
-          tone?: string
           id?: string
           kind: Database["public"]["Enums"]["category_kind"]
           name: string
           parent_id?: string | null
           sort?: number
+          tone?: string
           updated_at?: string
         }
         Update: {
@@ -361,12 +447,12 @@ export type Database = {
           created_at?: string
           emoji?: string
           icon?: string
-          tone?: string
           id?: string
           kind?: Database["public"]["Enums"]["category_kind"]
           name?: string
           parent_id?: string | null
           sort?: number
+          tone?: string
           updated_at?: string
         }
         Relationships: [
@@ -397,6 +483,7 @@ export type Database = {
           source: Database["public"]["Enums"]["import_source"]
           status: Database["public"]["Enums"]["import_status"]
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
@@ -435,6 +522,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -459,6 +547,7 @@ export type Database = {
           id: string
           rule_id: string
         }
+        ComputedFields: never
         Insert: {
           book_id: string
           created_at?: string
@@ -474,6 +563,13 @@ export type Database = {
           rule_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "recurring_pending_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "recurring_pending_rule_id_book_id_fkey"
             columns: ["rule_id", "book_id"]
@@ -508,6 +604,7 @@ export type Database = {
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           active?: boolean
@@ -618,6 +715,7 @@ export type Database = {
           updated_at: string
           use_count: number
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           amount?: number | null
@@ -705,6 +803,7 @@ export type Database = {
           id: string
           income_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           book_id: string
@@ -724,6 +823,20 @@ export type Database = {
           income_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "transaction_offsets_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_offsets_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "transaction_offsets_expense_id_fkey"
             columns: ["expense_id"]
@@ -762,6 +875,7 @@ export type Database = {
           type: Database["public"]["Enums"]["transaction_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -878,6 +992,7 @@ export type Database = {
           balance: number | null
           book_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "accounts_book_id_fkey"
@@ -919,7 +1034,11 @@ export type Database = {
         }[]
       }
       adjust_balance: {
-        Args: { p_account_id: string; p_actual: number; p_as_transaction?: boolean }
+        Args: {
+          p_account_id: string
+          p_actual: number
+          p_as_transaction?: boolean
+        }
         Returns: {
           account_id: string
           amount: number
@@ -948,12 +1067,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ai_refund_quota: { Args: Record<PropertyKey, never>; Returns: undefined }
+      ai_take_quota: { Args: { p_limit: number }; Returns: number }
       book_member_list: {
         Args: { p_book_id: string }
         Returns: {
-          avatar_url: string | null
+          avatar_url: string
           display_name: string
-          email: string | null
+          email: string
           is_me: boolean
           joined_at: string
           role: Database["public"]["Enums"]["book_role"]
@@ -967,7 +1088,7 @@ export type Database = {
           budget_id: string
           carried: number
           carry_over: boolean
-          category_id: string | null
+          category_id: string
           spent: number
           start_on: string
         }[]
@@ -981,27 +1102,12 @@ export type Database = {
           p_type: Database["public"]["Enums"]["transaction_type"]
         }
         Returns: {
-          category_id: string | null
-          root_id: string | null
+          category_id: string
+          root_id: string
           total: number
           tx_count: number
         }[]
       }
-      note_breakdown: {
-        Args: {
-          p_book_id: string
-          p_from: string
-          p_to: string
-          p_type: Database["public"]["Enums"]["transaction_type"]
-        }
-        Returns: {
-          note: string
-          total: number
-          tx_count: number
-        }[]
-      }
-      ai_refund_quota: { Args: never; Returns: undefined }
-      ai_take_quota: { Args: { p_limit: number }; Returns: number }
       commit_bank_import: {
         Args: { p_book_id: string; p_payload: Json }
         Returns: Json
@@ -1009,6 +1115,10 @@ export type Database = {
       commit_import: {
         Args: { p_book_id: string; p_payload: Json }
         Returns: Json
+      }
+      confirm_recurring: {
+        Args: { p_amount?: number; p_pending_id: string }
+        Returns: string
       }
       create_invite: {
         Args: {
@@ -1058,7 +1168,12 @@ export type Database = {
           p_months?: number
           p_year: number
         }
-        Returns: { expense: number; income: number; month: number; year: number }[]
+        Returns: {
+          expense: number
+          income: number
+          month: number
+          year: number
+        }[]
       }
       months_overview: {
         Args: { p_book_id: string; p_total_id?: string; p_year: number }
@@ -1069,17 +1184,17 @@ export type Database = {
           tx_count: number
         }[]
       }
-      confirm_recurring: {
-        Args: { p_amount?: number; p_pending_id: string }
-        Returns: string
-      }
-      years_overview: {
-        Args: { p_book_id: string; p_total_id?: string }
+      note_breakdown: {
+        Args: {
+          p_book_id: string
+          p_from: string
+          p_to: string
+          p_type: Database["public"]["Enums"]["transaction_type"]
+        }
         Returns: {
-          expense: number
-          income: number
+          note: string
+          total: number
           tx_count: number
-          year: number
         }[]
       }
       offset_candidates: {
@@ -1092,7 +1207,7 @@ export type Database = {
         Returns: {
           account_id: string
           amount: number
-          category_id: string | null
+          category_id: string
           id: string
           note: string
           occurred_at: string
@@ -1111,13 +1226,13 @@ export type Database = {
           expense: number
           expense_days: number
           income: number
-          peak_day: string | null
-          peak_expense: number | null
+          peak_day: string
+          peak_expense: number
           prev_expense: number
           prev_income: number
-          rise_category_id: string | null
-          rise_now: number | null
-          rise_prev: number | null
+          rise_category_id: string
+          rise_now: number
+          rise_prev: number
         }[]
       }
       post_due_recurring: { Args: { p_book_id?: string }; Returns: number }
@@ -1150,11 +1265,20 @@ export type Database = {
       suggest_from_note: {
         Args: { p_book_id: string; p_note: string }
         Returns: {
-          account_id: string | null
-          amount: number | null
-          category_id: string | null
+          account_id: string
+          amount: number
+          category_id: string
           matches: number
-          type: Database["public"]["Enums"]["transaction_type"] | null
+          type: Database["public"]["Enums"]["transaction_type"]
+        }[]
+      }
+      years_overview: {
+        Args: { p_book_id: string; p_total_id?: string }
+        Returns: {
+          expense: number
+          income: number
+          tx_count: number
+          year: number
         }[]
       }
     }

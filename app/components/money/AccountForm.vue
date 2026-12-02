@@ -23,7 +23,7 @@ const props = defineProps<{ account: Account | null; titleId: string; page?: boo
 const emit = defineEmits<{ close: [] }>();
 
 const { bookId } = useActiveBook();
-const { groups, groupById, accountTotals } = useAccounts();
+const { groups, groupById, accountTotals, members, totalIdsOf } = useAccounts();
 const mutations = useAccountMutations();
 const toast = useToast();
 
@@ -34,7 +34,7 @@ const form = reactive({
   balance: Math.abs(props.account?.balance ?? 0),
   negative: (props.account?.balance ?? 0) < 0,
   includeInTotal: props.account?.include_in_total ?? true,
-  totalId: props.account ? (props.account.total_id ?? '') : (null as string | null),
+  totalIds: props.account ? totalIdsOf(props.account.id) : [],
   note: props.account?.note ?? '',
   // Kartu kredit (fase 11 T3): tanggal cetak tagihan dan jatuh tempo, 0 = belum diatur
   statementDay: props.account?.statement_day ?? 0,
@@ -62,13 +62,26 @@ watch(
 
 // Akun baru masuk total pertama (biasanya yang paling sering dipakai)
 const hasTotals = computed(() => !!accountTotals.data.value?.length);
+const totalsTouched = ref(false);
 watch(
   accountTotals.data,
   (list) => {
-    if (form.totalId === null && list) form.totalId = list[0]?.id ?? '';
+    if (!props.account && !totalsTouched.value && list?.length && !form.totalIds.length)
+      form.totalIds = [list[0]!.id];
   },
   { immediate: true },
 );
+// Anggota total termuat belakangan: isi dari data selama belum diubah
+watch(members.data, (list) => {
+  if (list && props.account && !totalsTouched.value) form.totalIds = totalIdsOf(props.account.id);
+});
+/** Satu akun boleh ikut banyak total sekaligus */
+function toggleTotal(id: string) {
+  totalsTouched.value = true;
+  form.totalIds = form.totalIds.includes(id)
+    ? form.totalIds.filter((x) => x !== id)
+    : [...form.totalIds, id];
+}
 
 const groupSheet = ref(false);
 function pickGroup(id: string) {
@@ -104,10 +117,8 @@ function commit(asTransaction: boolean) {
   const data = {
     name: form.name.trim(),
     group_id: form.groupId,
-    // Ada total buatan sendiri: ikut total = masuk salah satunya
-    ...(hasTotals.value
-      ? { total_id: form.totalId || null, include_in_total: !!form.totalId }
-      : { include_in_total: form.includeInTotal }),
+    // Saklar lama hanya dipakai kalau buku belum punya total buatan sendiri
+    ...(hasTotals.value ? {} : { include_in_total: form.includeInTotal }),
     note: form.note.trim(),
     statement_day: isCard.value && form.statementDay ? form.statementDay : null,
     due_day: isCard.value && form.dueDay ? form.dueDay : null,
@@ -118,6 +129,11 @@ function commit(asTransaction: boolean) {
   const adjust = async (id: string, current: number) => {
     if (actual !== current) await mutations.adjust.mutateAsync({ id, actual, asTransaction });
   };
+  // Keanggotaan total (bisa banyak) disimpan setelah akunnya ada
+  const setMembers = (id: string) =>
+    hasTotals.value
+      ? mutations.setMembers.mutateAsync({ accountId: id, totalIds: form.totalIds })
+      : Promise.resolve();
   const done = (message: string) => () => toast.show(message);
   const ignore = () => {}; // error sudah ditampilkan lewat onError mutasi
   if (props.account) {
@@ -126,11 +142,15 @@ function commit(asTransaction: boolean) {
     mutations.update
       .mutateAsync({ id, patch: data })
       .then(() => adjust(id, current))
+      .then(() => setMembers(id))
       .then(done('Akun disimpan'), ignore);
   } else {
     mutations.create
       .mutateAsync({ ...data, book_id: bookId.value })
-      .then((created) => adjust(created.id, 0))
+      .then(async (created) => {
+        await adjust(created.id, 0);
+        await setMembers(created.id);
+      })
       .then(done(`Akun ${data.name} ditambahkan`), ignore);
   }
   emit('close');
@@ -237,25 +257,38 @@ const firstError = computed(() => errors.name || errors.groupId || '');
       </GroupRow>
     </div>
     <p :class="FORM_NOTE">
-      Kalau berbeda dari saldo tercatat, saat menyimpan kamu bisa memilih mencatat selisihnya sebagai
-      pemasukan/pengeluaran atau hanya sebagai koreksi saldo.
+      Kalau berbeda dari saldo tercatat, saat menyimpan kamu bisa memilih mencatat selisihnya
+      sebagai pemasukan/pengeluaran atau hanya sebagai koreksi saldo.
     </p>
     <AdjustChoiceAlert v-model:open="choosing" :diff="balanceDiff" @choose="commit" />
 
     <p :class="FORM_SH">Total</p>
     <div :class="formGroup(page)">
-      <!-- Belum ada total buatan sendiri: tetap saklar ikut total aset seperti dulu -->
-      <GroupRow v-if="hasTotals">
-        <label class="flex items-center gap-3">
-          <b class="flex-1 text-row font-medium">Masuk total</b>
-          <select v-model="form.totalId" :class="FORM_SELECT">
-            <option v-for="t in accountTotals.data.value" :key="t.id" :value="t.id">
-              {{ t.name }}{{ t.on_transactions ? ' (di Transaksi)' : '' }}
-            </option>
-            <option value="">Tidak ikut total</option>
-          </select>
-        </label>
-      </GroupRow>
+      <!-- Ada total buatan sendiri: centang total yang diikuti (boleh lebih dari satu) -->
+      <template v-if="hasTotals">
+        <GroupRow
+          v-for="t in accountTotals.data.value"
+          :key="t.id"
+          :title="t.name"
+          :subtitle="t.on_transactions ? 'Tampil di Transaksi' : undefined"
+          :aria-pressed="form.totalIds.includes(t.id)"
+          @click="toggleTotal(t.id)"
+        >
+          <template #icon>
+            <span
+              :class="[
+                'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
+                form.totalIds.includes(t.id)
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-chevron text-transparent',
+              ]"
+              aria-hidden="true"
+            >
+              <Check class="size-[13px]" stroke-width="3.4" />
+            </span>
+          </template>
+        </GroupRow>
+      </template>
       <GroupRow
         v-else
         title="Sertakan di total aset"

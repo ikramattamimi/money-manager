@@ -22,14 +22,14 @@ definePageMeta({ layout: 'app' });
 useHead({ title: 'Total akun · Money Manager' });
 
 const { canEdit } = useActiveBook();
-const { accountTotals, totalViews, grouped, style } = useAccounts();
+const { accountTotals, totalViews, grouped, style, totalIdsOf } = useAccounts();
 const mutations = useAccountMutations();
 
 const sorting = ref(false);
 /** Akun aktif tanpa total, urut seperti di halaman Akun */
 const outside = computed(() =>
   grouped.value.flatMap((g) =>
-    g.accounts.filter((a) => !a.total_id).map((a) => ({ ...a, group: g })),
+    g.accounts.filter((a) => totalIdsOf(a.id).length === 0).map((a) => ({ ...a, group: g })),
   ),
 );
 // Ikon Σ total (mockup .sigma): kotak nila solid seperti ikon Pengaturan
@@ -116,8 +116,8 @@ function openForm(total: AccountTotal | null) {
         </component>
       </div>
       <p class="m-0 px-8 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
-        Tiap akun masuk ke satu total. Satu total bisa tampil di halaman Transaksi: saldonya di atas
-        dan transaksinya disaring ke akunnya.
+        Satu akun bisa ikut beberapa total. Satu total bisa tampil di halaman Transaksi: saldonya di
+        atas dan transaksinya disaring ke akunnya.
       </p>
 
       <template v-if="outside.length && !sorting">

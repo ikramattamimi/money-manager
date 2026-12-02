@@ -11,9 +11,10 @@ const backup = (): BookBackup =>
     accountGroups: [{ id: 'g1', name: 'Bank', kind: 'bank', icon: null, tone: null, sort: 0 }],
     accountTotals: [{ id: 'tot1', name: 'Uang bulanan', on_transactions: true, sort: 0 }],
     accounts: [
-      { id: 'a1', group_id: 'g1', total_id: 'tot1', name: 'BCA', opening_balance: 100 },
-      { id: 'a2', group_id: 'g1', total_id: null, name: 'Jago', opening_balance: 0 },
+      { id: 'a1', group_id: 'g1', name: 'BCA', opening_balance: 100 },
+      { id: 'a2', group_id: 'g1', name: 'Jago', opening_balance: 0 },
     ],
+    accountTotalMembers: [{ account_id: 'a1', total_id: 'tot1' }],
     categories: [
       { id: 'c2', parent_id: 'c1', kind: 'expense', name: 'Kopi' },
       { id: 'c1', parent_id: null, kind: 'expense', name: 'Makan' },
@@ -39,13 +40,30 @@ describe('remapBackup', () => {
   it('memakai buku tujuan dan ID baru di semua baris', () => {
     const all = Object.values(rows).flat() as { id?: string; book_id: string }[];
     expect(all.every((r) => r.book_id === 'book-x')).toBe(true);
-    expect(all.every((r) => r.id?.startsWith('new-'))).toBe(true);
+    expect(all.every((r) => !('id' in r) || r.id?.startsWith('new-'))).toBe(true);
   });
 
-  it('memetakan relasi akun, total, dan grup', () => {
+  it('memetakan akun, total, dan keanggotaannya', () => {
     const bca = rows.accounts.find((a) => a.name === 'BCA')!;
     expect(bca.group_id).toBe(rows.accountGroups[0]!.id);
-    expect(bca.total_id).toBe(rows.accountTotals[0]!.id);
+    expect(rows.accountTotalMembers).toContainEqual({
+      account_id: bca.id,
+      total_id: rows.accountTotals[0]!.id,
+      book_id: 'book-x',
+    });
+  });
+
+  it('memetakan keanggotaan dari backup lama (accounts.total_id)', () => {
+    const legacy = backup();
+    legacy.accountTotalMembers = [];
+    (legacy.accounts[0] as { total_id?: string | null }).total_id = 'tot1';
+    const mapped = remapBackup(legacy, 'book-legacy', newId);
+    expect(mapped.accountTotalMembers).toHaveLength(1);
+    expect(mapped.accountTotalMembers[0]).toMatchObject({
+      account_id: mapped.accounts[0]!.id,
+      total_id: mapped.accountTotals[0]!.id,
+      book_id: 'book-legacy',
+    });
   });
 
   it('kategori induk disisipkan sebelum anaknya', () => {

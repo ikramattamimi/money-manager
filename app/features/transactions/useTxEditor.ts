@@ -18,6 +18,11 @@ export function useTxEditor() {
   const draft = useState<Draft | null>('editor:draft', () => null);
   /** Bertambah setiap form dibuka: form dibuat ulang dengan isian segar */
   const session = useState('editor:session', () => 0);
+  /**
+   * Akun yang sedang dibuka (rincian akun). Tombol + global di layar itu
+   * memilih akun ini, bukan akun terakhir yang dipakai.
+   */
+  const contextAccount = useState<string | null>('editor:context-account', () => null);
 
   function show() {
     session.value++;
@@ -32,7 +37,19 @@ export function useTxEditor() {
 
   function create(from: Draft | null = null) {
     transaction.value = null;
-    draft.value = from;
+    draft.value =
+      from ??
+      (contextAccount.value
+        ? {
+            type: 'expense',
+            amount: 0,
+            accountId: contextAccount.value,
+            toAccountId: null,
+            categoryId: null,
+            note: '',
+            occurredAt: null,
+          }
+        : null);
     show();
   }
 
@@ -41,5 +58,5 @@ export function useTxEditor() {
     if (router.currentRoute.value.path === TX_PAGE) closePage('/');
   }
 
-  return { open, transaction, draft, session, edit, create, close };
+  return { open, transaction, draft, session, edit, create, close, contextAccount };
 }

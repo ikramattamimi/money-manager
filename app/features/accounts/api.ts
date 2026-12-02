@@ -3,6 +3,7 @@ import { useSupabase } from '@/lib/supabase';
 
 export type AccountGroup = Tables<'account_groups'>;
 export type AccountTotal = Tables<'account_totals'>;
+export type AccountTotalMember = Tables<'account_total_members'>;
 export type Account = Tables<'accounts'> & { balance: number };
 export type LedgerRow = Database['public']['Functions']['account_ledger']['Returns'][number];
 export type BalanceAt = Database['public']['Functions']['account_balances_at']['Returns'][number];
@@ -84,16 +85,9 @@ export const accountsApi = {
     if (error) throw new Error('Gagal menyimpan total.', { cause: error });
   },
 
-  /** Akun di total ini jadi tidak ikut total (bukan ikut terhapus) */
-  async deleteTotal(id: string, bookId: string): Promise<void> {
-    const supabase = useSupabase();
-    const accounts = await supabase
-      .from('accounts')
-      .update({ include_in_total: false })
-      .eq('book_id', bookId)
-      .eq('total_id', id);
-    if (accounts.error) throw new Error('Gagal menghapus total.', { cause: accounts.error });
-    const { error } = await supabase.from('account_totals').delete().eq('id', id);
+  /** Hapus total; keanggotaan akunnya ikut terhapus lewat kaskade (akunnya tetap) */
+  async deleteTotal(id: string): Promise<void> {
+    const { error } = await useSupabase().from('account_totals').delete().eq('id', id);
     if (error) throw new Error('Gagal menghapus total.', { cause: error });
   },
 
@@ -121,6 +115,61 @@ export const accountsApi = {
     );
     const failed = results.find((r) => r.error);
     if (failed?.error) throw new Error('Gagal menyimpan urutan total.', { cause: failed.error });
+  },
+
+  /** Keanggotaan akun di total; satu akun bisa ada di banyak total */
+  async members(bookId: string): Promise<AccountTotalMember[]> {
+    const { data, error } = await useSupabase()
+      .from('account_total_members')
+      .select('*')
+      .eq('book_id', bookId);
+    if (error) throw new Error('Gagal memuat anggota total.', { cause: error });
+    return data;
+  },
+
+  /** Masukkan banyak akun ke satu total */
+  async addMembers(bookId: string, accountIds: string[], totalId: string): Promise<void> {
+    if (!accountIds.length) return;
+    const { error } = await useSupabase()
+      .from('account_total_members')
+      .upsert(
+        accountIds.map((account_id) => ({ account_id, total_id: totalId, book_id: bookId })),
+        { onConflict: 'account_id,total_id' },
+      );
+    if (error) throw new Error('Gagal mengubah total.', { cause: error });
+  },
+
+  /** Keluarkan banyak akun dari satu total */
+  async removeMembers(accountIds: string[], totalId: string): Promise<void> {
+    if (!accountIds.length) return;
+    const { error } = await useSupabase()
+      .from('account_total_members')
+      .delete()
+      .eq('total_id', totalId)
+      .in('account_id', accountIds);
+    if (error) throw new Error('Gagal mengubah total.', { cause: error });
+  },
+
+  /** Keluarkan banyak akun dari semua total */
+  async clearMembers(accountIds: string[]): Promise<void> {
+    if (!accountIds.length) return;
+    const { error } = await useSupabase()
+      .from('account_total_members')
+      .delete()
+      .in('account_id', accountIds);
+    if (error) throw new Error('Gagal mengubah total.', { cause: error });
+  },
+
+  /** Gantikan seluruh keanggotaan satu akun dengan daftar total yang diberikan */
+  async setMembers(bookId: string, accountId: string, totalIds: string[]): Promise<void> {
+    const supabase = useSupabase();
+    const del = await supabase.from('account_total_members').delete().eq('account_id', accountId);
+    if (del.error) throw new Error('Gagal mengubah total.', { cause: del.error });
+    if (!totalIds.length) return;
+    const { error } = await supabase
+      .from('account_total_members')
+      .insert(totalIds.map((total_id) => ({ account_id: accountId, total_id, book_id: bookId })));
+    if (error) throw new Error('Gagal mengubah total.', { cause: error });
   },
 
   /** Akun beserta saldonya (dari view account_balances, dihitung di database) */

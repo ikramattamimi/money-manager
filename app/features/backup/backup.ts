@@ -18,6 +18,8 @@ export interface BookBackup {
   accountGroups: Tables<'account_groups'>[];
   accountTotals: Tables<'account_totals'>[];
   accounts: Tables<'accounts'>[];
+  /** Keanggotaan akun di total; opsional untuk backup lama (dibaca dari accounts.total_id) */
+  accountTotalMembers?: Tables<'account_total_members'>[];
   categories: Tables<'categories'>[];
   recurringRules: Tables<'recurring_rules'>[];
   transactions: Tables<'transactions'>[];
@@ -77,6 +79,8 @@ export interface RestoreRows {
   accountGroups: TablesInsert<'account_groups'>[];
   accountTotals: TablesInsert<'account_totals'>[];
   accounts: TablesInsert<'accounts'>[];
+  /** Satu akun bisa di beberapa total; disisipkan setelah akun dan total */
+  accountTotalMembers: TablesInsert<'account_total_members'>[];
   /** Kategori induk dulu, baru anak (pemicu database memeriksa induknya) */
   categories: TablesInsert<'categories'>[];
   recurringRules: TablesInsert<'recurring_rules'>[];
@@ -120,11 +124,13 @@ export function remapBackup(b: BookBackup, bookId: string, newId: () => string):
     on_transactions: t.on_transactions,
     sort: t.sort,
   }));
-  const accounts = b.accounts.map((a) => ({
+  // total_id sudah tidak dipakai (keanggotaan lewat accountTotalMembers); backup
+  // lama yang masih menyimpannya dibaca di bawah sebagai data lama.
+  const legacyAccounts = b.accounts as (Tables<'accounts'> & { total_id?: string | null })[];
+  const accounts = legacyAccounts.map((a) => ({
     id: fresh(a.id),
     book_id: bookId,
     group_id: must(a.group_id, 'grup akun'),
-    total_id: ref(a.total_id),
     name: a.name,
     note: a.note,
     opening_balance: a.opening_balance,
@@ -134,6 +140,26 @@ export function remapBackup(b: BookBackup, bookId: string, newId: () => string):
     statement_day: a.statement_day,
     due_day: a.due_day,
   }));
+  const memberKey = (accountId: string, totalId: string) => `${accountId}|${totalId}`;
+  const accountTotalMembers: TablesInsert<'account_total_members'>[] = (
+    b.accountTotalMembers ?? []
+  ).map((m) => ({
+    account_id: must(m.account_id, 'anggota total'),
+    total_id: must(m.total_id, 'anggota total'),
+    book_id: bookId,
+  }));
+  const seenMembers = new Set(accountTotalMembers.map((m) => memberKey(m.account_id, m.total_id)));
+  for (const a of legacyAccounts) {
+    const legacyTotal = a.total_id;
+    if (!legacyTotal) continue;
+    const account_id = ids.get(a.id);
+    const total_id = ids.get(legacyTotal);
+    if (!account_id || !total_id) continue;
+    const key = memberKey(account_id, total_id);
+    if (seenMembers.has(key)) continue;
+    seenMembers.add(key);
+    accountTotalMembers.push({ account_id, total_id, book_id: bookId });
+  }
   const ordered = [
     ...b.categories.filter((c) => !c.parent_id),
     ...b.categories.filter((c) => !!c.parent_id),
@@ -224,6 +250,7 @@ export function remapBackup(b: BookBackup, bookId: string, newId: () => string):
     accountGroups,
     accountTotals,
     accounts,
+    accountTotalMembers,
     categories,
     recurringRules,
     transactions,

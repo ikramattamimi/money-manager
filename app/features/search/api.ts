@@ -1,4 +1,4 @@
-import type { Transaction, TxType } from '@/features/transactions/api';
+import { TX_SELECT, withLinks, type Transaction, type TxType } from '@/features/transactions/api';
 import { useSupabase } from '@/lib/supabase';
 
 export interface SearchFilters {
@@ -43,12 +43,16 @@ export const searchApi = {
     if (!data.length) return { rows: [], count: 0, income: 0, expense: 0 };
 
     const ids = data.map((r) => r.id);
+    // Embed kaitan (reimburse/utang) supaya baris bisa menampilkan nominal bersih
+    // dan nominal asli yang dicoret, sama seperti daftar bulanan.
     const { data: rows, error: rowsError } = await supabase
       .from('transactions')
-      .select('*')
+      .select(TX_SELECT)
       .in('id', ids);
     if (rowsError) throw new Error('Pencarian gagal.', { cause: rowsError });
-    const byId = new Map(rows.map((r) => [r.id, r]));
+    const byId = new Map(
+      (rows as unknown as Parameters<typeof withLinks>[0][]).map((r) => [r.id, withLinks(r)]),
+    );
     return {
       rows: ids.flatMap((id) => byId.get(id) ?? []),
       count: data[0]!.total_count,

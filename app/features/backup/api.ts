@@ -14,6 +14,7 @@ type BookTable =
   | 'account_groups'
   | 'account_totals'
   | 'accounts'
+  | 'account_total_members'
   | 'categories'
   | 'recurring_rules'
   | 'transactions'
@@ -59,6 +60,7 @@ export const backupApi = {
       accountGroups,
       accountTotals,
       accounts,
+      accountTotalMembers,
       categories,
       recurringRules,
       transactions,
@@ -69,6 +71,7 @@ export const backupApi = {
       readAll('account_groups', id),
       readAll('account_totals', id),
       readAll('accounts', id),
+      readAll('account_total_members', id),
       readAll('categories', id),
       readAll('recurring_rules', id),
       readAll('transactions', id),
@@ -84,6 +87,7 @@ export const backupApi = {
       accountGroups,
       accountTotals,
       accounts,
+      accountTotalMembers,
       categories,
       recurringRules,
       transactions,
@@ -118,6 +122,7 @@ export const backupApi = {
       ['account_groups', rows.accountGroups],
       ['account_totals', rows.accountTotals],
       ['accounts', rows.accounts],
+      ['account_total_members', rows.accountTotalMembers],
       ['categories', rows.categories],
       ['recurring_rules', rows.recurringRules],
       ['transactions', rows.transactions],
@@ -127,8 +132,18 @@ export const backupApi = {
     ];
     const total = order.reduce((s, [, list]) => s + Math.ceil(list.length / 500), 0) || 1;
     let done = 0;
-    for (const [table, list] of order)
+    for (const [table, list] of order) {
+      // Akun baru otomatis masuk total pertama (trigger database); buang dulu
+      // supaya keanggotaan hasil restore sama persis dengan backup.
+      if (table === 'account_total_members') {
+        const { error } = await supabase
+          .from('account_total_members')
+          .delete()
+          .eq('book_id', book.id);
+        if (error) throw new Error('Gagal menyiapkan buku baru.', { cause: error });
+      }
       await insertAll(table, list, () => onProgress(++done, total));
+    }
     return book;
   },
 };

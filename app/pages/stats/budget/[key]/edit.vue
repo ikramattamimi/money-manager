@@ -6,6 +6,7 @@ import Dock from '@/components/ios/Dock.vue';
 import IosAlert from '@/components/ios/IosAlert.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSwitch from '@/components/ios/IosSwitch.vue';
+import MonthPickerSheet from '@/components/ios/MonthPickerSheet.vue';
 import SummaryStrip from '@/components/ios/SummaryStrip.vue';
 import Keypad from '@/components/money/Keypad.vue';
 import { useBudgetMonth } from '@/features/budgets/useBudgetMonth';
@@ -34,6 +35,20 @@ const route = useRoute();
 const { ym, year, month } = useBudgetMonth();
 const fromQuery = String(route.query.month ?? '').match(/^(\d{4})-(\d{2})$/);
 if (fromQuery) ym.value = { year: Number(fromQuery[1]), month: Number(fromQuery[2]) };
+
+// Bulan efektif: bawaan bulan yang dilihat, bisa dimundurkan (termasuk bulan
+// sebelumnya). Nominal baru berlaku dari bulan itu dan seterusnya.
+const selectedMonth = useSelectedMonth();
+const startMonth = reactive({ year: year.value, month: month.value });
+const startOpen = ref(false);
+const startIndex = (y: number, m: number) => y * 12 + (m - 1);
+const startMaxIndex = computed(() =>
+  Math.max(selectedMonth.maxIndex.value, startIndex(year.value, month.value)),
+);
+function pickStart(y: number, m: number) {
+  startMonth.year = y;
+  startMonth.month = m;
+}
 const { query, views } = useBudgetStatus(year, month);
 const categories = useCategories();
 const mutations = useBudgetMutations();
@@ -92,7 +107,7 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
-const monthLabel = computed(() => `${MONTHS_LONG[month.value - 1]} ${year.value}`);
+const startLabel = computed(() => `${MONTHS_LONG[startMonth.month - 1]} ${startMonth.year}`);
 
 function save() {
   if (amount.value <= 0) return;
@@ -101,7 +116,7 @@ function save() {
       categoryId: categoryId.value,
       amount: amount.value,
       carryOver: carryOver.value,
-      startOn: `${year.value}-${String(month.value).padStart(2, '0')}-01`,
+      startOn: `${startMonth.year}-${String(startMonth.month).padStart(2, '0')}-01`,
     },
     { onSuccess: () => toast.show(`Budget ${title.value} disimpan`) },
   );
@@ -165,7 +180,7 @@ async function remove() {
         class="flex w-full flex-col items-center gap-1 bg-card px-5 pb-4 pt-6"
         @click="keypad = true"
       >
-        <span class="text-note text-muted-foreground">Batas per bulan mulai {{ monthLabel }}</span>
+        <span class="text-note text-muted-foreground">Batas per bulan mulai {{ startLabel }}</span>
         <span class="min-h-[17px] text-note text-muted-foreground">{{ keypad ? expr : '' }}</span>
         <span class="flex items-center text-[32px] font-bold tracking-[-0.03em]">
           {{ formatRupiah(amount) }}
@@ -174,6 +189,19 @@ async function remove() {
       </button>
 
       <div class="mx-4 mt-3.5 overflow-hidden rounded-group bg-card">
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
+          @click="startOpen = true"
+        >
+          <span class="flex min-w-0 flex-1 flex-col">
+            <b class="text-label font-medium">Berlaku mulai</b>
+            <span class="text-note text-muted-foreground"
+              >Bulan sebelum ini tetap memakai nominal lama</span
+            >
+          </span>
+          <span class="shrink-0 text-row font-medium text-primary-accent">{{ startLabel }}</span>
+        </button>
         <div class="flex min-h-12 items-center gap-3 py-2 pl-4 pr-3.5">
           <span class="flex min-w-0 flex-1 flex-col">
             <b class="text-label font-medium">Bawa sisa ke bulan berikutnya</b>
@@ -190,7 +218,7 @@ async function remove() {
         <IosButton v-if="budget" block variant="red" @click="remove">Hapus budget</IosButton>
       </div>
       <p class="mx-8 mt-3 text-note text-muted-foreground">
-        Bulan sebelum {{ monthLabel }} tetap memakai nominal lama.
+        Berlaku mulai {{ startLabel }}; bulan sebelumnya tetap memakai nominal lama.
       </p>
     </main>
 
@@ -202,6 +230,14 @@ async function remove() {
     >
       <Keypad :has-operator="hasOperator(tokens)" @press="onKey" />
     </Dock>
+    <MonthPickerSheet
+      v-model:open="startOpen"
+      :year="startMonth.year"
+      :month="startMonth.month"
+      :current="selectedMonth.current.value"
+      :max-index="startMaxIndex"
+      @pick="pickStart"
+    />
     <Toaster />
     <IosAlert />
   </div>

@@ -32,8 +32,10 @@ export const budgetsApi = {
   },
 
   /**
-   * Atur budget mulai bulan `startOn` (tanggal 1). Bulan sebelumnya tetap
-   * memakai nominal lama. `categoryId` null = budget total.
+   * Atur budget mulai bulan `startOn` (tanggal 1). Nominal baru berlaku dari
+   * bulan itu dan seterusnya, jadi perubahan yang dijadwalkan setelahnya
+   * (start_on lebih baru) dilepas supaya nominal ini yang dipakai. `categoryId`
+   * null = budget total. Bulan sebelum `startOn` tetap memakai nominal lama.
    */
   async set(input: {
     bookId: string;
@@ -42,7 +44,8 @@ export const budgetsApi = {
     carryOver: boolean;
     startOn: string;
   }): Promise<void> {
-    const { error } = await useSupabase().from('budgets').upsert(
+    const supabase = useSupabase();
+    const { error } = await supabase.from('budgets').upsert(
       {
         book_id: input.bookId,
         category_id: input.categoryId,
@@ -54,6 +57,19 @@ export const budgetsApi = {
       { onConflict: 'book_id,category_id,period,start_on' },
     );
     if (error) throw new Error('Gagal menyimpan budget.', { cause: error });
+
+    // Berlaku mulai `startOn`: buang perubahan yang mulai setelahnya
+    let newer = supabase
+      .from('budgets')
+      .delete()
+      .eq('book_id', input.bookId)
+      .eq('period', 'monthly')
+      .gt('start_on', input.startOn);
+    newer = input.categoryId
+      ? newer.eq('category_id', input.categoryId)
+      : newer.is('category_id', null);
+    const { error: trimError } = await newer;
+    if (trimError) throw new Error('Gagal menyimpan budget.', { cause: trimError });
   },
 
   /** Hapus budget kategori ini untuk semua bulan */

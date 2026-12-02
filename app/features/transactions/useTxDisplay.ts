@@ -33,10 +33,9 @@ export function useTxDisplay() {
             name: categories.label(t.category_id) || 'Tanpa kategori',
           };
 
-    // Kaitan reimburse/utang: tampilkan nominal bersih, yang asli dicoret. Di detail
-    // akun tetap nominal asli, karena uangnya memang keluar/masuk dari akun itu.
-    const linked =
-      !perspectiveAccountId && t.type !== 'transfer' && !t.is_adjustment ? (t.linked ?? []) : [];
+    // Kaitan reimburse/utang: nominal bersih + nominal asli dicoret, konsisten di
+    // semua daftar (Transaksi, Statistik, budget, rincian akun).
+    const linked = t.type !== 'transfer' && !t.is_adjustment ? (t.linked ?? []) : [];
     const net = linked.length ? netAmount(t) : t.amount;
     const linkNote = !linked.length
       ? ''

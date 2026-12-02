@@ -38,7 +38,7 @@ export type TxInput = Pick<
 >;
 
 // Kolom transaksi + kaitannya dari dua arah (FK expense_id / income_id)
-const TX_SELECT = `*,
+export const TX_SELECT = `*,
   as_expense:transaction_offsets!transaction_offsets_expense_id_fkey(
     amount, other:transactions!transaction_offsets_income_id_fkey(id, note, occurred_at)),
   as_income:transaction_offsets!transaction_offsets_income_id_fkey(
@@ -50,7 +50,7 @@ type OffsetEmbed = {
 }[];
 
 /** Ratakan kaitan hasil embed jadi `linked` */
-function withLinks(
+export function withLinks(
   row: Tables<'transactions'> & { as_expense?: OffsetEmbed; as_income?: OffsetEmbed },
 ): Transaction {
   const { as_expense, as_income, ...tx } = row;
