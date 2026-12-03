@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ArrowLeftRight,
+  ChevronRight,
   CircleAlert,
   CircleCheck,
   CircleHelp,
@@ -11,6 +12,7 @@ import {
   X,
 } from '@lucide/vue';
 import type { BankCommitResult, ReconciledRow, ReconcileStatus } from '#shared/types/bank';
+import ToneIcon from '@/components/data/ToneIcon.vue';
 import Chip from '@/components/ios/Chip.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
@@ -137,14 +139,29 @@ function removePhoto(index: number) {
   photos.value = photos.value.filter((_, i) => i !== index);
 }
 
-// Tombol tetap bisa diketuk tanpa akun: tunjukkan apa yang kurang, jangan diam saja
+// ---------- pemilih akun (lembar, isi sama dengan form catat) ----------
+// Grid grup→akun dari usePickerItems, komponen yang sama dipakai TransactionForm,
+// supaya memilih akun terasa seragam di seluruh app.
+const accountSheet = ref(false);
+const sourceAccountItems = computed(() => pickerItems.accountItems());
+const accountStyle = computed(() => accounts.style(accountId.value));
+const accountGroupName = computed(() => {
+  const account = accounts.byId.value.get(accountId.value);
+  const group = account?.group_id ? accounts.groupById.value.get(account.group_id) : undefined;
+  return group?.name ?? 'Tanpa grup';
+});
+
+function pickAccount(id: string) {
+  accountId.value = id;
+  accountSheet.value = false;
+}
+
+// Tombol tetap bisa diketuk tanpa akun: buka pemilih akun, jangan diam saja
 const needAccount = ref(false);
-const accountChips = ref<HTMLElement>();
 function withAccount(run: () => void) {
   if (accountId.value) return run();
   needAccount.value = true;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  accountChips.value?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  accountSheet.value = true;
 }
 
 function choose(event: Event) {
@@ -464,41 +481,57 @@ function finish() {
     <!-- ---------- 1. akun & file ---------- -->
     <template v-if="step === 'pick'">
       <div v-if="!embedded" class="px-4 pt-3">
-        <Segmented v-model="sourceModel" :options="SOURCES" label="Sumber" />
+        <Segmented v-model="sourceModel" :options="SOURCES" label="Sumber" animated />
       </div>
 
-      <SectionHeader
-        :label="isPhoto ? 'Transaksi di foto dari akun' : 'Mutasi ini untuk akun'"
-        :class="embedded && 'px-1!'"
-      >
+      <SectionHeader label="Akun sumber" :class="embedded && 'px-1!'">
         <template #aside>
-          <span
-            :class="['shrink-0 normal-case', needAccount && !accountId && 'font-semibold text-exp']"
-            >{{ accounts.name(accountId) || 'belum dipilih' }}</span
+          <span v-if="needAccount && !accountId" class="shrink-0 normal-case font-semibold text-exp"
+            >belum dipilih</span
           >
         </template>
       </SectionHeader>
-      <div
-        ref="accountChips"
-        :class="['flex flex-wrap gap-2', embedded ? 'px-0' : 'px-4']"
-        role="group"
-        aria-label="Akun mutasi"
+      <button
+        type="button"
+        :class="[
+          'flex items-center gap-3 rounded-[14px] bg-card py-3 pl-3.5 pr-3 text-left active:bg-fill-press',
+          embedded ? 'mx-0 w-full' : 'mx-4 w-[calc(100%-32px)]',
+        ]"
+        @click="accountSheet = true"
       >
-        <Chip
-          v-for="a in accounts.active.value"
-          :key="a.id"
-          size="lg"
-          :on="a.id === accountId"
-          @click="accountId = a.id"
-          >{{ a.name }}</Chip
-        >
-      </div>
+        <ToneIcon :icon="accountStyle.icon" :tone="accountStyle.tone" size="lg" solid />
+        <span class="flex min-w-0 flex-1 flex-col">
+          <b class="truncate text-row font-semibold tracking-[-0.01em]">{{
+            accounts.name(accountId) || 'Pilih akun'
+          }}</b>
+          <span class="truncate text-meta text-muted-foreground">{{
+            accountId ? `Grup ${accountGroupName}` : 'Ketuk untuk memilih'
+          }}</span>
+        </span>
+        <ChevronRight
+          class="-mr-1 size-[18px] shrink-0 text-chevron"
+          stroke-width="2.6"
+          aria-hidden="true"
+        />
+      </button>
+      <p
+        :class="[
+          'mb-0 mt-2 text-meta leading-[1.45] text-muted-foreground',
+          embedded ? 'mx-1' : 'mx-5',
+        ]"
+      >
+        {{
+          isPhoto
+            ? 'Transaksi yang dibaca dari foto akan masuk ke akun ini.'
+            : 'Mutasi dari PDF akan masuk ke akun ini.'
+        }}
+      </p>
       <p
         v-if="needAccount && !accountId"
-        class="mx-8 mb-0 mt-2 text-meta font-medium text-exp"
+        :class="['mb-0 mt-2 text-meta font-medium text-exp', embedded ? 'mx-1' : 'mx-5']"
         role="alert"
       >
-        Pilih dulu akunnya di atas.
+        Pilih dulu akunnya.
       </p>
 
       <!-- PDF: area pilih file -->
@@ -812,6 +845,19 @@ function finish() {
         isPhoto ? 'Baca foto lain' : 'Impor lagi'
       }}</IosButton>
     </ImportStage>
+
+    <IosSheet v-model:open="accountSheet" title="Pilih akun">
+      <div class="overflow-hidden rounded-[14px] bg-[var(--kb-bg)]">
+        <ChoiceGrid
+          key="source-acc"
+          :items="sourceAccountItems"
+          :model-value="accountId"
+          label="Pilih akun"
+          class="pb-1.5!"
+          @select="pickAccount"
+        />
+      </div>
+    </IosSheet>
 
     <IosSheet v-model:open="pickerOpen" :title="pickerTitle">
       <Segmented v-model="pickerMode" :options="pickerModes" label="Jenis transaksi" />
