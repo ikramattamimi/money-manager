@@ -11,10 +11,12 @@ import IosSheet from '@/components/ios/IosSheet.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import type { Category, CategoryKind } from '@/features/categories/api';
 import { asTone, CATEGORY_ICONS, CATEGORY_TONES, categoryIcon } from '@/features/categories/icons';
+import { planMove, planUndo } from '@/features/categories/move';
 import { useCategories, useCategoryMutations } from '@/features/categories/useCategories';
 import FormDialogHeader from './FormDialogHeader.vue';
 
-// Tambah/ubah kategori: nama, induk (2 level), warna, ikon. Subkategori baru
+// Tambah/ubah kategori: nama, induk (2 level; kategori utama yang dijadikan sub
+// membawa seluruh subnya), warna, ikon. Subkategori baru
 // ikut warna induknya. Mengarsipkan menyembunyikan dari pilihan, transaksi
 // lama tetap menampilkan namanya (ada Urungkan).
 const props = defineProps<{
@@ -72,10 +74,30 @@ function save() {
     tone: form.tone,
   };
   if (props.category) {
-    mutations.update.mutate(
-      { id: props.category.id, patch: data },
-      { onSuccess: () => toast.show('Kategori disimpan') },
-    );
+    const { id, parent_id } = props.category;
+    const { parent_id: parentId, ...rest } = data;
+    if (parentId === parent_id) {
+      mutations.update.mutate(
+        { id, patch: rest },
+        { onSuccess: () => toast.show('Kategori disimpan') },
+      );
+    } else {
+      // Pindah induk; kategori utama yang punya sub membawa seluruh subnya
+      const all = (categories.data.value ?? []).filter((c) => c.kind === props.kind);
+      const plan = planMove(all, [id], parentId);
+      mutations.move.mutate(
+        { steps: plan.steps, patch: { id, patch: rest } },
+        {
+          onSuccess: () =>
+            toast.show(
+              plan.carried
+                ? `Kategori disimpan, ${plan.carried} sub ikut pindah`
+                : 'Kategori disimpan',
+              () => mutations.move.mutate({ steps: planUndo(plan.before) }),
+            ),
+        },
+      );
+    }
   } else {
     const siblings = (categories.data.value ?? []).filter(
       (c) => c.kind === props.kind && c.parent_id === data.parent_id,
@@ -145,7 +167,7 @@ const TONE_NAME: Record<string, string> = {
       :page="page"
       :foot="
         hasChildren
-          ? 'Kategori yang punya subkategori tidak bisa dijadikan subkategori.'
+          ? 'Jika dijadikan subkategori, seluruh subnya ikut pindah ke induk baru.'
           : 'Pilih induk untuk menjadikannya subkategori.'
       "
     >
@@ -165,8 +187,7 @@ const TONE_NAME: Record<string, string> = {
         <button
           id="cat-parent"
           type="button"
-          :disabled="hasChildren"
-          :class="[FIELD_BUTTON, 'disabled:opacity-50', !form.parentId && 'text-muted-foreground']"
+          :class="[FIELD_BUTTON, !form.parentId && 'text-muted-foreground']"
           @click="parentOpen = true"
         >
           <span class="truncate">{{ parentName }}</span>

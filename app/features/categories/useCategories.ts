@@ -64,6 +64,21 @@ export function useCategoryMutations() {
       onSuccess: invalidate,
       onError,
     }),
+    /** Pindah induk berurutan (lihat `planMove`), lalu simpan isian lain bila ada */
+    move: useMutation({
+      mutationFn: async ({
+        steps,
+        patch,
+      }: {
+        steps: { ids: string[]; parentId: string | null }[];
+        patch?: { id: string; patch: TablesUpdate<'categories'> };
+      }) => {
+        await categoriesApi.runMove(steps);
+        if (patch) await categoriesApi.update(patch.id, patch.patch);
+      },
+      onSettled: invalidate,
+      onError,
+    }),
     reorder: useMutation({
       mutationFn: (ids: string[]) => categoriesApi.reorder(ids),
       // Urutan baru langsung terlihat; dikembalikan kalau gagal

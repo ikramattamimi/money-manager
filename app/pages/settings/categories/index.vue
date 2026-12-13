@@ -18,12 +18,13 @@ import CategoryForm from '@/components/money/CategoryForm.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { categoriesApi, type Category, type CategoryKind } from '@/features/categories/api';
 import { categoryKeys } from '@/features/categories/keys';
+import { planMove, planUndo } from '@/features/categories/move';
 import { asTone, categoryIcon } from '@/features/categories/icons';
 import { useCategories, useCategoryMutations } from '@/features/categories/useCategories';
 
 // Kategori: Pengeluaran/Pemasukan, per kategori utama dengan subnya. Ketuk =
-// ubah; Urutkan = seret pegangan; Pilih = jadikan sub, jadikan utama, atau
-// arsipkan sekaligus (dengan Urungkan). Arsip bisa dibuka di bawah.
+// ubah; Urutkan = seret pegangan; Pilih = jadikan sub (kategori utama membawa
+// subnya), jadikan utama, atau arsipkan sekaligus (dengan Urungkan). Arsip bisa dibuka di bawah.
 definePageMeta({ layout: 'app' });
 useHead({ title: 'Kategori · Money Manager' });
 
@@ -98,24 +99,38 @@ async function bulkSet<F extends Field>(
   }
 }
 
-/** Kategori utama yang punya sub tidak bisa jadi sub (hanya 2 level) */
-const hasChildren = (c: Category) => tree.value.some((p) => p.id === c.id && p.children.length);
 const parentPicker = ref(false);
 const parentChoices = computed(() => tree.value.filter((p) => !selected.value.includes(p.id)));
+/** Pindah induk; kategori utama yang punya sub membawa seluruh subnya (maks. 2 level) */
+async function moveTo(parentId: string | null, message: string) {
+  const all = (categories.data.value ?? []).filter((c) => c.kind === kind.value);
+  const plan = planMove(all, selected.value, parentId);
+  if (!plan.steps.length) return stopSelecting();
+  bulkBusy.value = true;
+  try {
+    await categoriesApi.runMove(plan.steps);
+    await client.invalidateQueries({ queryKey: categoryKeys.all });
+    stopSelecting();
+    const carried = plan.carried ? ` (+${plan.carried} sub ikut pindah)` : '';
+    toast.show(`${plan.moved} kategori ${message}${carried}`, () =>
+      categoriesApi
+        .runMove(planUndo(plan.before))
+        .then(() => client.invalidateQueries({ queryKey: categoryKeys.all }))
+        .catch((e: Error) => toast.show(e.message)),
+    );
+  } catch (e) {
+    await client.invalidateQueries({ queryKey: categoryKeys.all });
+    toast.show((e as Error).message);
+  } finally {
+    bulkBusy.value = false;
+  }
+}
 function makeSubOf(parent: Category) {
   parentPicker.value = false;
-  const list = chosen.value.filter((c) => !hasChildren(c) && c.id !== parent.id);
-  const skipped = chosen.value.length - list.length;
-  if (skipped) toast.show(`${skipped} kategori yang punya sub tidak dipindah`);
-  bulkSet(list, 'parent_id', parent.id, `jadi sub ${parent.name}`);
+  moveTo(parent.id, `jadi sub ${parent.name}`);
 }
 function makeMain() {
-  bulkSet(
-    chosen.value.filter((c) => c.parent_id),
-    'parent_id',
-    null,
-    'jadi kategori utama',
-  );
+  moveTo(null, 'jadi kategori utama');
 }
 
 const formOpen = ref(false);

@@ -38,6 +38,12 @@ export const categoriesApi = {
       throw new Error(friendly(error.message, 'Gagal mengubah kategori.'), { cause: error });
   },
 
+  /** Jalankan langkah pindah induk berurutan (lihat `planMove`/`planUndo`) */
+  async runMove(steps: { ids: string[]; parentId: string | null }[]): Promise<void> {
+    for (const step of steps)
+      await categoriesApi.updateMany(step.ids, { parent_id: step.parentId });
+  },
+
   /** Simpan urutan baru: setiap id mendapat sort sesuai posisinya */
   async reorder(ids: string[]): Promise<void> {
     const supabase = useSupabase();
