@@ -1,49 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { placeNet, type BalanceCut } from './accountNet';
+import { accountNets } from './accountNet';
 
-const TO = '2026-10-31T17:00:00.000Z';
-const at = (
-  account_id: string,
-  inflow: number,
-  outflow: number,
-  cut = '2026-10-31T17:00:00+00:00',
-) => ({ account_id, cut, inflow, outflow }) satisfies BalanceCut;
-const account = (id: string, archived = false) => ({ id, name: id.toUpperCase(), archived });
-
-describe('selisih ada di akun mana', () => {
-  const accounts = [account('jago'), account('bca'), account('visa'), account('dompet', true)];
-  // Batas awal memakai format waktu Postgres dan harus diabaikan
+describe('selisih per akun', () => {
+  const accounts = [
+    { id: 'spay', name: 'Spay', archived: false },
+    { id: 'bca', name: 'BCA', archived: false },
+    { id: 'lama', name: 'Dompet lama', archived: true },
+  ];
   const rows = [
-    at('bca', 99, 0, '2026-09-30T17:00:00+00:00'),
-    at('jago', 3_000_000, 0),
-    at('bca', 10_000_000, 6_152_500),
-    at('visa', 0, 750_000),
-    at('dompet', 20_000, 20_000),
+    { account_id: 'spay', net: -594_875 },
+    { account_id: 'bca', net: 333_400 },
+    { account_id: 'lama', net: 1_000_000 },
   ];
 
-  it('hanya akun yang bertambah, terbesar dulu', () => {
-    const { gains } = placeNet(6_000_000, rows, TO, accounts);
-    expect(gains.map((g) => [g.name, g.gain])).toEqual([
-      ['BCA', 3_847_500],
-      ['JAGO', 3_000_000],
+  it('bertambah di atas, berkurang di bawah', () => {
+    expect(accountNets(rows, accounts)).toEqual([
+      { id: 'lama', name: 'Dompet lama', archived: true, net: 1_000_000 },
+      { id: 'bca', name: 'BCA', archived: false, net: 333_400 },
+      { id: 'spay', name: 'Spay', archived: false, net: -594_875 },
     ]);
   });
 
-  it('kenaikan + sisa selalu sama dengan selisih', () => {
-    const { gains, rest } = placeNet(6_000_000, rows, TO, accounts);
-    expect(rest).toBe(-847_500);
-    expect(gains.reduce((s, g) => s + g.gain, 0) + rest).toBe(6_000_000);
-  });
-
-  it('akun diarsipkan yang bertambah tetap ikut', () => {
-    const { gains } = placeNet(5, [at('dompet', 5, 0)], TO, accounts);
-    expect(gains).toEqual([{ id: 'dompet', name: 'DOMPET', archived: true, gain: 5 }]);
-  });
-
-  it('tidak ada yang bertambah: seluruh selisih jadi sisa', () => {
-    expect(placeNet(-750_000, [at('visa', 0, 750_000)], TO, accounts)).toEqual({
-      gains: [],
-      rest: -750_000,
-    });
+  it('akun yang tidak dikenal tetap ikut supaya jumlahnya utuh', () => {
+    const out = accountNets([...rows, { account_id: 'x', net: 5 }], accounts);
+    expect(out.reduce((s, a) => s + a.net, 0)).toBe(738_530);
+    expect(out.find((a) => a.id === 'x')?.name).toBe('Akun lain');
   });
 });

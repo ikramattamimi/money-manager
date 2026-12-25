@@ -30,7 +30,7 @@ import { MONTHS_LONG, MONTHS_SHORT, periodOf, periodStartDate } from '@/lib/time
 // Tab Statistik (mockup stats, stats-budget, stats-note): bar ‹ periode › +
 // pil jenis periode, sub-tab Statistik · Budget · Catatan. Statistik: tombol
 // Pemasukan/Pengeluaran, donat, daftar kategori dengan persen → rincian;
-// tombol Selisih = hanya daftar akun tempat uangnya berada.
+// tombol Selisih = hanya daftar selisih per akun.
 // Geser isi = periode berikutnya/sebelumnya. Agregasi di database (RPC).
 definePageMeta({ layout: 'app' });
 useHead({ title: 'Statistik · Money Manager' });
@@ -154,10 +154,6 @@ const { query, slices, total } = useBreakdown(kind);
 const income = useBreakdown(ref('income'));
 const expense = useBreakdown(ref('expense'));
 const net = computed(() => income.total.value - expense.total.value);
-/** Pemasukan dan pengeluaran sudah milik periode terpilih (bukan data sementara) */
-const netReady = computed(() =>
-  [income.query, expense.query].every((q) => q.isSuccess.value && !q.isFetching.value),
-);
 const percent = (v: number) => (total.value ? Math.round((v / total.value) * 100) : 0);
 /** Rincian kategori; "none" = transaksi tanpa kategori */
 function openCategory(id: string) {
@@ -272,7 +268,7 @@ const noteRows = computed(() => {
     >
       <!-- Statistik -->
       <template v-if="sub === 'stats'">
-        <AccountNet v-if="showNet" :net="net" :ready="netReady" />
+        <AccountNet v-if="showNet" />
         <EmptyCard
           v-else-if="!query.isPending.value && !slices.length"
           class="mx-0! rounded-none!"

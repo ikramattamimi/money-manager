@@ -1214,6 +1214,13 @@ export type Database = {
           remaining: number
         }[]
       }
+      period_account_net: {
+        Args: { p_book_id: string; p_from: string; p_to: string }
+        Returns: {
+          account_id: string
+          net: number
+        }[]
+      }
       period_insight: {
         Args: {
           p_book_id: string

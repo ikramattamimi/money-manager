@@ -6,6 +6,7 @@ type Fn = Database['public']['Functions'];
 export type BreakdownRow = Fn['category_breakdown']['Returns'][number];
 export type TrendRow = Fn['monthly_trend']['Returns'][number];
 export type InsightRow = Fn['period_insight']['Returns'][number];
+export type AccountNetRow = Fn['period_account_net']['Returns'][number];
 export type NoteRow = Fn['note_breakdown']['Returns'][number];
 
 export const statsApi = {
@@ -66,6 +67,17 @@ export const statsApi = {
       .limit(2000);
     if (error) throw new Error('Gagal memuat transaksi tanpa kategori.', { cause: error });
     return (data as unknown as Parameters<typeof withLinks>[0][]).map(withLinks);
+  },
+
+  /** Selisih per akun di [from, to), transfer ikut; jumlahnya = selisih */
+  async accountNet(bookId: string, from: string, to: string): Promise<AccountNetRow[]> {
+    const { data, error } = await useSupabase().rpc('period_account_net', {
+      p_book_id: bookId,
+      p_from: from,
+      p_to: to,
+    });
+    if (error) throw new Error('Gagal memuat selisih per akun.', { cause: error });
+    return data;
   },
 
   /** Total per catatan (toko/tempat) untuk [from, to), terbesar dulu */
