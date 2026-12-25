@@ -5,10 +5,11 @@ import { ChevronDown } from '@lucide/vue';
 // Total, Aset / Liabilitas / Total, dst. Angka langsung berganti saat bulan
 // berganti (tidak ikut bergeser bersama daftar). `dense` = angka seukuran
 // total per hari (DayGroup), untuk strip di atas daftar transaksi yang
-// memakai nominal penuh. Empat isian: lebar kolom mengikuti nominalnya dan
-// angkanya sedikit lebih kecil di HP. `action` = isian bisa diketuk (emit
-// `select` dengan labelnya).
-withDefaults(
+// memakai nominal penuh. Kolom selalu sama lebar supaya tidak bergeser saat
+// bulan berganti; empat isian memakai angka sedikit lebih kecil di HP, dan
+// lebih kecil lagi kalau ada nominal yang panjang. `action` = isian bisa
+// diketuk (emit `select` dengan labelnya).
+const props = withDefaults(
   defineProps<{
     items: readonly {
       label: string;
@@ -21,16 +22,19 @@ withDefaults(
   { dense: false },
 );
 defineEmits<{ select: [label: string] }>();
+/**
+ * "−Rp22.083.400" ke atas tidak muat di seperempat layar iPhone dengan ukuran
+ * biasa. Spasi diabaikan: Safari menulis "Rp5.000", Chrome "Rp 5.000".
+ */
+const long = computed(() => props.items.some((i) => i.value.replace(/\s/g, '').length > 12));
 const TONE = { inc: 'text-inc', exp: 'text-exp', ok: 'text-ok' } as const;
 </script>
 
 <template>
   <div
     :class="[
-      'bg-card pb-2.5 pt-2 shadow-[0_0.5px_0_var(--sep)]',
-      items.length === 4
-        ? 'flex justify-between gap-x-2 px-3 md:grid md:grid-cols-4'
-        : 'grid grid-cols-3 px-2',
+      'grid bg-card pb-2.5 pt-2 shadow-[0_0.5px_0_var(--sep)]',
+      items.length === 4 ? 'grid-cols-4 px-1' : 'grid-cols-3 px-2',
     ]"
     role="group"
   >
@@ -54,7 +58,7 @@ const TONE = { inc: 'text-inc', exp: 'text-exp', ok: 'text-ok' } as const;
       <b
         :class="[
           'max-w-full truncate',
-          items.length === 4 && 'max-md:text-note!',
+          items.length === 4 && (long ? 'max-md:text-2xs!' : 'max-md:text-note!'),
           dense ? 'text-amount font-semibold' : 'text-body font-bold tracking-[-0.01em]',
           i.tone && TONE[i.tone],
         ]"
