@@ -1,5 +1,12 @@
 import { useActiveBook } from '@/features/books/useActiveBook';
-import { addMonths, dayKey, MONTHS_LONG, MONTHS_SHORT, periodOf, periodRangeLabel } from '@/lib/time';
+import {
+  addMonths,
+  dayKey,
+  MONTHS_LONG,
+  MONTHS_SHORT,
+  periodOf,
+  periodRangeLabel,
+} from '@/lib/time';
 
 /**
  * Bulan terpilih, dipakai bersama per `scope` dan bertahan saat pindah tab.

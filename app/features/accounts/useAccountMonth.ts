@@ -19,14 +19,17 @@ export const TREND_MONTHS = 6;
  * untuk chart tren yang digeser per tahun. Bentuk hasil sama dengan
  * useAccountMonths.
  */
-export function useAccountYear(
-  year: Readonly<Ref<number>>,
-  endMonth: Readonly<Ref<number>>,
-) {
+export function useAccountYear(year: Readonly<Ref<number>>, endMonth: Readonly<Ref<number>>) {
   const { bookId, monthStartDay } = useActiveBook();
   const query = useQuery({
     queryKey: computed(() =>
-      accountKeys.months(bookId.value, year.value, endMonth.value, endMonth.value, monthStartDay.value),
+      accountKeys.months(
+        bookId.value,
+        year.value,
+        endMonth.value,
+        endMonth.value,
+        monthStartDay.value,
+      ),
     ),
     queryFn: async () => {
       const plan = monthPlan(year.value, endMonth.value, endMonth.value, monthStartDay.value);

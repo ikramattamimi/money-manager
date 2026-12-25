@@ -44,9 +44,9 @@ describe('navTransition', () => {
   it('form masuk dari bawah dan keluar ke bawah', () => {
     expect(navTransition(page('/'), page('/transaction', true), false)).toBe('modal-in');
     expect(navTransition(page('/transaction', true), page('/'), true)).toBe('modal-out');
-    expect(navTransition(page('/accounts/new', true), page('/accounts/abc/edit', true), false)).toBe(
-      'swap-modal',
-    );
+    expect(
+      navTransition(page('/accounts/new', true), page('/accounts/abc/edit', true), false),
+    ).toBe('swap-modal');
   });
 
   it('rute yang sama tanpa animasi', () => {

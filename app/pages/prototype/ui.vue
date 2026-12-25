@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { ChartPie, Coffee, Download, Filter, Gift, Plus, Search, Settings, Star, Wallet } from '@lucide/vue';
+import {
+  ChartPie,
+  Coffee,
+  Download,
+  Filter,
+  Gift,
+  Plus,
+  Search,
+  Settings,
+  Star,
+  Wallet,
+} from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import type { Tone } from '@/components/data/tone';
 import Chip from '@/components/ios/Chip.vue';
@@ -116,7 +127,10 @@ async function askDelete() {
       :can-next="demoIndex < demoMax"
       @shift="demoShift"
     >
-      <GroupedList :label="`Geser bulan · ${MONTHS[demoMonth - 1]} ${demoYear}`" aside="geser kiri/kanan">
+      <GroupedList
+        :label="`Geser bulan · ${MONTHS[demoMonth - 1]} ${demoYear}`"
+        aside="geser kiri/kanan"
+      >
         <GroupRow
           v-for="n in 3"
           :key="n"
@@ -150,12 +164,20 @@ async function askDelete() {
 
     <GroupedList label="Pengaturan">
       <GroupRow title="Bawa sisa ke bulan berikutnya" subtitle="Carry-over hanya di tab Transaksi">
-        <template #end><IosSwitch v-model="carry" label="Bawa sisa ke bulan berikutnya" /></template>
+        <template #end
+          ><IosSwitch v-model="carry" label="Bawa sisa ke bulan berikutnya"
+        /></template>
       </GroupRow>
       <GroupRow title="Input jam">
         <template #end><IosSwitch v-model="time" label="Input jam" /></template>
       </GroupRow>
-      <GroupRow title="Tanggal awal bulan" subtitle="Periode Okt = 25 Sep – 24 Okt" value="25" chevron @click="toast.show('Contoh')" />
+      <GroupRow
+        title="Tanggal awal bulan"
+        subtitle="Periode Okt = 25 Sep – 24 Okt"
+        value="25"
+        chevron
+        @click="toast.show('Contoh')"
+      />
     </GroupedList>
 
     <GroupedList label="Lainnya">
@@ -199,14 +221,19 @@ async function askDelete() {
           <Download aria-hidden="true" />Tampilkan toast dengan Urungkan
         </IosButton>
         <div class="flex gap-2">
-          <IosButton variant="gray" class="flex-1" @click="dockOpen = !dockOpen">Panel dock</IosButton>
+          <IosButton variant="gray" class="flex-1" @click="dockOpen = !dockOpen"
+            >Panel dock</IosButton
+          >
           <IosButton variant="red" class="flex-1" @click="askDelete">Dialog peringatan</IosButton>
         </div>
         <IosButton block disabled>Nonaktif</IosButton>
       </div>
     </GroupedList>
 
-    <EmptyCard title="Belum ada transaksi" description="Ketuk + atau tanggal untuk mencatat di Oktober 2026.">
+    <EmptyCard
+      title="Belum ada transaksi"
+      description="Ketuk + atau tanggal untuk mencatat di Oktober 2026."
+    >
       <IosButton variant="soft" @click="toast.show('Contoh')">Catat transaksi</IosButton>
     </EmptyCard>
 
@@ -244,7 +271,24 @@ async function askDelete() {
     >
       <div class="grid grid-cols-4 gap-1.5 px-[5px] pb-[30px] pt-[7px]">
         <button
-          v-for="k in ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '000', '0', '⌫', '+']"
+          v-for="k in [
+            '7',
+            '8',
+            '9',
+            '÷',
+            '4',
+            '5',
+            '6',
+            '×',
+            '1',
+            '2',
+            '3',
+            '−',
+            '000',
+            '0',
+            '⌫',
+            '+',
+          ]"
           :key="k"
           type="button"
           class="h-12 rounded-[7px] bg-[var(--kb-key)] text-[23px] shadow-[0_1px_0_var(--kb-shadow)] active:bg-[var(--kb-key-press)]"

@@ -48,7 +48,11 @@ function onTap(key: string) {
     </NuxtLink>
   </nav>
   <!-- Gradasi di bawah konten supaya teks tidak beradu dengan tab bar (mockup .edge) -->
-  <div data-chrome class="ios-edge pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[130px] xl:hidden" aria-hidden="true" />
+  <div
+    data-chrome
+    class="ios-edge pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[130px] xl:hidden"
+    aria-hidden="true"
+  />
 </template>
 
 <style scoped>

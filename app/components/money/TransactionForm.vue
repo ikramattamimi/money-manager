@@ -816,12 +816,7 @@ const panelTitle = computed(() =>
       <h1 :id="titleId" class="sr-only">
         {{ isAdjustment ? 'Koreksi saldo' : editing ? 'Ubah transaksi' : 'Transaksi baru' }}
       </h1>
-      <div
-        :class="[
-          'flex items-center gap-1 px-1',
-          'h-11',
-        ]"
-      >
+      <div :class="['flex items-center gap-1 px-1', 'h-11']">
         <button
           v-if="layout !== 'card'"
           type="button"
@@ -969,380 +964,391 @@ const panelTitle = computed(() =>
           : 'contents'
       "
     >
-    <p
-      v-if="isAdjustment"
-      class="mx-4 mt-3.5 rounded-xl bg-card px-4 py-3 text-meta text-muted-foreground"
-    >
-      Transaksi ini dibuat oleh "Sesuaikan saldo" dan tidak dihitung di statistik. Untuk mengubah
-      saldo lagi, pakai Sesuaikan saldo di halaman akun.
-    </p>
+      <p
+        v-if="isAdjustment"
+        class="mx-4 mt-3.5 rounded-xl bg-card px-4 py-3 text-meta text-muted-foreground"
+      >
+        Transaksi ini dibuat oleh "Sesuaikan saldo" dan tidak dihitung di statistik. Untuk mengubah
+        saldo lagi, pakai Sesuaikan saldo di halaman akun.
+      </p>
 
-    <!--
+      <!--
       Kartu desktop: baris isian yang mengalah saat ruang kurang (digulir),
       papan angka tetap utuh — seperti keyboard iOS menutupi konten.
     -->
-    <div
-      v-else
-      ref="rowsEl"
-      :class="[
-        'bg-card',
-        layout === 'card'
-          ? 'tx-scroll-shade min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]'
-          : 'mt-0 shrink-0',
-        layout === 'page' && panel && 'pb-[360px]',
-      ]"
-    >
-      <!-- Tanggal + ulangi -->
-      <div :class="['tx-row', panel === 'date' && 'is-on']">
-        <span class="tx-label">Tanggal</span>
-        <button
-          type="button"
-          :aria-expanded="panel === 'date'"
-          :class="[
-            'flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-left text-row font-medium',
-            panel === 'date' && 'text-primary-accent',
-          ]"
-          @click="openPanel('date')"
-        >
-          <span class="truncate">{{ dateLabel }}</span>
-          <span :class="panel === 'date' ? '' : 'text-muted-foreground'"
-            >· {{ form.time.replace(':', '.') }}</span
-          >
-        </button>
-        <div class="relative shrink-0">
+      <div
+        v-else
+        ref="rowsEl"
+        :class="[
+          'bg-card',
+          layout === 'card'
+            ? 'tx-scroll-shade min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]'
+            : 'mt-0 shrink-0',
+          layout === 'page' && panel && 'pb-[360px]',
+        ]"
+      >
+        <!-- Tanggal + ulangi -->
+        <div :class="['tx-row', panel === 'date' && 'is-on']">
+          <span class="tx-label">Tanggal</span>
           <button
             type="button"
-            :aria-label="fromRule ? `Transaksi rutin: ${sourceRuleLabel}` : `Ulangi: ${repeatLabel}`"
-            aria-haspopup="menu"
-            :aria-expanded="repeatOpen"
+            :aria-expanded="panel === 'date'"
             :class="[
-              'tx-press flex h-9 items-center gap-1 rounded-full px-2.5 text-label font-semibold active:scale-95',
-              repeatShort || fromRule
-                ? 'bg-primary-soft text-primary-accent'
-                : 'bg-fill text-muted-foreground',
+              'flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-left text-row font-medium',
+              panel === 'date' && 'text-primary-accent',
             ]"
-            @click="repeatOpen = !repeatOpen"
+            @click="openPanel('date')"
           >
-            <Repeat class="size-4" stroke-width="2.2" aria-hidden="true" />
-            {{ fromRule ? 'Rutin' : repeatShort || 'Ulangi' }}
+            <span class="truncate">{{ dateLabel }}</span>
+            <span :class="panel === 'date' ? '' : 'text-muted-foreground'"
+              >· {{ form.time.replace(':', '.') }}</span
+            >
           </button>
-          <template v-if="repeatOpen && fromRule">
-            <div class="fixed inset-0 z-[19]" aria-hidden="true" @click="repeatOpen = false" />
-            <div
-              role="menu"
-              aria-label="Transaksi rutin"
-              class="tx-menu absolute right-0 top-12 z-20 min-w-[230px] overflow-hidden rounded-[13px]"
+          <div class="relative shrink-0">
+            <button
+              type="button"
+              :aria-label="
+                fromRule ? `Transaksi rutin: ${sourceRuleLabel}` : `Ulangi: ${repeatLabel}`
+              "
+              aria-haspopup="menu"
+              :aria-expanded="repeatOpen"
+              :class="[
+                'tx-press flex h-9 items-center gap-1 rounded-full px-2.5 text-label font-semibold active:scale-95',
+                repeatShort || fromRule
+                  ? 'bg-primary-soft text-primary-accent'
+                  : 'bg-fill text-muted-foreground',
+              ]"
+              @click="repeatOpen = !repeatOpen"
             >
-              <p class="m-0 px-3.5 py-2.5 text-label text-muted-foreground">
-                Dicatat otomatis dari aturan rutin<br /><b class="text-row font-semibold text-foreground">{{
-                  sourceRuleLabel
-                }}</b>
-              </p>
-              <button
-                type="button"
-                role="menuitem"
-                class="flex h-[42px] w-full items-center px-3.5 text-left text-row text-primary-accent active:bg-[var(--glass-press)]"
-                @click="navigateTo(`/settings/recurring/${props.transaction!.recurring_rule_id}`)"
+              <Repeat class="size-4" stroke-width="2.2" aria-hidden="true" />
+              {{ fromRule ? 'Rutin' : repeatShort || 'Ulangi' }}
+            </button>
+            <template v-if="repeatOpen && fromRule">
+              <div class="fixed inset-0 z-[19]" aria-hidden="true" @click="repeatOpen = false" />
+              <div
+                role="menu"
+                aria-label="Transaksi rutin"
+                class="tx-menu absolute right-0 top-12 z-20 min-w-[230px] overflow-hidden rounded-[13px]"
               >
-                Kelola aturan rutin
-              </button>
-            </div>
-          </template>
-          <template v-else-if="repeatOpen">
-            <div class="fixed inset-0 z-[19]" aria-hidden="true" @click="repeatOpen = false" />
-            <div
-              role="menu"
-              aria-label="Ulangi"
-              class="tx-menu absolute right-0 top-12 z-20 min-w-[210px] overflow-hidden rounded-[13px]"
-            >
-              <button
-                v-for="o in REPEAT_OPTIONS"
-                :key="o.value"
-                type="button"
-                role="menuitemradio"
-                :aria-checked="!installment && repeat === o.value"
-                class="flex h-[42px] w-full items-center gap-2.5 px-3.5 text-left text-row active:bg-[var(--glass-press)]"
-                @click="pickRepeat(o.value)"
-              >
-                <span class="w-4 font-bold text-primary-accent">{{
-                  !installment && repeat === o.value ? '✓' : ''
-                }}</span
-                >{{ o.label }}
-              </button>
-              <template v-if="form.type === 'expense' && !editing">
-                <div class="h-1.5 bg-[var(--glass-press)]" />
+                <p class="m-0 px-3.5 py-2.5 text-label text-muted-foreground">
+                  Dicatat otomatis dari aturan rutin<br /><b
+                    class="text-row font-semibold text-foreground"
+                    >{{ sourceRuleLabel }}</b
+                  >
+                </p>
                 <button
                   type="button"
                   role="menuitem"
-                  class="flex h-[42px] w-full items-center gap-2.5 px-3.5 text-left text-row active:bg-[var(--glass-press)]"
-                  @click="openInstallment"
+                  class="flex h-[42px] w-full items-center px-3.5 text-left text-row text-primary-accent active:bg-[var(--glass-press)]"
+                  @click="navigateTo(`/settings/recurring/${props.transaction!.recurring_rule_id}`)"
                 >
-                  <span class="w-4 font-bold text-primary-accent">{{ installment ? '✓' : '' }}</span
-                  >Cicilan…
+                  Kelola aturan rutin
                 </button>
-              </template>
-            </div>
-          </template>
+              </div>
+            </template>
+            <template v-else-if="repeatOpen">
+              <div class="fixed inset-0 z-[19]" aria-hidden="true" @click="repeatOpen = false" />
+              <div
+                role="menu"
+                aria-label="Ulangi"
+                class="tx-menu absolute right-0 top-12 z-20 min-w-[210px] overflow-hidden rounded-[13px]"
+              >
+                <button
+                  v-for="o in REPEAT_OPTIONS"
+                  :key="o.value"
+                  type="button"
+                  role="menuitemradio"
+                  :aria-checked="!installment && repeat === o.value"
+                  class="flex h-[42px] w-full items-center gap-2.5 px-3.5 text-left text-row active:bg-[var(--glass-press)]"
+                  @click="pickRepeat(o.value)"
+                >
+                  <span class="w-4 font-bold text-primary-accent">{{
+                    !installment && repeat === o.value ? '✓' : ''
+                  }}</span
+                  >{{ o.label }}
+                </button>
+                <template v-if="form.type === 'expense' && !editing">
+                  <div class="h-1.5 bg-[var(--glass-press)]" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="flex h-[42px] w-full items-center gap-2.5 px-3.5 text-left text-row active:bg-[var(--glass-press)]"
+                    @click="openInstallment"
+                  >
+                    <span class="w-4 font-bold text-primary-accent">{{
+                      installment ? '✓' : ''
+                    }}</span
+                    >Cicilan…
+                  </button>
+                </template>
+              </div>
+            </template>
+          </div>
         </div>
-      </div>
 
-      <!-- Nominal -->
-      <button
-        type="button"
-        :aria-expanded="panel === 'keypad'"
-        :class="['tx-row w-full text-left', panel === 'keypad' && 'is-on']"
-        @click="openPanel('keypad')"
-      >
-        <span class="tx-label">Nominal</span>
-        <span class="flex min-h-[66px] flex-1 flex-col justify-center gap-px">
-          <span class="min-h-4 text-meta text-muted-foreground">{{
-            panel === 'keypad' ? expr : ''
-          }}</span>
-          <span
-            :class="[
-              'flex items-center text-[26px] font-bold leading-[1.1] tracking-[-0.03em]',
-              AMOUNT_TONE[form.type],
-            ]"
-          >
-            <span :class="panel === 'keypad' && amountSelected && 'tx-selected'">{{
-              formatRupiah(amount)
+        <!-- Nominal -->
+        <button
+          type="button"
+          :aria-expanded="panel === 'keypad'"
+          :class="['tx-row w-full text-left', panel === 'keypad' && 'is-on']"
+          @click="openPanel('keypad')"
+        >
+          <span class="tx-label">Nominal</span>
+          <span class="flex min-h-[66px] flex-1 flex-col justify-center gap-px">
+            <span class="min-h-4 text-meta text-muted-foreground">{{
+              panel === 'keypad' ? expr : ''
             }}</span>
-            <span v-if="panel === 'keypad'" class="tx-caret" aria-hidden="true" />
-          </span>
-        </span>
-      </button>
-      <button
-        v-if="suggestedAmount"
-        type="button"
-        class="mx-4 mb-2 self-start rounded-lg bg-primary-soft px-2.5 py-1 text-meta font-semibold text-primary-accent"
-        @click="tokens = fromAmount(suggestedAmount)"
-      >
-        Biasanya {{ formatRupiah(suggestedAmount) }} · pakai
-      </button>
-
-      <!-- Kategori & akun, atau Dari/Ke untuk transfer -->
-      <template v-if="form.type !== 'transfer'">
-        <button
-          type="button"
-          :aria-expanded="panel === 'category'"
-          :class="['tx-row w-full text-left', panel === 'category' && 'is-on']"
-          @click="openPanel('category')"
-        >
-          <span class="tx-label">Kategori</span>
-          <span class="flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-row font-medium">
             <span
-              v-if="categoryStyle"
               :class="[
-                'grid size-[26px] shrink-0 place-items-center rounded-lg',
-                TONE_CLASS[categoryStyle.tone],
+                'flex items-center text-[26px] font-bold leading-[1.1] tracking-[-0.03em]',
+                AMOUNT_TONE[form.type],
               ]"
-              aria-hidden="true"
             >
-              <component :is="categoryStyle.icon" class="size-[14px]" />
+              <span :class="panel === 'keypad' && amountSelected && 'tx-selected'">{{
+                formatRupiah(amount)
+              }}</span>
+              <span v-if="panel === 'keypad'" class="tx-caret" aria-hidden="true" />
             </span>
-            <span v-if="categoryText" class="truncate">{{ categoryText }}</span>
-            <span v-else class="font-normal text-ter">Pilih kategori</span>
           </span>
         </button>
         <button
+          v-if="suggestedAmount"
           type="button"
-          :aria-expanded="panel === 'account'"
-          :class="['tx-row w-full text-left', panel === 'account' && 'is-on']"
-          @click="openPanel('account')"
+          class="mx-4 mb-2 self-start rounded-lg bg-primary-soft px-2.5 py-1 text-meta font-semibold text-primary-accent"
+          @click="tokens = fromAmount(suggestedAmount)"
         >
-          <span class="tx-label">Akun</span>
-          <span class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium">
-            {{ accountName(form.accountId) || 'Pilih akun' }}
-          </span>
+          Biasanya {{ formatRupiah(suggestedAmount) }} · pakai
         </button>
-      </template>
-      <template v-else>
-        <div class="relative">
+
+        <!-- Kategori & akun, atau Dari/Ke untuk transfer -->
+        <template v-if="form.type !== 'transfer'">
+          <button
+            type="button"
+            :aria-expanded="panel === 'category'"
+            :class="['tx-row w-full text-left', panel === 'category' && 'is-on']"
+            @click="openPanel('category')"
+          >
+            <span class="tx-label">Kategori</span>
+            <span class="flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-row font-medium">
+              <span
+                v-if="categoryStyle"
+                :class="[
+                  'grid size-[26px] shrink-0 place-items-center rounded-lg',
+                  TONE_CLASS[categoryStyle.tone],
+                ]"
+                aria-hidden="true"
+              >
+                <component :is="categoryStyle.icon" class="size-[14px]" />
+              </span>
+              <span v-if="categoryText" class="truncate">{{ categoryText }}</span>
+              <span v-else class="font-normal text-ter">Pilih kategori</span>
+            </span>
+          </button>
           <button
             type="button"
             :aria-expanded="panel === 'account'"
-            :class="['tx-row w-full pr-16 text-left', panel === 'account' && 'is-on']"
+            :class="['tx-row w-full text-left', panel === 'account' && 'is-on']"
             @click="openPanel('account')"
           >
-            <span class="tx-label">Dari</span>
+            <span class="tx-label">Akun</span>
             <span
               class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium"
             >
-              {{ accountName(form.accountId) || 'Pilih akun asal' }}
+              {{ accountName(form.accountId) || 'Pilih akun' }}
             </span>
           </button>
-          <button
-            type="button"
-            :aria-expanded="panel === 'to'"
-            :class="['tx-row w-full pr-16 text-left', panel === 'to' && 'is-on']"
-            @click="openPanel('to')"
-          >
-            <span class="tx-label">Ke</span>
-            <span
-              v-if="form.toAccountId"
-              class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium"
-              >{{ accountName(form.toAccountId) }}</span
-            >
-            <span v-else class="flex min-h-[52px] flex-1 items-center text-row text-ter"
-              >Pilih akun tujuan</span
-            >
-          </button>
-          <button
-            type="button"
-            aria-label="Tukar akun asal dan tujuan"
-            :disabled="!form.toAccountId"
-            class="tx-swap absolute right-3.5 top-1/2 z-[2] -mt-[22px] grid size-11 place-items-center rounded-full bg-card text-primary-accent active:scale-90 disabled:opacity-40"
-            @click="swapAccounts"
-          >
-            <ArrowDownUp class="size-[18px]" stroke-width="2.2" aria-hidden="true" />
-          </button>
-        </div>
-        <div class="tx-row">
-          <span class="tx-label">Biaya</span>
-          <span class="flex-1 text-label text-muted-foreground">{{
-            feeOn
-              ? `${formatRupiah(fee)} dari ${accountName(form.accountId) || 'akun asal'}`
-              : 'Tanpa biaya admin'
-          }}</span>
-          <IosSwitch
-            v-model="feeOn"
-            label="Catat biaya transfer"
-            class="mr-2"
-            @update:model-value="(on) => on && !fee && (panel = 'fee')"
-          />
-        </div>
-        <button
-          v-if="feeOn"
-          type="button"
-          :aria-expanded="panel === 'fee'"
-          :class="['tx-row w-full text-left', panel === 'fee' && 'is-on']"
-          @click="openPanel('fee')"
-        >
-          <span class="tx-label">Nominal biaya</span>
-          <span class="flex min-h-[52px] flex-1 items-center text-row font-medium"
-            ><span :class="panel === 'fee' && amountSelected && 'tx-selected'">{{
-              formatRupiah(fee)
-            }}</span></span
-          >
-        </button>
-      </template>
-
-      <!-- Catatan & keterangan -->
-      <label class="tx-row">
-        <span class="tx-label">Catatan</span>
-        <input
-          ref="noteInput"
-          v-model="form.note"
-          type="text"
-          maxlength="120"
-          autocomplete="off"
-          enterkeyhint="done"
-          placeholder="Indomaret, Budi, Tokopedia"
-          class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
-          @focus="(panel = null), (noteFocused = true)"
-          @input="noteDismissed = false"
-          @blur="noteFocused = false"
-        />
-      </label>
-      <!-- Dropdown melayang di bawah Catatan, tidak menggeser baris di bawahnya -->
-      <div class="relative z-10 h-0">
-        <ul
-          v-if="noteFocused && !noteDismissed && noteHistory.length"
-          role="listbox"
-          aria-label="Catatan sebelumnya"
-          class="tx-menu absolute left-[96px] right-3 top-0.5 m-0 max-h-[184px] list-none overflow-y-auto rounded-[13px] p-0 [transform-origin:left_top]"
-        >
-          <li v-for="n in noteHistory" :key="n" role="option" aria-selected="false">
+        </template>
+        <template v-else>
+          <div class="relative">
             <button
               type="button"
-              class="flex h-[42px] w-full items-center px-3.5 text-left text-row active:bg-[var(--glass-press)]"
-              @mousedown.prevent
-              @click="pickNote(n)"
+              :aria-expanded="panel === 'account'"
+              :class="['tx-row w-full pr-16 text-left', panel === 'account' && 'is-on']"
+              @click="openPanel('account')"
             >
-              <span class="truncate text-muted-foreground"
-                ><template v-for="(p, i) in noteParts(n)" :key="i"
-                  ><b v-if="p.match" class="font-bold text-foreground">{{ p.text }}</b
-                  ><template v-else>{{ p.text }}</template></template
-                ></span
+              <span class="tx-label">Dari</span>
+              <span
+                class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium"
+              >
+                {{ accountName(form.accountId) || 'Pilih akun asal' }}
+              </span>
+            </button>
+            <button
+              type="button"
+              :aria-expanded="panel === 'to'"
+              :class="['tx-row w-full pr-16 text-left', panel === 'to' && 'is-on']"
+              @click="openPanel('to')"
+            >
+              <span class="tx-label">Ke</span>
+              <span
+                v-if="form.toAccountId"
+                class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium"
+                >{{ accountName(form.toAccountId) }}</span
+              >
+              <span v-else class="flex min-h-[52px] flex-1 items-center text-row text-ter"
+                >Pilih akun tujuan</span
               >
             </button>
-          </li>
-        </ul>
+            <button
+              type="button"
+              aria-label="Tukar akun asal dan tujuan"
+              :disabled="!form.toAccountId"
+              class="tx-swap absolute right-3.5 top-1/2 z-[2] -mt-[22px] grid size-11 place-items-center rounded-full bg-card text-primary-accent active:scale-90 disabled:opacity-40"
+              @click="swapAccounts"
+            >
+              <ArrowDownUp class="size-[18px]" stroke-width="2.2" aria-hidden="true" />
+            </button>
+          </div>
+          <div class="tx-row">
+            <span class="tx-label">Biaya</span>
+            <span class="flex-1 text-label text-muted-foreground">{{
+              feeOn
+                ? `${formatRupiah(fee)} dari ${accountName(form.accountId) || 'akun asal'}`
+                : 'Tanpa biaya admin'
+            }}</span>
+            <IosSwitch
+              v-model="feeOn"
+              label="Catat biaya transfer"
+              class="mr-2"
+              @update:model-value="(on) => on && !fee && (panel = 'fee')"
+            />
+          </div>
+          <button
+            v-if="feeOn"
+            type="button"
+            :aria-expanded="panel === 'fee'"
+            :class="['tx-row w-full text-left', panel === 'fee' && 'is-on']"
+            @click="openPanel('fee')"
+          >
+            <span class="tx-label">Nominal biaya</span>
+            <span class="flex min-h-[52px] flex-1 items-center text-row font-medium"
+              ><span :class="panel === 'fee' && amountSelected && 'tx-selected'">{{
+                formatRupiah(fee)
+              }}</span></span
+            >
+          </button>
+        </template>
+
+        <!-- Catatan & keterangan -->
+        <label class="tx-row">
+          <span class="tx-label">Catatan</span>
+          <input
+            ref="noteInput"
+            v-model="form.note"
+            type="text"
+            maxlength="120"
+            autocomplete="off"
+            enterkeyhint="done"
+            placeholder="Indomaret, Budi, Tokopedia"
+            class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
+            @focus="((panel = null), (noteFocused = true))"
+            @input="noteDismissed = false"
+            @blur="noteFocused = false"
+          />
+        </label>
+        <!-- Dropdown melayang di bawah Catatan, tidak menggeser baris di bawahnya -->
+        <div class="relative z-10 h-0">
+          <ul
+            v-if="noteFocused && !noteDismissed && noteHistory.length"
+            role="listbox"
+            aria-label="Catatan sebelumnya"
+            class="tx-menu absolute left-[96px] right-3 top-0.5 m-0 max-h-[184px] list-none overflow-y-auto rounded-[13px] p-0 [transform-origin:left_top]"
+          >
+            <li v-for="n in noteHistory" :key="n" role="option" aria-selected="false">
+              <button
+                type="button"
+                class="flex h-[42px] w-full items-center px-3.5 text-left text-row active:bg-[var(--glass-press)]"
+                @mousedown.prevent
+                @click="pickNote(n)"
+              >
+                <span class="truncate text-muted-foreground"
+                  ><template v-for="(p, i) in noteParts(n)" :key="i"
+                    ><b v-if="p.match" class="font-bold text-foreground">{{ p.text }}</b
+                    ><template v-else>{{ p.text }}</template></template
+                  ></span
+                >
+              </button>
+            </li>
+          </ul>
+        </div>
+        <!-- Kartu desktop: Keterangan hanya saat mengubah atau sudah terisi (hemat tinggi) -->
+        <label v-if="layout !== 'card' || editing || form.description" class="tx-row">
+          <span class="tx-label">Keterangan</span>
+          <input
+            v-model="form.description"
+            type="text"
+            maxlength="240"
+            autocomplete="off"
+            placeholder="Detail tambahan"
+            class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
+            @focus="panel = null"
+          />
+        </label>
       </div>
-      <!-- Kartu desktop: Keterangan hanya saat mengubah atau sudah terisi (hemat tinggi) -->
-      <label v-if="layout !== 'card' || editing || form.description" class="tx-row">
-        <span class="tx-label">Keterangan</span>
-        <input
-          v-model="form.description"
-          type="text"
-          maxlength="240"
-          autocomplete="off"
-          placeholder="Detail tambahan"
-          class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
-          @focus="panel = null"
+
+      <div
+        v-if="!isAdjustment"
+        :class="[
+          'px-4',
+          layout === 'card' && 'min-h-0 shrink overflow-y-auto pb-3 [scrollbar-width:none]',
+        ]"
+      >
+        <LinkSection
+          v-if="form.type === 'income'"
+          v-model:links="links"
+          class="mt-3.5"
+          kind="income"
+          :transaction="transaction"
+          :amount="amount"
+          :error="linkError"
+          @fill-amount="(total) => (tokens = fromAmount(total))"
         />
-      </label>
-    </div>
-
-    <div
-      v-if="!isAdjustment"
-      :class="[
-        'px-4',
-        layout === 'card' && 'min-h-0 shrink overflow-y-auto pb-3 [scrollbar-width:none]',
-      ]"
-    >
-      <LinkSection
-        v-if="form.type === 'income'"
-        v-model:links="links"
-        class="mt-3.5"
-        kind="income"
-        :transaction="transaction"
-        :amount="amount"
-        :error="linkError"
-        @fill-amount="(total) => (tokens = fromAmount(total))"
-      />
-      <LinkSection
-        v-else-if="form.type === 'expense' && transaction?.type === 'expense'"
-        v-model:links="links"
-        class="mt-3.5"
-        kind="expense"
-        :transaction="transaction"
-        :amount="amount"
-        @reimburse="recordReimbursement"
-      />
-    </div>
-
-    <!-- Tombol -->
-    <div
-      v-if="canEdit && (!panel || layout === 'split' || layout === 'card')"
-      :class="[
-        'flex flex-col gap-2.5',
-        layout === 'card'
-          ? 'order-last shrink-0 p-3 shadow-[0_-0.5px_0_var(--sep)]'
-          : 'pt-[18px]',
-        layout === 'page' ? 'px-4 pb-10' : layout === 'split' || layout === 'portrait' ? 'px-4 pb-4' : '',
-      ]"
-    >
-      <div v-if="!isAdjustment" class="flex gap-2.5">
-        <IosButton type="submit" class="flex-1" :disabled="!canSave">{{
-          editing ? 'Simpan perubahan' : 'Simpan'
-        }}</IosButton>
-        <IosButton
-          v-if="!editing"
-          variant="gray"
-          class="w-[120px]"
-          :disabled="!canSave"
-          @click="save(true)"
-          >Catat lagi</IosButton
-        >
+        <LinkSection
+          v-else-if="form.type === 'expense' && transaction?.type === 'expense'"
+          v-model:links="links"
+          class="mt-3.5"
+          kind="expense"
+          :transaction="transaction"
+          :amount="amount"
+          @reimburse="recordReimbursement"
+        />
       </div>
-      <div v-if="editing" class="flex gap-2.5">
-        <IosButton v-if="!isAdjustment" variant="gray" class="flex-1" @click="copyOpen = true"
-          >Salin</IosButton
-        >
-        <IosButton variant="gray" class="flex-1 !text-exp" @click="remove">Hapus</IosButton>
+
+      <!-- Tombol -->
+      <div
+        v-if="canEdit && (!panel || layout === 'split' || layout === 'card')"
+        :class="[
+          'flex flex-col gap-2.5',
+          layout === 'card'
+            ? 'order-last shrink-0 p-3 shadow-[0_-0.5px_0_var(--sep)]'
+            : 'pt-[18px]',
+          layout === 'page'
+            ? 'px-4 pb-10'
+            : layout === 'split' || layout === 'portrait'
+              ? 'px-4 pb-4'
+              : '',
+        ]"
+      >
+        <div v-if="!isAdjustment" class="flex gap-2.5">
+          <IosButton type="submit" class="flex-1" :disabled="!canSave">{{
+            editing ? 'Simpan perubahan' : 'Simpan'
+          }}</IosButton>
+          <IosButton
+            v-if="!editing"
+            variant="gray"
+            class="w-[120px]"
+            :disabled="!canSave"
+            @click="save(true)"
+            >Catat lagi</IosButton
+          >
+        </div>
+        <div v-if="editing" class="flex gap-2.5">
+          <IosButton v-if="!isAdjustment" variant="gray" class="flex-1" @click="copyOpen = true"
+            >Salin</IosButton
+          >
+          <IosButton variant="gray" class="flex-1 !text-exp" @click="remove">Hapus</IosButton>
+        </div>
       </div>
-    </div>
     </div>
 
     <!--
@@ -1403,29 +1409,29 @@ const panelTitle = computed(() =>
             : 'contents'
         "
       >
-      <Keypad
-        v-if="panel === 'keypad' || panel === 'fee'"
-        :size="layout === 'split' ? 'fill' : layout === 'card' ? 'fixed' : 'dock'"
-        :has-operator="hasOperator(panel === 'fee' ? feeTokens : tokens)"
-        @press="onKey"
-      />
-      <ChoiceGrid
-        v-else-if="panel === 'category'"
-        :key="`cat-${form.type}`"
-        :items="categoryItems"
-        :model-value="form.categoryId"
-        label="Pilih kategori"
-        @select="choose"
-      />
-      <ChoiceGrid
-        v-else-if="panel === 'account' || panel === 'to'"
-        :key="panel"
-        :items="accountItems(panel === 'to' ? form.accountId : undefined)"
-        :model-value="panel === 'to' ? form.toAccountId : form.accountId"
-        :label="panel === 'to' ? 'Pilih akun tujuan' : 'Pilih akun'"
-        @select="choose"
-      />
-      <DatePanel v-else-if="panel === 'date'" v-model:date="form.date" v-model:time="form.time" />
+        <Keypad
+          v-if="panel === 'keypad' || panel === 'fee'"
+          :size="layout === 'split' ? 'fill' : layout === 'card' ? 'fixed' : 'dock'"
+          :has-operator="hasOperator(panel === 'fee' ? feeTokens : tokens)"
+          @press="onKey"
+        />
+        <ChoiceGrid
+          v-else-if="panel === 'category'"
+          :key="`cat-${form.type}`"
+          :items="categoryItems"
+          :model-value="form.categoryId"
+          label="Pilih kategori"
+          @select="choose"
+        />
+        <ChoiceGrid
+          v-else-if="panel === 'account' || panel === 'to'"
+          :key="panel"
+          :items="accountItems(panel === 'to' ? form.accountId : undefined)"
+          :model-value="panel === 'to' ? form.toAccountId : form.accountId"
+          :label="panel === 'to' ? 'Pilih akun tujuan' : 'Pilih akun'"
+          @select="choose"
+        />
+        <DatePanel v-else-if="panel === 'date'" v-model:date="form.date" v-model:time="form.time" />
       </div>
     </component>
 
@@ -1488,8 +1494,8 @@ const panelTitle = computed(() =>
   background:
     linear-gradient(var(--card) 30%, transparent) top / 100% 24px no-repeat local,
     linear-gradient(transparent, var(--card) 70%) bottom / 100% 24px no-repeat local,
-    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.12), transparent) top / 100% 8px
-      no-repeat scroll,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.12), transparent) top / 100% 8px no-repeat
+      scroll,
     radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.12), transparent) bottom / 100% 8px
       no-repeat scroll,
     var(--card);

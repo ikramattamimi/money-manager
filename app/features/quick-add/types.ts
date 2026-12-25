@@ -20,7 +20,6 @@ export interface QuickCategory {
   keywords: string[];
 }
 
-
 export interface Draft {
   type: TxType;
   amount: number;
@@ -47,4 +46,3 @@ export interface DraftLink {
   /** Batas atas: sisa pengeluaran yang belum diganti (termasuk kaitan ini); null = tidak dimuat, dicek database */
   max: number | null;
 }
-

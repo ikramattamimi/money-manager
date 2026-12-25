@@ -35,76 +35,76 @@ const active = computed(() => props.points.findIndex((p) => p.current));
 <template>
   <div>
     <YearScroller
-    :year="year"
-    :count="points.length"
-    :active="active"
-    :col="COL"
-    :can-prev="canPrev"
-    :can-next="canNext"
-    @year="(d) => emit('year', d)"
-  >
-    <div
-      :class="['relative transition-opacity duration-200', loading && 'opacity-60']"
-      :style="{ width: `${points.length * COL}px`, height: `${TOP + H + FOOT}px` }"
-      role="group"
-      :aria-label="label"
+      :year="year"
+      :count="points.length"
+      :active="active"
+      :col="COL"
+      :can-prev="canPrev"
+      :can-next="canNext"
+      @year="(d) => emit('year', d)"
     >
       <div
-        class="absolute inset-x-0 border-t"
-        :style="{ bottom: `${FOOT}px`, borderColor: 'var(--sep)' }"
-        aria-hidden="true"
-      />
-      <div
-        v-if="avg"
-        class="pointer-events-none absolute inset-x-0 z-[1] border-t-2 border-dotted border-muted-foreground/60"
-        :style="{ bottom: `${FOOT + (avg / max) * H}px` }"
-        aria-hidden="true"
-      />
-      <div class="absolute inset-0 flex">
-        <button
-          v-for="b in bars"
-          :key="b.key"
-          type="button"
-          :aria-label="`${b.label} ${year}: ${formatShort(b.value)}`"
-          :aria-pressed="!!b.current"
-          :class="[
-            'relative shrink-0 rounded-[10px] transition-colors duration-150 active:bg-fill-press',
-            b.current && 'bg-fill',
-          ]"
-          :style="{ width: `${COL}px` }"
-          @click="emit('pick', b.key)"
-        >
-          <span
+        :class="['relative transition-opacity duration-200', loading && 'opacity-60']"
+        :style="{ width: `${points.length * COL}px`, height: `${TOP + H + FOOT}px` }"
+        role="group"
+        :aria-label="label"
+      >
+        <div
+          class="absolute inset-x-0 border-t"
+          :style="{ bottom: `${FOOT}px`, borderColor: 'var(--sep)' }"
+          aria-hidden="true"
+        />
+        <div
+          v-if="avg"
+          class="pointer-events-none absolute inset-x-0 z-[1] border-t-2 border-dotted border-muted-foreground/60"
+          :style="{ bottom: `${FOOT + (avg / max) * H}px` }"
+          aria-hidden="true"
+        />
+        <div class="absolute inset-0 flex">
+          <button
+            v-for="b in bars"
+            :key="b.key"
+            type="button"
+            :aria-label="`${b.label} ${year}: ${formatShort(b.value)}`"
+            :aria-pressed="!!b.current"
             :class="[
-              'absolute inset-x-0 text-center text-2xs tabular-nums',
-              b.current ? 'font-bold text-foreground' : 'font-semibold text-muted-foreground',
+              'relative shrink-0 rounded-[10px] transition-colors duration-150 active:bg-fill-press',
+              b.current && 'bg-fill',
             ]"
-            :style="{ bottom: `${FOOT + b.h + 4}px` }"
-            aria-hidden="true"
-            >{{ b.value ? formatShort(b.value, true) : '' }}</span
+            :style="{ width: `${COL}px` }"
+            @click="emit('pick', b.key)"
           >
-          <span
-            class="month-bar absolute left-1/2 w-[30px] -translate-x-1/2 rounded-[7px]"
-            :style="{
-              bottom: `${FOOT}px`,
-              height: `${b.h}px`,
-              background: b.value ? color : 'var(--fill)',
-              opacity: b.current || !b.value ? 1 : 0.35,
-            }"
-            aria-hidden="true"
-          />
-          <span
-            :class="[
-              'absolute inset-x-0 bottom-0 flex items-center justify-center text-xs',
-              b.current ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
-            ]"
-            :style="{ height: `${FOOT}px` }"
-            aria-hidden="true"
-            >{{ b.label }}</span
-          >
-        </button>
+            <span
+              :class="[
+                'absolute inset-x-0 text-center text-2xs tabular-nums',
+                b.current ? 'font-bold text-foreground' : 'font-semibold text-muted-foreground',
+              ]"
+              :style="{ bottom: `${FOOT + b.h + 4}px` }"
+              aria-hidden="true"
+              >{{ b.value ? formatShort(b.value, true) : '' }}</span
+            >
+            <span
+              class="month-bar absolute left-1/2 w-[30px] -translate-x-1/2 rounded-[7px]"
+              :style="{
+                bottom: `${FOOT}px`,
+                height: `${b.h}px`,
+                background: b.value ? color : 'var(--fill)',
+                opacity: b.current || !b.value ? 1 : 0.35,
+              }"
+              aria-hidden="true"
+            />
+            <span
+              :class="[
+                'absolute inset-x-0 bottom-0 flex items-center justify-center text-xs',
+                b.current ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
+              ]"
+              :style="{ height: `${FOOT}px` }"
+              aria-hidden="true"
+              >{{ b.label }}</span
+            >
+          </button>
+        </div>
       </div>
-    </div>
     </YearScroller>
     <div
       v-if="avg"

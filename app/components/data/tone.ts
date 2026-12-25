@@ -4,18 +4,7 @@
 export type IosTone =
   'blue' | 'orange' | 'green' | 'amber' | 'pink' | 'purple' | 'teal' | 'indigo' | 'red' | 'gray';
 export type Tone =
-  | 'primary'
-  | 'ok'
-  | 'warn'
-  | 'bad'
-  | 'neutral'
-  | 'r1'
-  | 'r2'
-  | 'r3'
-  | 'r4'
-  | 'r5'
-  | 'r6'
-  | IosTone;
+  'primary' | 'ok' | 'warn' | 'bad' | 'neutral' | 'r1' | 'r2' | 'r3' | 'r4' | 'r5' | 'r6' | IosTone;
 
 /** Nada iOS di balik tiap nama nada */
 export const IOS_TONE: Record<Tone, IosTone> = {
@@ -81,9 +70,10 @@ const FILL: Record<IosTone, string> = {
 };
 
 const map = (source: Record<IosTone, string>) =>
-  Object.fromEntries(
-    Object.entries(IOS_TONE).map(([tone, ios]) => [tone, source[ios]]),
-  ) as Record<Tone, string>;
+  Object.fromEntries(Object.entries(IOS_TONE).map(([tone, ios]) => [tone, source[ios]])) as Record<
+    Tone,
+    string
+  >;
 
 /** Ikon di kotak lembut */
 export const TONE_CLASS: Record<Tone, string> = {

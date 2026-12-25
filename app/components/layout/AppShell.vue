@@ -95,7 +95,6 @@ function onKey(event: KeyboardEvent) {
 }
 onMounted(() => document.addEventListener('keydown', onKey));
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
-
 </script>
 
 <template>

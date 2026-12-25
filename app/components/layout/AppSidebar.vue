@@ -70,8 +70,7 @@ const ITEM =
       @click="emit('add')"
     >
       <Plus class="size-[18px]" stroke-width="2.4" aria-hidden="true" />Catat transaksi
-      <kbd
-        class="rounded bg-primary-foreground/20 px-1.5 py-px font-mono text-2xs font-semibold"
+      <kbd class="rounded bg-primary-foreground/20 px-1.5 py-px font-mono text-2xs font-semibold"
         >N</kbd
       >
     </button>

@@ -85,7 +85,8 @@ function freeze(withChrome: boolean): HTMLElement | null {
 
 function makeDim(): HTMLElement {
   const dim = document.createElement('div');
-  dim.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:var(--nav-dim);opacity:0;';
+  dim.style.cssText =
+    'position:fixed;inset:0;pointer-events:none;background:var(--nav-dim);opacity:0;';
   dim.style.zIndex = Z.dim;
   document.body.appendChild(dim);
   return dim;
@@ -197,7 +198,9 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     if (reduceMotion()) {
       n.ghost.style.zIndex = Z.ghostTop;
-      n.anims.push(n.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease' }));
+      n.anims.push(
+        n.ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease' }),
+      );
       n.anims[0]!.onfinish = () => nav === n && endNav();
       return;
     }

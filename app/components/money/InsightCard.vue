@@ -66,11 +66,7 @@ const iconFor = (kind: InsightKind, tone: Tone) =>
         Tidak ada pemasukan atau pengeluaran di {{ bounds.label }}.
       </p>
       <ul v-else class="m-0 list-none p-0">
-        <li
-          v-for="l in lines"
-          :key="l.kind"
-          class="insight-row flex items-start gap-3 px-4 py-2.5"
-        >
+        <li v-for="l in lines" :key="l.kind" class="insight-row flex items-start gap-3 px-4 py-2.5">
           <ToneIcon :icon="iconFor(l.kind, l.tone)" :tone="l.tone" size="sm" />
           <span class="flex min-w-0 flex-col">
             <b class="text-body font-semibold">{{ l.title }}</b>

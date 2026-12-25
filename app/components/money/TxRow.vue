@@ -111,8 +111,12 @@ defineExpose({ flash });
     </span>
     <span class="flex min-w-0 flex-col">
       <span class="flex min-w-0 items-baseline gap-1.5">
-        <b class="max-w-[70%] shrink-0 truncate text-label font-semibold tracking-[-0.01em]">{{ title }}</b>
-        <span v-if="desc" class="min-w-0 flex-1 truncate text-note font-medium text-faint">{{ desc }}</span>
+        <b class="max-w-[70%] shrink-0 truncate text-label font-semibold tracking-[-0.01em]">{{
+          title
+        }}</b>
+        <span v-if="desc" class="min-w-0 flex-1 truncate text-note font-medium text-faint">{{
+          desc
+        }}</span>
       </span>
       <span class="truncate text-2xs text-muted-foreground">{{ acct }}</span>
     </span>
