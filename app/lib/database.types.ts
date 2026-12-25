@@ -1235,6 +1235,14 @@ export type Database = {
           rise_prev: number
         }[]
       }
+      period_net_extras: {
+        Args: { p_book_id: string; p_from: string; p_to: string }
+        Returns: {
+          adjustments: number
+          fees: number
+          offsets: number
+        }[]
+      }
       post_due_recurring: { Args: { p_book_id?: string }; Returns: number }
       revert_import: { Args: { p_batch_id: string }; Returns: number }
       search_transactions: {

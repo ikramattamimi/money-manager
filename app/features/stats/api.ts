@@ -1,6 +1,8 @@
+import { missingFunction } from '@/features/accounts/api';
 import { TX_SELECT, withLinks, type Transaction } from '@/features/transactions/api';
 import type { Database } from '@/lib/database.types';
 import { useSupabase } from '@/lib/supabase';
+import type { NetExtras } from './accountNet';
 
 type Fn = Database['public']['Functions'];
 export type BreakdownRow = Fn['category_breakdown']['Returns'][number];
@@ -9,6 +11,23 @@ export type InsightRow = Fn['period_insight']['Returns'][number];
 export type NoteRow = Fn['note_breakdown']['Returns'][number];
 
 export const statsApi = {
+  /**
+   * Biaya transfer, koreksi, dan reimburse beda periode di [from, to): yang
+   * membuat perubahan saldo berbeda dari selisih. null = RPC belum dipasang.
+   */
+  async netExtras(bookId: string, from: string, to: string): Promise<NetExtras | null> {
+    const { data, error } = await useSupabase().rpc('period_net_extras', {
+      p_book_id: bookId,
+      p_from: from,
+      p_to: to,
+    });
+    if (error) {
+      if (missingFunction(error.code)) return null;
+      throw new Error('Gagal memuat rincian selisih.', { cause: error });
+    }
+    return data[0] ?? null;
+  },
+
   /** Angka mentah kartu Ringkasan: periode [from, to) dan periode sebelumnya */
   async insight(
     bookId: string,

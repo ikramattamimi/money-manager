@@ -15,6 +15,7 @@ import NavBar from '@/components/ios/NavBar.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import SubTabs from '@/components/ios/SubTabs.vue';
 import BudgetOverview from '@/components/money/BudgetOverview.vue';
+import AccountNet from '@/components/money/AccountNet.vue';
 import InsightCard from '@/components/money/InsightCard.vue';
 import { hasNext, shiftPeriod, todayWib, type PeriodKind } from '@/features/stats/period';
 import {
@@ -28,7 +29,8 @@ import { MONTHS_LONG, MONTHS_SHORT, periodOf, periodStartDate } from '@/lib/time
 
 // Tab Statistik (mockup stats, stats-budget, stats-note): bar ‹ periode › +
 // pil jenis periode, sub-tab Statistik · Budget · Catatan. Statistik: tombol
-// Pemasukan/Pengeluaran, donat, daftar kategori dengan persen → rincian.
+// Pemasukan/Pengeluaran, donat, daftar kategori dengan persen → rincian;
+// tombol Selisih = perubahan saldo per akun.
 // Geser isi = periode berikutnya/sebelumnya. Agregasi di database (RPC).
 definePageMeta({ layout: 'app' });
 useHead({ title: 'Statistik · Money Manager' });
@@ -42,6 +44,13 @@ watch(retap, () => {
   period.value = { kind: 'month', anchor: todayWib() };
 });
 const kind = useState<'expense' | 'income'>('stats:kind', () => 'expense');
+// Selisih dipilih: rincian per akun menggantikan donat. Terpisah dari `kind`
+// supaya sub-tab Catatan tetap Pemasukan/Pengeluaran.
+const showNet = useState('stats:net', () => false);
+function pickType(value: 'expense' | 'income') {
+  kind.value = value;
+  showNet.value = false;
+}
 const SUBS = [
   { value: 'stats', label: 'Statistik' },
   { value: 'budget', label: 'Budget' },
@@ -144,6 +153,11 @@ watch([rangeFrom, rangeTo], ([from, to]) => {
 const { query, slices, total } = useBreakdown(kind);
 const income = useBreakdown(ref('income'));
 const expense = useBreakdown(ref('expense'));
+const net = computed(() => income.total.value - expense.total.value);
+/** Pemasukan dan pengeluaran sudah milik periode terpilih (bukan data sementara) */
+const netReady = computed(() =>
+  [income.query, expense.query].every((q) => q.isSuccess.value && !q.isFetching.value),
+);
 const percent = (v: number) => (total.value ? Math.round((v / total.value) * 100) : 0);
 /** Rincian kategori; "none" = transaksi tanpa kategori */
 function openCategory(id: string) {
@@ -210,7 +224,7 @@ const noteRows = computed(() => {
         </IconButton>
       </template>
       <SubTabs v-model="sub" :options="SUBS" label="Jenis statistik" />
-      <!-- Nominal ikut menempel bersama header; Pemasukan/Pengeluaran sekaligus pemilih jenis -->
+      <!-- Nominal ikut menempel bersama header; ketiganya sekaligus pemilih isi -->
       <div
         v-if="sub === 'stats'"
         class="flex bg-card shadow-[inset_0_0.5px_0_var(--sep)]"
@@ -229,21 +243,22 @@ const noteRows = computed(() => {
           ] as const"
           :key="k.value"
           type="button"
-          :aria-pressed="kind === k.value"
+          :aria-pressed="!showNet && kind === k.value"
           class="relative flex flex-1 flex-col items-center gap-px pb-2 pt-[9px] text-note font-semibold text-muted-foreground aria-pressed:after:absolute aria-pressed:after:inset-x-1/4 aria-pressed:after:bottom-0 aria-pressed:after:h-[2.5px] aria-pressed:after:rounded-sm aria-pressed:after:bg-foreground"
-          @click="kind = k.value"
+          @click="pickType(k.value)"
         >
           {{ k.label }}
           <b :class="['text-amount', k.cls]">{{ formatRupiah(k.total) }}</b>
         </button>
-        <div
-          class="flex flex-1 flex-col items-center gap-px pb-2 pt-[9px] text-note font-semibold text-muted-foreground"
+        <button
+          type="button"
+          :aria-pressed="showNet"
+          class="relative flex flex-1 flex-col items-center gap-px pb-2 pt-[9px] text-note font-semibold text-muted-foreground aria-pressed:after:absolute aria-pressed:after:inset-x-1/4 aria-pressed:after:bottom-0 aria-pressed:after:h-[2.5px] aria-pressed:after:rounded-sm aria-pressed:after:bg-foreground"
+          @click="showNet = true"
         >
-          Total
-          <b class="text-amount text-foreground">{{
-            formatRupiah(income.total.value - expense.total.value)
-          }}</b>
-        </div>
+          Selisih
+          <b class="text-amount text-foreground">{{ formatRupiah(net) }}</b>
+        </button>
       </div>
     </NavBar>
 
@@ -257,8 +272,9 @@ const noteRows = computed(() => {
     >
       <!-- Statistik -->
       <template v-if="sub === 'stats'">
+        <AccountNet v-if="showNet" :net="net" :ready="netReady" />
         <EmptyCard
-          v-if="!query.isPending.value && !slices.length"
+          v-else-if="!query.isPending.value && !slices.length"
           class="mx-0! rounded-none!"
           :title="kind === 'expense' ? 'Belum ada pengeluaran' : 'Belum ada pemasukan'"
           :description="`Tidak ada transaksi di ${bounds.label}.`"

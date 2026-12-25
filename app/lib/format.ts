@@ -10,6 +10,12 @@ export function formatRupiah(amount: number): string {
   return rupiah.format(amount).replace(/\s/g, ' ');
 }
 
+/** Nominal bertanda untuk perubahan: "+Rp 5.000", "−Rp 5.000"; 0 tanpa tanda */
+export function formatChange(amount: number): string {
+  const sign = amount > 0 ? '+' : amount < 0 ? '−' : '';
+  return `${sign}${formatRupiah(Math.abs(amount))}`;
+}
+
 /**
  * Nominal ringkas untuk chip dan kalender: "9,06 jt", "87 rb".
  * `tight` tanpa spasi dan satu desimal ("1,5jt", "87rb") untuk sel sempit.

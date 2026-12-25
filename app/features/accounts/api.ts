@@ -9,7 +9,8 @@ export type LedgerRow = Database['public']['Functions']['account_ledger']['Retur
 export type BalanceAt = Database['public']['Functions']['account_balances_at']['Returns'][number];
 
 /** RPC belum dipasang di database (migrasi belum dijalankan) */
-const missingFunction = (code: string | undefined) => code === 'PGRST202' || code === '42883';
+export const missingFunction = (code: string | undefined) =>
+  code === 'PGRST202' || code === '42883';
 
 export const accountsApi = {
   async groups(bookId: string): Promise<AccountGroup[]> {
