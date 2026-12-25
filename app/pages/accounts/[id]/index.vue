@@ -23,6 +23,7 @@ import {
   runningBalances,
   type MonthBalance,
 } from '@/features/accounts/months';
+import { accountSelisih } from '@/features/accounts/selisih';
 import { TREND_MONTHS, useAccountMonths } from '@/features/accounts/useAccountMonth';
 import { useAccountLedger, useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
@@ -31,15 +32,16 @@ import { groupByDay } from '@/features/transactions/grouping';
 import { useTxDisplay } from '@/features/transactions/useTxDisplay';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
 import { useMonthTransactions } from '@/features/transactions/useTransactions';
-import { formatRupiah } from '@/lib/format';
+import { formatChange, formatRupiah } from '@/lib/format';
 import { dayKey, jakartaParts, MONTHS_LONG, MONTHS_SHORT, periodRangeLabel } from '@/lib/time';
 
 // Rincian akun (mockup account-detail / card-detail): ‹ Akun, nama, pensil =
 // ubah akun; bulan sama dengan tab Akun (useSelectedMonth('accounts')); sub-tab
 // Harian / Bulanan; strip Setoran / Penarikan / Saldo (kartu kredit: Tagihan /
-// Belum ditagih / Saldo). Harian = transaksi bulan itu dengan saldo berjalan
-// di bawah nominal; kepala tanggal = catat dengan akun ini. Bulanan = 6 bulan
-// dengan saldo akhir. Geser isi = pindah bulan.
+// Belum ditagih / Saldo). Di atas daftar Harian: Selisih, sama dengan Statistik.
+// Harian = transaksi bulan itu dengan saldo berjalan di bawah nominal; kepala
+// tanggal = catat dengan akun ini. Bulanan = 6 bulan dengan saldo akhir. Geser
+// isi = pindah bulan.
 definePageMeta({ layout: 'app' });
 
 const route = useRoute();
@@ -126,6 +128,9 @@ const flow = computed(() => {
   }
   return { inflow, outflow };
 });
+
+// Angka yang sama dengan akun ini di Statistik → Selisih
+const selisih = computed(() => accountSelisih(rows.value, id.value));
 
 const days = computed(() =>
   groupByDay(rows.value).map((d) => {
@@ -283,6 +288,15 @@ function openForm() {
           title="Tidak ada transaksi"
           :description="`${account.name} tidak dipakai di ${MONTHS_LONG[month - 1]} ${year}. Geser untuk bulan lain.`"
         />
+        <div v-if="rows.length" class="bg-card px-4 py-2.5">
+          <div class="flex items-baseline justify-between gap-3 text-body font-semibold">
+            <span>Selisih</span>
+            <span :class="selisih.net < 0 && 'text-exp'">{{ formatChange(selisih.net) }}</span>
+          </div>
+          <p v-if="selisih.note" class="m-0 mt-0.5 text-meta text-muted-foreground">
+            {{ selisih.note }}
+          </p>
+        </div>
         <DayGroup
           v-for="d in days"
           :key="d.key"
