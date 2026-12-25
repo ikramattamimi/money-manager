@@ -16,8 +16,6 @@ export const statsKeys = {
     [...statsKeys.all, 'trend', bookId, y, m, n, c] as const,
   insight: (bookId: string | null, from: string, to: string) =>
     [...statsKeys.all, 'insight', bookId, from, to] as const,
-  netExtras: (bookId: string | null, from: string, to: string) =>
-    [...statsKeys.all, 'net-extras', bookId, from, to] as const,
   notes: (bookId: string | null, from: string, to: string, type: string) =>
     [...statsKeys.all, 'notes', bookId, from, to, type] as const,
 };

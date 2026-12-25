@@ -1,29 +1,22 @@
 <script setup lang="ts">
 import EmptyCard from '@/components/ios/EmptyCard.vue';
-import GroupedList from '@/components/ios/GroupedList.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import AccountRow from '@/components/money/AccountRow.vue';
-import { groupStyle } from '@/features/accounts/style';
-import type { AccountChange } from '@/features/stats/accountNet';
 import { useAccountNet } from '@/features/stats/useAccountNet';
 import { formatChange, formatRupiah } from '@/lib/format';
 
-// Isi Statistik saat Selisih dipilih: di akun mana selisihnya berada. Perubahan
-// saldo per akun (transfer ikut), per grup dengan urutan tab Akun, lalu hal yang
-// membuat jumlahnya berbeda dari selisih. Ketuk akun = rincian akun.
+// Isi Statistik saat Selisih dipilih: uangnya ada di akun mana. Hanya akun yang
+// bertambah (transfer ikut), lalu satu baris sisa supaya jumlahnya sama dengan
+// selisih. Ketuk akun = rincian akun.
 const props = defineProps<{
   net: number;
   /** `net` sudah milik periode terpilih */ ready: boolean;
 }>();
 
-const { view, stale, error, unavailable, bounds } = useAccountNet(
+const { view, stale, error, unavailable, bounds, style } = useAccountNet(
   toRef(props, 'net'),
   toRef(props, 'ready'),
 );
-
-const tone = (v: number) => (v > 0 ? 'inc' : v < 0 ? 'exp' : undefined);
-const subtitle = (a: AccountChange) =>
-  [a.archived && 'Diarsipkan', `Saldo akhir ${formatRupiah(a.end)}`].filter(Boolean).join(' · ');
 
 // Rincian akun hanya mengenal bulan: buka bulan terakhir periode ini, atau bulan
 // berjalan kalau periodenya belum selesai (mis. tahun ini)
@@ -41,51 +34,35 @@ function openAccount(id: string) {
   <EmptyCard
     v-if="unavailable || (error && (!view || stale))"
     class="mx-0! rounded-none!"
-    title="Rincian per akun belum tersedia"
+    title="Daftar akun belum tersedia"
     :description="error?.message ?? 'Saldo per periode belum ada di database.'"
   />
   <p v-else-if="!view" class="m-0 bg-card px-4 py-3.5 text-meta text-muted-foreground">
-    Memuat perubahan saldo…
+    Memuat akun…
   </p>
-  <div v-else :class="['transition-opacity duration-200', stale && 'opacity-60']">
-    <EmptyCard
-      v-if="!view.groups.length"
-      class="mx-0! rounded-none!"
-      title="Saldo tidak berubah"
-      :description="`Tidak ada akun yang saldonya berubah di ${bounds.label}.`"
+  <EmptyCard
+    v-else-if="!view.gains.length"
+    :class="['mx-0! rounded-none!', stale && 'opacity-60']"
+    title="Tidak ada akun yang bertambah"
+    :description="`Tidak ada akun yang uangnya bertambah di ${bounds.label}.`"
+  />
+  <div v-else :class="['mt-3 bg-card transition-opacity duration-200', stale && 'opacity-60']">
+    <AccountRow
+      v-for="a in view.gains"
+      :key="a.id"
+      :icon="style(a.id).icon"
+      :tone="style(a.id).tone"
+      :name="a.name"
+      :subtitle="a.archived ? 'Diarsipkan' : undefined"
+      :balance="formatRupiah(a.gain)"
+      :selectable="false"
+      @open="openAccount(a.id)"
     />
-    <GroupedList
-      v-for="g in view.groups"
-      :key="g.group.id"
-      wide
-      :label="g.group.name"
-      :aside="formatChange(g.change)"
-    >
-      <AccountRow
-        v-for="a in g.accounts"
-        :key="a.id"
-        :icon="groupStyle(g.group).icon"
-        :tone="groupStyle(g.group).tone"
-        :name="a.name"
-        :subtitle="subtitle(a)"
-        :balance="formatChange(a.change)"
-        :negative="a.change < 0"
-        :positive="a.change > 0"
-        :selectable="false"
-        @open="openAccount(a.id)"
-      />
-    </GroupedList>
-
-    <GroupedList v-if="view.extras.length" wide label="Tidak dihitung di selisih">
-      <GroupRow title="Selisih" :value="formatChange(view.net)" strong />
-      <GroupRow
-        v-for="l in view.extras"
-        :key="l.key"
-        :title="l.label"
-        :value="formatChange(l.value)"
-        :value-tone="tone(l.value)"
-      />
-      <GroupRow title="Perubahan saldo semua akun" :value="formatChange(view.change)" strong />
-    </GroupedList>
+    <GroupRow
+      v-if="view.rest"
+      class="shadow-[inset_0_0.5px_0_var(--sep)]"
+      :title="view.rest < 0 ? 'Berkurang di akun lain, dll.' : 'Lainnya'"
+      :value="formatChange(view.rest)"
+    />
   </div>
 </template>

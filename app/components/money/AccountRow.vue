@@ -15,8 +15,6 @@ const props = defineProps<{
   subtitle?: string;
   balance: string;
   negative?: boolean;
-  /** Nominal warna pemasukan (perubahan naik) */
-  positive?: boolean;
   selecting?: boolean;
   selected?: boolean;
   /** false = tahan lama tidak memulai mode pilih (mis. viewer) */
@@ -89,7 +87,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     <span
       :class="[
         'shrink-0 whitespace-nowrap text-amount font-semibold',
-        negative ? 'text-exp' : positive ? 'text-inc' : 'text-foreground',
+        negative ? 'text-exp' : 'text-foreground',
       ]"
       >{{ balance }}</span
     >

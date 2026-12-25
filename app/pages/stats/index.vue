@@ -30,7 +30,7 @@ import { MONTHS_LONG, MONTHS_SHORT, periodOf, periodStartDate } from '@/lib/time
 // Tab Statistik (mockup stats, stats-budget, stats-note): bar ‹ periode › +
 // pil jenis periode, sub-tab Statistik · Budget · Catatan. Statistik: tombol
 // Pemasukan/Pengeluaran, donat, daftar kategori dengan persen → rincian;
-// tombol Selisih = perubahan saldo per akun.
+// tombol Selisih = hanya daftar akun tempat uangnya berada.
 // Geser isi = periode berikutnya/sebelumnya. Agregasi di database (RPC).
 definePageMeta({ layout: 'app' });
 useHead({ title: 'Statistik · Money Manager' });
@@ -44,7 +44,7 @@ watch(retap, () => {
   period.value = { kind: 'month', anchor: todayWib() };
 });
 const kind = useState<'expense' | 'income'>('stats:kind', () => 'expense');
-// Selisih dipilih: rincian per akun menggantikan donat. Terpisah dari `kind`
+// Selisih dipilih: daftar akun menggantikan seluruh isi. Terpisah dari `kind`
 // supaya sub-tab Catatan tetap Pemasukan/Pengeluaran.
 const showNet = useState('stats:net', () => false);
 function pickType(value: 'expense' | 'income') {
@@ -324,9 +324,10 @@ const noteRows = computed(() => {
           </div>
         </div>
 
-        <InsightCard wide />
+        <InsightCard v-if="!showNet" wide />
 
         <GroupedList
+          v-if="!showNet"
           wide
           label="6 bulan terakhir"
           :aside="`sampai ${MONTHS_SHORT[bounds.endMonth - 1]} ${bounds.endYear}`"
