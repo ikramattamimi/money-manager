@@ -13,6 +13,7 @@ import SummaryStrip from '@/components/ios/SummaryStrip.vue';
 import AccountForm from '@/components/money/AccountForm.vue';
 import CardBill from '@/components/money/CardBill.vue';
 import DayGroup from '@/components/money/DayGroup.vue';
+import SelisihSheet from '@/components/money/SelisihSheet.vue';
 import TxRow from '@/components/money/TxRow.vue';
 import { accountBill, lastPayer } from '@/features/accounts/billing';
 import {
@@ -27,7 +28,7 @@ import { accountSelisih } from '@/features/accounts/selisih';
 import { TREND_MONTHS, useAccountMonths } from '@/features/accounts/useAccountMonth';
 import { useAccountLedger, useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
-import type { Transaction } from '@/features/transactions/api';
+import { transactionsApi, type Transaction } from '@/features/transactions/api';
 import { groupByDay } from '@/features/transactions/grouping';
 import { useTxDisplay } from '@/features/transactions/useTxDisplay';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
@@ -37,8 +38,9 @@ import { dayKey, jakartaParts, MONTHS_LONG, MONTHS_SHORT, periodRangeLabel } fro
 
 // Rincian akun (mockup account-detail / card-detail): ‹ Akun, nama, pensil =
 // ubah akun; bulan sama dengan tab Akun (useSelectedMonth('accounts')); sub-tab
-// Harian / Bulanan; strip Setoran / Penarikan / Saldo (kartu kredit: Tagihan /
-// Belum ditagih / Saldo). Di atas daftar Harian: Selisih, sama dengan Statistik.
+// Harian / Bulanan; strip Setoran / Penarikan / Selisih / Saldo (kartu kredit:
+// Tagihan / Belum ditagih / Selisih / Saldo). Selisih = angka akun ini di
+// Statistik, ketuk untuk rinciannya.
 // Harian = transaksi bulan itu dengan saldo berjalan di bawah nominal; kepala
 // tanggal = catat dengan akun ini. Bulanan = 6 bulan dengan saldo akhir. Geser
 // isi = pindah bulan.
@@ -47,7 +49,7 @@ definePageMeta({ layout: 'app' });
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const { canEdit, monthStartDay } = useActiveBook();
-const { accounts, byId, groupById } = useAccounts();
+const { accounts, byId, groupById, name: accountName } = useAccounts();
 const { rowView } = useTxDisplay();
 const editor = useTxEditor();
 
@@ -130,7 +132,23 @@ const flow = computed(() => {
 });
 
 // Angka yang sama dengan akun ini di Statistik → Selisih
-const selisih = computed(() => accountSelisih(rows.value, id.value));
+const selisih = computed(() =>
+  accountSelisih(rows.value, id.value, accountName, monthStartDay.value),
+);
+
+const selisihOpen = ref(false);
+const toast = useToast();
+/** Dari rincian Selisih: pasangan kaitan bisa di bulan lain, jadi dimuat dulu */
+async function openTx(txId: string) {
+  try {
+    const tx = monthTx.data.value?.find((t) => t.id === txId) ?? (await transactionsApi.get(txId));
+    if (!selisihOpen.value) return; // lembar ditutup selama memuat
+    selisihOpen.value = false;
+    editor.edit(tx);
+  } catch (error) {
+    toast.show((error as Error).message);
+  }
+}
 
 const days = computed(() =>
   groupByDay(rows.value).map((d) => {
@@ -156,6 +174,12 @@ const payerId = computed(() => lastPayer(ledger.data.value ?? [], id.value));
 
 const strip = computed(() => {
   const end = endBalance.value === null ? '—' : formatRupiah(endBalance.value);
+  const net = {
+    label: 'Selisih',
+    value: formatChange(selisih.value.net),
+    tone: selisih.value.net < 0 ? ('exp' as const) : undefined,
+    action: true,
+  };
   if (isCard.value) {
     const b = bill.value;
     return [
@@ -167,12 +191,14 @@ const strip = computed(() => {
         tone: 'exp' as const,
       },
       { label: 'Belum ditagih', value: b ? formatRupiah(b.currentCharges) : '—' },
+      net,
       { label: 'Saldo', value: end },
     ];
   }
   return [
     { label: 'Setoran', value: formatRupiah(flow.value.inflow), tone: 'inc' as const },
     { label: 'Penarikan', value: formatRupiah(flow.value.outflow), tone: 'exp' as const },
+    net,
     { label: 'Saldo', value: end },
   ];
 });
@@ -244,7 +270,7 @@ function openForm() {
       </div>
       <SubTabs v-model="tab" :options="TABS" label="Tampilan rincian akun" />
       <!-- Nominal ikut menempel bersama header -->
-      <SummaryStrip :items="strip" dense />
+      <SummaryStrip :items="strip" dense @select="selisihOpen = true" />
     </NavBar>
 
     <EmptyCard v-if="accounts.isPending.value" title="Memuat akun…" />
@@ -288,15 +314,6 @@ function openForm() {
           title="Tidak ada transaksi"
           :description="`${account.name} tidak dipakai di ${MONTHS_LONG[month - 1]} ${year}. Geser untuk bulan lain.`"
         />
-        <div v-if="rows.length" class="bg-card px-4 py-2.5">
-          <div class="flex items-baseline justify-between gap-3 text-body font-semibold">
-            <span>Selisih</span>
-            <span :class="selisih.net < 0 && 'text-exp'">{{ formatChange(selisih.net) }}</span>
-          </div>
-          <p v-if="selisih.note" class="m-0 mt-0.5 text-meta text-muted-foreground">
-            {{ selisih.note }}
-          </p>
-        </div>
         <DayGroup
           v-for="d in days"
           :key="d.key"
@@ -360,6 +377,13 @@ function openForm() {
       :current="selected.current.value"
       :max-index="selected.maxIndex.value"
       @pick="selected.set"
+    />
+
+    <SelisihSheet
+      v-model:open="selisihOpen"
+      :selisih="selisih"
+      :period="selected.longLabel.value"
+      @open="openTx"
     />
 
     <Overlay v-model:open="formOpen" labelledby="account-form-title">

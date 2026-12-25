@@ -7,6 +7,8 @@ export interface LinkedTx {
   id: string;
   note: string;
   occurredAt: string;
+  /** Akun transaksi lawan; kosong untuk kaitan yang baru dipilih di form */
+  accountId?: string;
   /** Nominal yang dikaitkan */
   amount: number;
 }
@@ -40,13 +42,13 @@ export type TxInput = Pick<
 // Kolom transaksi + kaitannya dari dua arah (FK expense_id / income_id)
 export const TX_SELECT = `*,
   as_expense:transaction_offsets!transaction_offsets_expense_id_fkey(
-    amount, other:transactions!transaction_offsets_income_id_fkey(id, note, occurred_at)),
+    amount, other:transactions!transaction_offsets_income_id_fkey(id, note, occurred_at, account_id)),
   as_income:transaction_offsets!transaction_offsets_income_id_fkey(
-    amount, other:transactions!transaction_offsets_expense_id_fkey(id, note, occurred_at))`;
+    amount, other:transactions!transaction_offsets_expense_id_fkey(id, note, occurred_at, account_id))`;
 
 type OffsetEmbed = {
   amount: number;
-  other: { id: string; note: string; occurred_at: string } | null;
+  other: { id: string; note: string; occurred_at: string; account_id: string } | null;
 }[];
 
 /** Ratakan kaitan hasil embed jadi `linked` */
@@ -56,7 +58,15 @@ export function withLinks(
   const { as_expense, as_income, ...tx } = row;
   const linked = [...(as_expense ?? []), ...(as_income ?? [])].flatMap((o) =>
     o.other
-      ? [{ id: o.other.id, note: o.other.note, occurredAt: o.other.occurred_at, amount: o.amount }]
+      ? [
+          {
+            id: o.other.id,
+            note: o.other.note,
+            occurredAt: o.other.occurred_at,
+            accountId: o.other.account_id,
+            amount: o.amount,
+          },
+        ]
       : [],
   );
   return linked.length ? { ...tx, linked } : tx;
