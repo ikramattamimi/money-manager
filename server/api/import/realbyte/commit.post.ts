@@ -10,6 +10,10 @@ export default defineEventHandler(async (event): Promise<ImportResult> => {
   }
   const db = supabaseForUser(event);
 
+  // RPC mencocokkan nama persis, jadi kategori yang sudah ada dikirim dengan nama
+  // di buku ("🥘 Food"), bukan nama dari file ("Food")
+  const matches = matchCategories(parsed.categories, await bookCategories(db, fields.bookId));
+
   const payload = {
     filename,
     row_count: rowCount,
@@ -20,7 +24,7 @@ export default defineEventHandler(async (event): Promise<ImportResult> => {
     categories: parsed.categories.map((c) => ({
       key: c.key,
       kind: c.kind,
-      name: c.name,
+      name: matches.get(c.key)?.category.name ?? c.name,
       emoji: c.emoji,
       icon: c.icon,
       tone: c.tone,

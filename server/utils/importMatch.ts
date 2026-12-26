@@ -1,39 +1,45 @@
 import type { H3Event } from 'h3';
-import type { ImportCategory, ParsedImport } from '#shared/types/import';
+import type { ParsedImport } from '#shared/types/import';
+import { categoryNotices, matchCategories, type BookCategory } from './categoryMatch';
 import { dbError, supabaseForUser } from './supabase';
 
 const lower = (s: string) => s.trim().toLowerCase();
 
+/** Kategori buku, urut aktif dulu lalu tertua (sama dengan RPC commit_import) */
+export async function bookCategories(
+  db: ReturnType<typeof supabaseForUser>,
+  bookId: string,
+): Promise<BookCategory[]> {
+  const { data, error } = await db
+    .from('categories')
+    .select('id, name, kind, parent_id, archived')
+    .eq('book_id', bookId)
+    .order('archived')
+    .order('created_at');
+  if (error) throw dbError(error);
+  return data;
+}
+
 /**
  * Cocokkan hasil parsing dengan isi buku: akun dan kategori dengan nama yang
- * sama (tidak peka huruf besar/kecil), dan transaksi yang sudah pernah diimpor.
+ * sama (tidak peka huruf besar/kecil; emoji di depan nama kategori diabaikan),
+ * dan transaksi yang sudah pernah diimpor.
  */
 export async function matchWithBook(event: H3Event, bookId: string, parsed: ParsedImport) {
   const db = supabaseForUser(event);
 
   const [accounts, categories] = await Promise.all([
     db.from('accounts').select('id, name').eq('book_id', bookId),
-    db.from('categories').select('id, name, kind, parent_id').eq('book_id', bookId),
+    bookCategories(db, bookId),
   ]);
-  const error = accounts.error ?? categories.error;
-  if (error) throw dbError(error);
+  if (accounts.error) throw dbError(accounts.error);
 
   const accountIds = new Map<string, string>();
   for (const a of accounts.data ?? [])
     if (!accountIds.has(lower(a.name))) accountIds.set(lower(a.name), a.id);
 
-  // Kunci kategori buku dengan format yang sama dengan parser: kind:induk[/sub]
-  const rows = categories.data ?? [];
-  const byId = new Map(rows.map((c) => [c.id, c]));
-  const existingKeys = new Set(
-    rows.map((c) => {
-      const parent = c.parent_id ? byId.get(c.parent_id) : undefined;
-      return parent
-        ? `${c.kind}:${lower(parent.name)}/${lower(c.name)}`
-        : `${c.kind}:${lower(c.name)}`;
-    }),
-  );
-  const newCategories: ImportCategory[] = parsed.categories.filter((c) => !existingKeys.has(c.key));
+  const matches = matchCategories(parsed.categories, categories);
+  const newCategories = parsed.categories.filter((c) => !matches.has(c.key));
 
   // Duplikat: kunci yang sudah ada di buku, dicek per 1.000 kunci
   const keys = parsed.transactions.map((t) => t.dedupeKey);
@@ -52,6 +58,7 @@ export async function matchWithBook(event: H3Event, bookId: string, parsed: Pars
     accountIds,
     newCategories,
     matchedCategories: parsed.categories.length - newCategories.length,
+    categoryNotices: categoryNotices(parsed.categories, matches),
     duplicates,
   };
 }

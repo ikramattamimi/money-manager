@@ -29,6 +29,7 @@ export default defineEventHandler(async (event): Promise<ImportPreview> => {
     })),
     newCategories: match.newCategories,
     matchedCategories: match.matchedCategories,
+    categoryNotices: match.categoryNotices,
     errors: parsed.errors,
   };
 });

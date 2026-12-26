@@ -54,6 +54,18 @@ export interface ParsedImport {
   unpairedTransfers: number;
 }
 
+/** Kategori buku yang perlu dicek sebelum impor: ada kembaran, atau yang terpilih diarsipkan */
+export interface ImportCategoryNotice {
+  key: string;
+  /** Nama di file */
+  name: string;
+  /** Nama induk di file, null untuk kategori utama */
+  parent: string | null;
+  used: { name: string; archived: boolean };
+  /** Kategori lain di buku dengan nama yang sama, tidak dipakai */
+  twins: { name: string; archived: boolean }[];
+}
+
 /** Ringkasan untuk layar preview */
 export interface ImportPreview {
   filename: string;
@@ -69,6 +81,7 @@ export interface ImportPreview {
   /** Hanya kategori yang belum ada di buku */
   newCategories: ImportCategory[];
   matchedCategories: number;
+  categoryNotices: ImportCategoryNotice[];
   errors: ImportError[];
 }
 

@@ -136,6 +136,24 @@ const categoryRows = computed(() => {
     ];
   });
 });
+
+/** Kategori yang perlu dicek: ada kembaran, atau yang terpilih diarsipkan */
+const noticeRows = computed(() =>
+  (preview.value?.categoryNotices ?? []).map((c) => ({
+    key: c.key,
+    title: c.parent ? `${c.parent} › ${c.name}` : c.name,
+    text: [
+      c.twins.length
+        ? `Cocok dengan ${c.twins.length + 1} kategori. Dipakai: ${c.used.name}. Tidak dipakai: ${c.twins
+            .map((t) => (t.archived ? `${t.name} (diarsipkan)` : t.name))
+            .join(', ')}.`
+        : `Masuk ke ${c.used.name}.`,
+      c.used.archived ? 'Kategori ini diarsipkan, jadi tidak muncul di pilihan.' : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  })),
+);
 const showErrors = ref(false);
 </script>
 
@@ -301,6 +319,13 @@ const showErrors = ref(false);
       >
         {{ preview.matchedCategories }} kategori lain sudah ada di buku dan akan dipakai.
       </p>
+
+      <GroupedList v-if="noticeRows.length" :label="`Kategori perlu dicek · ${noticeRows.length}`">
+        <GroupRow v-for="c in noticeRows" :key="c.key">
+          <b class="truncate text-label font-medium tracking-[-0.01em]">{{ c.title }}</b>
+          <span class="text-note text-warn">{{ c.text }}</span>
+        </GroupRow>
+      </GroupedList>
 
       <template v-if="preview.errors.length">
         <button
