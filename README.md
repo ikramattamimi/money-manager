@@ -179,6 +179,19 @@ sebagai aset statis, `.output/server/index.mjs` sebagai Worker.
    atas (Settings → Variables and Secrets).
 5. Setiap push ke branch produksi (`main`) akan build dan deploy ulang.
 
+### Preview (duitektif.ikrm.dev)
+
+Worker `duitektif-preview` terpisah dari produksi dan memakai proyek Supabase
+sendiri, supaya migration dan tampilan baru bisa dicoba tanpa menyentuh data asli.
+Alamat dan kunci publik databasenya ada di `wrangler.preview.jsonc`.
+
+```bash
+pnpm run deploy:preview
+```
+
+Pasang migration ke proyek preview dulu (`supabase db push --remote=<ref preview>`),
+baru deploy. Push ke `main` tidak mengubah preview.
+
 ### Setelah deploy
 
 - **Domain sendiri**: Worker → Settings → **Domains & Routes → Add → Custom

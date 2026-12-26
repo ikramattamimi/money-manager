@@ -1,0 +1,26 @@
+// Worker preview di https://duitektif.ikrm.dev, terpisah dari produksi (wrangler.jsonc).
+// `pnpm run deploy:preview` = build lalu deploy ke Worker ini. Databasenya proyek
+// Supabase `duitektif-preview`; jangan pernah mengisi alamat database produksi di sini.
+// Tanpa secret NUXT_ANTHROPIC_API_KEY dan NUXT_RESEND_API_KEY, baca foto dan
+// pengiriman email undangan nonaktif. Isi dengan `wrangler secret put <NAMA> -c wrangler.preview.jsonc`.
+{
+  "name": "duitektif-preview",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./.output/public",
+    "binding": "ASSETS",
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "duitektif.ikrm.dev", "custom_domain": true }],
+  "vars": {
+    "NUXT_OCR_MODEL": "claude-haiku-5-5",
+    "NUXT_PUBLIC_SUPABASE_ANON_KEY": "BELUM_DIISI",
+    "NUXT_PUBLIC_SUPABASE_URL": "https://belum-diisi.invalid",
+  },
+}
