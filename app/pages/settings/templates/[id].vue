@@ -30,6 +30,10 @@ const back = () => closePage('/settings/templates');
       title-id="template-page-title"
       @close="back"
     />
-    <EmptyCard v-else :title="templates.isPending.value ? 'Memuat…' : 'Bookmark tidak ditemukan'" />
+    <EmptyCard
+      v-else
+      class="-mx-3.5"
+      :title="templates.isPending.value ? 'Memuat…' : 'Bookmark tidak ditemukan'"
+    />
   </FormPage>
 </template>

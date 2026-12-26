@@ -226,18 +226,14 @@ const showErrors = ref(false);
         </GroupRow>
       </GroupedList>
 
-      <div class="mx-4 mt-2.5 grid grid-cols-4 gap-1.5">
-        <div
-          v-for="k in kpis"
-          :key="k.label"
-          class="flex min-w-0 flex-col gap-px rounded-group bg-card px-2.5 py-[9px]"
-        >
+      <div class="mt-2.5 grid grid-cols-4 bg-card px-1.5">
+        <div v-for="k in kpis" :key="k.label" class="flex min-w-0 flex-col gap-px px-2.5 py-[9px]">
           <small class="truncate text-2xs text-muted-foreground">{{ k.label }}</small>
           <b :class="['truncate text-bar font-bold tracking-[-0.02em]', k.tone]">{{ k.value }}</b>
         </div>
       </div>
 
-      <p class="mx-5 mb-0 mt-3 text-label leading-[1.45]">
+      <p class="mx-4 mb-0 mt-3 text-label leading-[1.45]">
         <b>{{ n(preview.newCount) }}</b> transaksi baru akan disimpan.
         <span class="text-muted-foreground">
           Transfer Realbyte (2 baris Out/In) digabung jadi satu.<template v-if="preview.duplicates">
@@ -294,7 +290,7 @@ const showErrors = ref(false);
       </GroupedList>
       <p
         v-if="existingAccounts.length"
-        class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground"
+        class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground"
       >
         Sudah ada di buku: {{ existingAccounts.map((a) => a.name).join(', ') }}. Transaksinya masuk
         ke akun yang sama.
@@ -315,7 +311,7 @@ const showErrors = ref(false);
       </GroupedList>
       <p
         v-if="preview.matchedCategories"
-        class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground"
+        class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground"
       >
         {{ preview.matchedCategories }} kategori lain sudah ada di buku dan akan dipakai.
       </p>
@@ -330,7 +326,7 @@ const showErrors = ref(false);
       <template v-if="preview.errors.length">
         <button
           type="button"
-          class="flex items-center gap-1 px-8 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground active:opacity-50"
+          class="flex items-center gap-1 px-4 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground active:opacity-50"
           :aria-expanded="showErrors"
           @click="showErrors = !showErrors"
         >

@@ -271,7 +271,7 @@ const editor = useTxEditor();
           />
         </div>
       </template>
-      <p v-if="isOther" class="mx-8 mb-0 mt-3 text-note text-muted-foreground">
+      <p v-if="isOther" class="mx-4 mb-0 mt-3 text-note text-muted-foreground">
         Pengeluaran di kategori yang belum punya budget {{ words.adj }}.
       </p>
 
@@ -299,7 +299,7 @@ const editor = useTxEditor();
         </DayGroup>
         <p
           v-if="txCount > rows.length"
-          class="mx-8 mb-0 mt-3 text-center text-note text-muted-foreground"
+          class="mx-4 mb-0 mt-3 text-center text-note text-muted-foreground"
         >
           Menampilkan {{ rows.length }} transaksi terbaru dari {{ txCount }}.
         </p>

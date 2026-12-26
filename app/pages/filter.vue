@@ -148,7 +148,7 @@ function applyFilter() {
           </button>
         </template>
       </SectionHeader>
-      <div class="mx-4 overflow-hidden rounded-group bg-card">
+      <div class="overflow-hidden bg-card">
         <button
           v-for="r in rows"
           :key="r.id"

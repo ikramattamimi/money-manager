@@ -19,7 +19,7 @@ withDefaults(
 
 <template>
   <section
-    class="mx-4 my-4 flex flex-col items-center gap-2.5 rounded-[20px] bg-card px-5 pb-6 pt-7 text-center"
+    class="my-4 flex flex-col items-center gap-2.5 bg-card px-5 pb-6 pt-7 text-center"
     :aria-live="state === 'pick' ? undefined : 'polite'"
     :aria-busy="state === 'reading' || state === 'saving' || undefined"
   >

@@ -105,7 +105,7 @@ const DATE_INPUT = `${FIELD_INPUT} appearance-none [&::-webkit-date-and-time-val
           /></template>
         </GroupRow>
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         Transfer ditulis dua baris (keluar dan masuk). Bisa dibuka di Excel atau Numbers, dan
         diimpor balik lewat Impor Realbyte.
       </p>

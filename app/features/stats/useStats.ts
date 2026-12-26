@@ -18,6 +18,8 @@ export const statsKeys = {
     [...statsKeys.all, 'insight', bookId, from, to] as const,
   accountNet: (bookId: string | null, from: string, to: string) =>
     [...statsKeys.all, 'account-net', bookId, from, to] as const,
+  exact: (bookId: string | null, from: string, to: string, type: string, c: string | null) =>
+    [...statsKeys.all, 'exact', bookId, from, to, type, c] as const,
   notes: (bookId: string | null, from: string, to: string, type: string) =>
     [...statsKeys.all, 'notes', bookId, from, to, type] as const,
 };

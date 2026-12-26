@@ -291,7 +291,7 @@ function openForm() {
       class="min-h-[60dvh] pb-6"
       @shift="selected.shift"
     >
-      <p v-if="account.archived" class="mx-8 mb-0 mt-3 text-meta text-muted-foreground">
+      <p v-if="account.archived" class="mx-4 mb-0 mt-3 text-meta text-muted-foreground">
         Akun ini diarsipkan. Transaksinya tetap tersimpan; pulihkan lewat Ubah akun.
       </p>
 
@@ -363,7 +363,7 @@ function openForm() {
             <span class="text-exp">{{ formatRupiah(m.data.outflow) }}</span>
           </span>
         </button>
-        <p v-if="!monthly.available.value" class="mx-8 mb-0 mt-3 text-meta text-muted-foreground">
+        <p v-if="!monthly.available.value" class="mx-4 mb-0 mt-3 text-meta text-muted-foreground">
           Saldo per bulan dihitung dari riwayat akun terbaru. Bulan yang lebih lama tampil setelah
           pembaruan database.
         </p>

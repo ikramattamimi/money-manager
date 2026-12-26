@@ -86,7 +86,7 @@ function openForm(template: Template | null) {
             v-on="canEdit ? { click: () => openForm(t) } : {}"
           />
         </GroupedList>
-        <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+        <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
           Pakai lewat tahan tombol + → Dari bookmark. Bookmark tanpa nominal membuka papan angka
           dulu.
         </p>

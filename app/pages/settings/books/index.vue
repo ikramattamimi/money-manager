@@ -47,7 +47,7 @@ function newBook() {
       <EmptyCard v-if="isPending" title="Memuat buku…" />
       <section v-else>
         <SectionHeader label="Bukumu" :aside="`${books?.length ?? 0} buku`" />
-        <div class="mx-4 overflow-hidden rounded-group bg-card">
+        <div class="overflow-hidden bg-card">
           <div v-for="b in books ?? []" :key="b.id" class="bk-row relative flex items-center">
             <button
               type="button"
@@ -88,7 +88,7 @@ function newBook() {
             /></IconButton>
           </div>
         </div>
-        <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+        <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
           Setiap buku punya akun, kategori, dan transaksinya sendiri. Buku yang dibuka diingat di
           perangkat ini. Ketuk (i) untuk mengundang anggota atau mengubah nama.
         </p>

@@ -485,8 +485,8 @@ function finish() {
       <button
         type="button"
         :class="[
-          'flex items-center gap-3 rounded-[14px] bg-card py-3 pl-3.5 pr-3 text-left active:bg-fill-press',
-          embedded ? 'mx-0 w-full' : 'mx-4 w-[calc(100%-32px)]',
+          'flex w-full items-center gap-3 bg-card py-3 pl-4 pr-3.5 text-left active:bg-fill-press',
+          embedded && 'rounded-[14px]',
         ]"
         @click="accountSheet = true"
       >
@@ -508,7 +508,7 @@ function finish() {
       <p
         :class="[
           'mb-0 mt-2 text-meta leading-[1.45] text-muted-foreground',
-          embedded ? 'mx-1' : 'mx-5',
+          embedded ? 'mx-1' : 'mx-4',
         ]"
       >
         {{
@@ -519,7 +519,7 @@ function finish() {
       </p>
       <p
         v-if="needAccount && !accountId"
-        :class="['mb-0 mt-2 text-meta font-medium text-exp', embedded ? 'mx-1' : 'mx-5']"
+        :class="['mb-0 mt-2 text-meta font-medium text-exp', embedded ? 'mx-1' : 'mx-4']"
         role="alert"
       >
         Pilih dulu akunnya.
@@ -531,8 +531,8 @@ function finish() {
         type="button"
         :disabled="!canEdit"
         :class="[
-          'imp-drop flex flex-col items-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-[var(--chevron)] bg-card px-4 py-7 text-center disabled:opacity-50',
-          embedded ? 'mt-4 w-full' : 'mx-4 mt-4 w-[calc(100%-32px)]',
+          'imp-drop mt-4 flex w-full flex-col items-center gap-2 border-dashed border-[var(--chevron)] bg-card px-4 py-7 text-center disabled:opacity-50',
+          embedded ? 'rounded-[20px] border-[1.5px]' : 'border-y-[1.5px]',
         ]"
         @click="withAccount(() => input?.click())"
       >
@@ -590,7 +590,7 @@ function finish() {
         <p
           :class="[
             'mb-0 mt-2 text-meta leading-[1.45] text-muted-foreground',
-            embedded ? 'mx-1' : 'mx-8',
+            embedded ? 'mx-1' : 'mx-4',
           ]"
         >
           <template v-if="photos.length"
@@ -612,7 +612,7 @@ function finish() {
         <p
           :class="[
             'mb-0 mt-2 text-meta leading-[1.45] text-muted-foreground',
-            embedded ? 'mx-1' : 'mx-8',
+            embedded ? 'mx-1' : 'mx-4',
           ]"
         >
           Foto dikirim ke AI hanya setelah kamu menekan tombol ini, dan tidak disimpan.
@@ -632,7 +632,7 @@ function finish() {
       </p>
       <p
         v-if="!canEdit"
-        :class="['mb-0 mt-2 text-meta text-muted-foreground', embedded ? 'mx-1' : 'mx-8']"
+        :class="['mb-0 mt-2 text-meta text-muted-foreground', embedded ? 'mx-1' : 'mx-4']"
       >
         Peranmu di buku ini hanya melihat, jadi tidak bisa mengimpor.
       </p>
@@ -643,7 +643,7 @@ function finish() {
     <ImportStage
       v-else-if="step === 'reading'"
       state="reading"
-      :class="embedded && 'mx-0!'"
+      :class="embedded && 'rounded-[20px]'"
       :title="
         isPhoto
           ? `Membaca ${photos.length > 1 ? `${photos.length} foto` : 'foto'}`
@@ -658,12 +658,7 @@ function finish() {
 
     <!-- ---------- 2. pencocokan ---------- -->
     <template v-else-if="step === 'review' && preview">
-      <div
-        :class="[
-          'mt-3 flex flex-col gap-[3px] rounded-group bg-card px-4 py-3',
-          !embedded && 'mx-4',
-        ]"
-      >
+      <div :class="['mt-3 flex flex-col gap-[3px] bg-card px-4 py-3', embedded && 'rounded-group']">
         <div class="flex items-start gap-2">
           <b class="min-w-0 flex-1 text-row font-semibold"
             >{{ BANK_LABEL[preview.bank] }} → {{ accounts.name(accountId) }}</b
@@ -712,7 +707,7 @@ function finish() {
       <div :class="['pb-1.5 pt-3', !embedded && 'px-4']">
         <Segmented v-if="tabs.length > 1" v-model="tab" :options="tabs" label="Status mutasi" />
       </div>
-      <div :class="['flex items-start gap-2', embedded ? 'px-1' : 'pl-5 pr-3']">
+      <div :class="['flex items-start gap-2', embedded ? 'px-1' : 'pl-4 pr-3']">
         <p class="m-0 flex-1 text-meta leading-[1.45] text-muted-foreground">
           {{ TAB_HINT[tab] }}
         </p>
@@ -733,7 +728,7 @@ function finish() {
           :aside="`${rows.length}`"
           :class="embedded && 'px-1!'"
         />
-        <div :class="['overflow-hidden rounded-group bg-card', !embedded && 'mx-4']">
+        <div :class="['overflow-hidden bg-card', embedded && 'rounded-group']">
           <ImportRow
             v-for="r in rows"
             :key="r.dedupeKey"
@@ -816,7 +811,7 @@ function finish() {
     <ImportStage
       v-else-if="step === 'saving'"
       state="saving"
-      :class="embedded && 'mx-0!'"
+      :class="embedded && 'rounded-[20px]'"
       :title="`Menyimpan ${n(included.length)} transaksi`"
       text="Mencocokkan dengan catatan yang sudah ada…"
     />
@@ -825,7 +820,7 @@ function finish() {
     <ImportStage
       v-else-if="step === 'done' && result"
       state="done"
-      :class="embedded && 'mx-0!'"
+      :class="embedded && 'rounded-[20px]'"
       :title="
         result.inserted ? `${n(result.inserted)} transaksi tersimpan` : 'Tidak ada transaksi baru'
       "

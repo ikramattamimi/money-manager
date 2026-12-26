@@ -116,7 +116,7 @@ async function restore() {
         </template>
       </GroupRow>
     </GroupedList>
-    <p class="mx-8 mt-2 text-meta text-muted-foreground">
+    <p class="mx-4 mt-2 text-meta text-muted-foreground">
       File .json disimpan di perangkat ini (app File atau Unduhan). Simpan salinannya di tempat
       lain, misalnya iCloud Drive.
     </p>
@@ -183,7 +183,7 @@ async function restore() {
           progress !== null ? 'Memulihkan…' : 'Pulihkan ke buku baru'
         }}</IosButton>
       </div>
-      <p class="mx-8 mt-2 text-meta text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta text-muted-foreground">
         Buku yang sekarang dipakai tidak ditimpa. Setelah selesai, app pindah ke buku baru; buku
         lama tetap bisa dipilih dari Lainnya.
       </p>

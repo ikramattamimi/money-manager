@@ -164,7 +164,7 @@ const pages = computed(() => Math.ceil((results.data.value?.count ?? 0) / PAGE_S
 
     <main class="mx-auto w-full max-w-[720px] flex-1 pb-10">
       <!-- Filter lengkap -->
-      <div v-if="showFilters" class="mx-4 mt-3.5 flex flex-col gap-3.5 rounded-group bg-card p-4">
+      <div v-if="showFilters" class="mt-3.5 flex flex-col gap-3.5 bg-card p-4">
         <Segmented v-model="type" :options="TYPES" label="Jenis transaksi" />
         <div class="grid grid-cols-2 gap-3">
           <FormField label="Akun" for="f-account">
@@ -250,7 +250,7 @@ const pages = computed(() => Math.ceil((results.data.value?.count ?? 0) / PAGE_S
       <template v-else>
         <div
           :class="[
-            'flex items-baseline justify-between gap-3 px-8 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground transition-opacity duration-200',
+            'flex items-baseline justify-between gap-3 px-4 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground transition-opacity duration-200',
             results.isPlaceholderData.value && 'opacity-60',
           ]"
           aria-live="polite"

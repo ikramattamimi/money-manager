@@ -6,7 +6,8 @@ import IosAlert from '@/components/ios/IosAlert.vue';
 // page-transition (320ms), keluar ke bawah 200ms. Bar atas: "Batal" di kiri,
 // judul di tengah, slot #action di kanan. Tidak bisa digeser dari tepi karena
 // bukan halaman rincian. Tombol aksi form menempel di bawah
-// (kelas .form-page-actions). Dipakai dengan definePageMeta({ layout: false }).
+// (kelas .form-page-actions). Kartu grup melebar ke tepi (-mx-3.5); --form-text
+// menyejajarkan judul dan keterangannya dengan isi kartu (14px + 2px = 16px). Dipakai dengan definePageMeta({ layout: false }).
 defineProps<{ title: string; titleId: string }>();
 const emit = defineEmits<{ back: [] }>();
 </script>
@@ -33,7 +34,7 @@ const emit = defineEmits<{ back: [] }>();
       </div>
     </header>
 
-    <main class="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-3.5 pt-3.5">
+    <main class="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-3.5 pt-3.5 [--form-text:2px]">
       <slot />
     </main>
     <Toaster />

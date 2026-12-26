@@ -72,7 +72,7 @@ async function ask(batch: ImportBatch) {
           </template>
         </GroupRow>
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         Membatalkan impor menghapus semua transaksi dari impor itu, dan tidak bisa diurungkan. Akun
         dan kategori yang dibuat impor tetap ada.
       </p>

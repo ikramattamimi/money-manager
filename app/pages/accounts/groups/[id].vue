@@ -20,7 +20,7 @@ const back = () => closePage('/accounts/groups');
 <template>
   <FormPage title="Ubah grup" title-id="group-page-title" @back="back">
     <template v-if="group" #action><FormPageSave form="group-page-title-form" /></template>
-    <EmptyCard v-if="groups.isPending.value" title="Memuat grup…" class="!mx-0" />
+    <EmptyCard v-if="groups.isPending.value" title="Memuat grup…" class="-mx-3.5" />
     <AccountGroupForm
       v-else-if="group"
       :key="group.id"
@@ -29,6 +29,6 @@ const back = () => closePage('/accounts/groups');
       title-id="group-page-title"
       @close="back"
     />
-    <EmptyCard v-else title="Grup tidak ditemukan" class="!mx-0" />
+    <EmptyCard v-else title="Grup tidak ditemukan" class="-mx-3.5" />
   </FormPage>
 </template>

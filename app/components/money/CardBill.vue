@@ -53,7 +53,7 @@ function pay() {
 </script>
 
 <template>
-  <div v-if="!bill" class="mx-4 mt-3 overflow-hidden rounded-group bg-card">
+  <div v-if="!bill" class="mt-3 overflow-hidden bg-card">
     <GroupRow
       title="Atur tanggal tagihan"
       subtitle="Tanggal cetak dan jatuh tempo, supaya tagihan per periode bisa dihitung"
@@ -65,7 +65,7 @@ function pay() {
   </div>
 
   <template v-else>
-    <div class="mx-4 mt-3 overflow-hidden rounded-group bg-card">
+    <div class="mt-3 overflow-hidden bg-card">
       <GroupRow
         title="Periode tagihan"
         :value="`${short(bill.current.start)} – ${short(bill.current.end)}`"

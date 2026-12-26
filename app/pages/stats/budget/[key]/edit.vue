@@ -212,7 +212,7 @@ async function remove() {
         </span>
       </button>
 
-      <div class="mx-4 mt-3.5 overflow-hidden rounded-group bg-card">
+      <div class="mt-3.5 overflow-hidden bg-card">
         <button
           type="button"
           class="flex min-h-12 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
@@ -241,7 +241,7 @@ async function remove() {
         <IosButton block :disabled="amount <= 0" @click="save">Simpan</IosButton>
         <IosButton v-if="budget" block variant="red" @click="remove">Hapus budget</IosButton>
       </div>
-      <p class="mx-8 mt-3 text-note text-muted-foreground">
+      <p class="mx-4 mt-3 text-note text-muted-foreground">
         Berlaku mulai {{ startLabel }}; {{ words.unit }} sebelumnya tetap memakai nominal lama.
       </p>
     </main>

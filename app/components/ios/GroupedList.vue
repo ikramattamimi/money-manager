@@ -1,25 +1,21 @@
 <script setup lang="ts">
 import SectionHeader from './SectionHeader.vue';
 
-// Grup iOS inset (mockup .grp): kartu putih radius 12px, 16px dari tepi.
-// Isinya GroupRow; garis pemisah digambar oleh baris itu sendiri.
-// `flush` = tanpa inset dan radius (daftar selebar layar).
-// `wide` = selebar header halaman dengan sudut lurus (semua ukuran); judul
-// grup ikut sejajar dengan isi kartu.
-withDefaults(defineProps<{ label?: string; aside?: string; flush?: boolean; wide?: boolean }>(), {
+// Grup selebar header halaman dengan sudut lurus (semua ukuran); judul grup
+// sejajar dengan isi kartu. Isinya GroupRow; garis pemisah digambar oleh baris
+// itu sendiri.
+withDefaults(defineProps<{ label?: string; aside?: string }>(), {
   label: undefined,
   aside: undefined,
-  flush: false,
-  wide: false,
 });
 </script>
 
 <template>
   <section>
-    <SectionHeader v-if="label" :label="label" :aside="aside" :class="wide && 'px-4!'">
+    <SectionHeader v-if="label" :label="label" :aside="aside">
       <template v-if="$slots.aside" #aside><slot name="aside" /></template>
     </SectionHeader>
-    <div :class="['overflow-hidden bg-card', !flush && !wide && 'mx-4 rounded-group']">
+    <div class="overflow-hidden bg-card">
       <slot />
     </div>
   </section>

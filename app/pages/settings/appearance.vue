@@ -59,7 +59,7 @@ const OPTIONS = [
           </template>
         </GroupRow>
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         Pilihan ini hanya untuk perangkat ini. Sistem mengikuti mode terang/gelap HP dan ikut
         berganti otomatis.
       </p>

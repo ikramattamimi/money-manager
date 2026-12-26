@@ -21,7 +21,7 @@ const back = () => closePage(`/accounts/${id.value}`);
 <template>
   <FormPage title="Sesuaikan saldo" title-id="adjust-page-title" @back="back">
     <template v-if="account" #action><FormPageSave form="adjust-page-title-form" /></template>
-    <EmptyCard v-if="accounts.isPending.value" title="Memuat akun…" class="!mx-0" />
+    <EmptyCard v-if="accounts.isPending.value" title="Memuat akun…" class="-mx-3.5" />
     <AdjustBalanceForm
       v-else-if="account"
       :key="account.id"
@@ -30,6 +30,6 @@ const back = () => closePage(`/accounts/${id.value}`);
       title-id="adjust-page-title"
       @close="back"
     />
-    <EmptyCard v-else title="Akun tidak ditemukan" class="!mx-0" />
+    <EmptyCard v-else title="Akun tidak ditemukan" class="-mx-3.5" />
   </FormPage>
 </template>

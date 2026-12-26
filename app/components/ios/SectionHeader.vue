@@ -6,7 +6,7 @@ defineProps<{ label: string; aside?: string }>();
 
 <template>
   <div
-    class="flex items-baseline justify-between gap-3 px-8 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground"
+    class="flex items-baseline justify-between gap-3 px-4 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground"
   >
     <span class="truncate">{{ label }}</span>
     <slot name="aside">

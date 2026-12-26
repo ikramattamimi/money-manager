@@ -86,7 +86,7 @@ function openForm(total: AccountTotal | null) {
         </template>
       </SectionHeader>
 
-      <div v-if="sorting" class="mx-4 overflow-hidden rounded-group bg-card">
+      <div v-if="sorting" class="overflow-hidden bg-card">
         <SortableList
           :items="totalViews"
           label="Urutan total akun"
@@ -99,7 +99,7 @@ function openForm(total: AccountTotal | null) {
           </template>
         </SortableList>
       </div>
-      <div v-else class="mx-4 overflow-hidden rounded-group bg-card">
+      <div v-else class="overflow-hidden bg-card">
         <component
           :is="GroupRow"
           v-for="t in totalViews"
@@ -115,14 +115,14 @@ function openForm(total: AccountTotal | null) {
           <template #icon><span :class="SIGMA" aria-hidden="true">Σ</span></template>
         </component>
       </div>
-      <p class="m-0 px-8 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
+      <p class="m-0 px-4 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
         Satu akun bisa ikut beberapa total. Satu total bisa tampil di halaman Transaksi: saldonya di
         atas dan transaksinya disaring ke akunnya.
       </p>
 
       <template v-if="outside.length && !sorting">
         <SectionHeader label="Belum masuk total" :aside="String(outside.length)" />
-        <div class="mx-4 overflow-hidden rounded-group bg-card">
+        <div class="overflow-hidden bg-card">
           <GroupRow
             v-for="a in outside"
             :key="a.id"
@@ -136,7 +136,7 @@ function openForm(total: AccountTotal | null) {
             <template #icon><ToneIcon v-bind="style(a.id)" size="sm" solid /></template>
           </GroupRow>
         </div>
-        <p class="m-0 px-8 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
+        <p class="m-0 px-4 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
           Masukkan lewat centang di form total, atau Pilih banyak di halaman Akun.
         </p>
       </template>

@@ -157,7 +157,7 @@ async function savePassword() {
           </button>
         </FieldRow>
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta text-muted-foreground">Terlihat oleh anggota buku yang sama.</p>
+      <p class="mx-4 mt-2 text-meta text-muted-foreground">Terlihat oleh anggota buku yang sama.</p>
 
       <form @submit.prevent="savePassword">
         <!-- Kolom email tersembunyi supaya pengelola kata sandi menyimpan pasangan yang benar -->
@@ -204,7 +204,7 @@ async function savePassword() {
             <span class="text-meta text-exp" role="alert">{{ passwordError }}</span>
           </GroupRow>
         </GroupedList>
-        <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+        <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
           Opsional. Dengan kata sandi kamu bisa masuk tanpa menunggu kode email. Kode email tetap
           bisa dipakai kapan saja, termasuk kalau lupa kata sandi.
         </p>

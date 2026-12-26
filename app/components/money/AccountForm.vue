@@ -208,7 +208,11 @@ const firstError = computed(() => errors.name || errors.groupId || '');
         @click="groupSheet = true"
       />
     </div>
-    <p v-if="firstError" class="m-0 px-4 pt-1.5 text-meta text-exp" role="alert">
+    <p
+      v-if="firstError"
+      class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-exp"
+      role="alert"
+    >
       {{ firstError }}
     </p>
 

@@ -99,7 +99,7 @@ const PIN_INPUT = `${FIELD_INPUT} tracking-[0.4em]`;
           <b class="text-row font-medium text-primary-accent">Kunci sekarang</b>
         </GroupRow>
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         <template v-if="lock.active.value">
           Lupa PIN? Pilih Lupa PIN di layar kunci, lalu masuk lagi dengan kode email.
         </template>

@@ -156,7 +156,7 @@ function openForm(category: Category | null) {
     <div class="pb-8">
       <div
         v-if="canEdit && tree.length && !sorting"
-        class="flex items-center gap-2 pb-0.5 pl-8 pr-3 pt-3"
+        class="flex items-center gap-2 pb-0.5 pl-4 pr-3 pt-3"
       >
         <span class="flex-1 text-meta text-muted-foreground">{{
           selecting
@@ -182,19 +182,19 @@ function openForm(category: Category | null) {
 
       <!-- Urutkan: kategori utama, lalu subkategori di dalam masing-masing induk -->
       <template v-else-if="sorting">
-        <p class="mx-8 mb-0 mt-3 text-meta leading-[1.45] text-muted-foreground">
+        <p class="mx-4 mb-0 mt-3 text-meta leading-[1.45] text-muted-foreground">
           Seret pegangan di kanan untuk mengubah urutan di pilihan kategori.
         </p>
         <section>
           <SectionHeader label="Kategori utama" />
-          <div class="mx-4">
+          <div class="overflow-hidden bg-card">
             <SortableList
               :items="tree"
               label="Urutan kategori utama"
               @reorder="mutations.reorder.mutate"
             >
               <template #default="{ item }">
-                <span class="flex min-h-12 items-center gap-3 pl-3">
+                <span class="flex min-h-12 items-center gap-3 pl-4">
                   <b class="truncate text-row font-medium">{{ item.name }}</b>
                 </span>
               </template>
@@ -203,14 +203,14 @@ function openForm(category: Category | null) {
         </section>
         <section v-for="p in tree.filter((t) => t.children.length > 1)" :key="p.id">
           <SectionHeader :label="`Sub ${p.name}`" />
-          <div class="mx-4">
+          <div class="overflow-hidden bg-card">
             <SortableList
               :items="p.children"
               :label="`Urutan subkategori ${p.name}`"
               @reorder="mutations.reorder.mutate"
             >
               <template #default="{ item }">
-                <span class="flex min-h-12 items-center gap-3 pl-3">
+                <span class="flex min-h-12 items-center gap-3 pl-4">
                   <b class="truncate text-row font-medium">{{ item.name }}</b>
                 </span>
               </template>
@@ -257,7 +257,7 @@ function openForm(category: Category | null) {
       <template v-if="archived.length && !sorting">
         <button
           type="button"
-          class="flex items-center gap-1 px-8 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground active:opacity-50"
+          class="flex items-center gap-1 px-4 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground active:opacity-50"
           :aria-expanded="showArchived"
           @click="showArchived = !showArchived"
         >

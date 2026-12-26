@@ -40,7 +40,7 @@ const sheetOpen = ref(false);
           :value="String(monthStartDay)"
         />
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         Berlaku untuk buku {{ book?.name ?? 'ini' }} dan semua anggotanya: daftar transaksi,
         statistik, dan budget.
         <template v-if="!isOwner">Hanya pemilik buku yang bisa mengubahnya.</template>
@@ -60,7 +60,7 @@ const sheetOpen = ref(false);
           chevron
         />
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         Sisa budget bulan lalu ditambahkan ke batas bulan ini hanya untuk budget yang saklarnya
         dinyalakan.
       </p>

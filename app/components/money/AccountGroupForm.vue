@@ -151,7 +151,9 @@ const OPTION =
         </label>
       </GroupRow>
     </div>
-    <p v-if="error" class="m-0 px-4 pt-1.5 text-meta text-exp" role="alert">{{ error }}</p>
+    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-exp" role="alert">
+      {{ error }}
+    </p>
 
     <fieldset class="m-0 border-0 p-0">
       <legend :class="FORM_SH">Jenis</legend>

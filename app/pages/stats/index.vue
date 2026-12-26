@@ -272,7 +272,6 @@ const noteRows = computed(() => {
         <AccountNet v-if="showNet" />
         <EmptyCard
           v-else-if="!query.isPending.value && !slices.length"
-          class="mx-0! rounded-none!"
           :title="kind === 'expense' ? 'Belum ada pengeluaran' : 'Belum ada pemasukan'"
           :description="`Tidak ada transaksi di ${bounds.label}.`"
         />
@@ -321,11 +320,10 @@ const noteRows = computed(() => {
           </div>
         </div>
 
-        <InsightCard v-if="!showNet" wide />
+        <InsightCard v-if="!showNet" />
 
         <GroupedList
           v-if="!showNet"
-          wide
           label="6 bulan terakhir"
           :aside="`sampai ${MONTHS_SHORT[bounds.endMonth - 1]} ${bounds.endYear}`"
         >
@@ -360,19 +358,16 @@ const noteRows = computed(() => {
         </div>
         <EmptyCard
           v-if="notes.error.value"
-          class="mx-0! rounded-none!"
           title="Statistik catatan belum tersedia"
           :description="notes.error.value.message"
         />
         <EmptyCard
           v-else-if="!notes.isPending.value && !noteRows.length"
-          class="mx-0! rounded-none!"
           title="Belum ada catatan"
           :description="`Tidak ada transaksi bercatatan di ${bounds.label}.`"
         />
         <GroupedList
           v-else
-          wide
           :label="`Per catatan · ${kind === 'expense' ? 'pengeluaran' : 'pemasukan'}`"
           :aside="`${noteRows.length} catatan`"
         >

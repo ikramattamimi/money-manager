@@ -68,7 +68,7 @@ function use(t: Template) {
     </header>
 
     <main class="mx-auto w-full max-w-[640px] flex-1 pb-10">
-      <p class="mx-8 mb-2 mt-3.5 text-meta text-muted-foreground">
+      <p class="mx-4 mb-2 mt-3.5 text-meta text-muted-foreground">
         Ketuk untuk mencatat dengan isian yang sama, tanggalnya jadi hari ini.
       </p>
       <EmptyCard
@@ -76,7 +76,7 @@ function use(t: Template) {
         :title="templates.isPending.value ? 'Memuat…' : 'Belum ada bookmark'"
         description="Buka transaksi yang sering dicatat, lalu ketuk Jadikan bookmark."
       />
-      <div v-else class="mx-4 overflow-hidden rounded-group bg-card">
+      <div v-else class="overflow-hidden bg-card">
         <button
           v-for="t in templates.data.value"
           :key="t.id"

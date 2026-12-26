@@ -77,7 +77,7 @@ function openForm(rule: RecurringRule | null) {
     </NavBar>
 
     <div class="pb-8">
-      <p class="mx-8 mb-0 mt-3.5 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mb-0 mt-3.5 text-meta leading-[1.45] text-muted-foreground">
         Dicatat otomatis setiap pagi pukul 07.00 WIB, walaupun app tidak dibuka. Aturan "tanya dulu"
         muncul di halaman Transaksi untuk dikonfirmasi.
       </p>

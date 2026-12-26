@@ -53,7 +53,7 @@ const summary = computed(() =>
 </script>
 
 <template>
-  <section class="mx-4 mt-3.5 rounded-group bg-card px-3 pb-2.5 pt-3">
+  <section class="mt-3.5 bg-card px-3 pb-2.5 pt-3">
     <div class="flex items-baseline justify-between gap-3 px-1">
       <b class="min-w-0 truncate text-label font-bold tracking-[-0.01em]">{{
         title ?? 'Tren aset bersih'

@@ -49,7 +49,7 @@ const SOURCES = [
     <NavBar title="Impor data" back="Lainnya" back-to="/more" line />
 
     <div class="pb-8">
-      <div class="mx-5 mb-3 mt-4">
+      <div class="mx-4 mb-3 mt-4">
         <h2 class="m-0 text-[24px] font-bold leading-[1.15] tracking-[-0.025em]">
           Masukkan transaksi tanpa mengetik
         </h2>

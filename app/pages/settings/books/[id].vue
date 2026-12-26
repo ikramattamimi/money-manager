@@ -242,7 +242,7 @@ async function deleteBook() {
           v-on="isOwner ? { click: () => (startOpen = true) } : {}"
         />
       </GroupedList>
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         Tanggal awal bulan berlaku untuk semua anggota: transaksi, statistik, dan budget.<template
           v-if="!isOwner"
         >
@@ -290,7 +290,7 @@ async function deleteBook() {
             <span class="pt-1.5 text-meta text-muted-foreground">{{ ROLE_HINT[inviteRole] }}.</span>
           </GroupRow>
         </GroupedList>
-        <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+        <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
           Penerima masuk ke app dengan email ini untuk menerima undangan.
         </p>
         <div class="px-4 pt-3">
@@ -301,7 +301,7 @@ async function deleteBook() {
 
         <section
           v-if="lastInvite"
-          class="mx-4 mt-3.5 flex flex-col gap-2.5 rounded-group bg-card p-4"
+          class="mt-3.5 flex flex-col gap-2.5 bg-card p-4"
           aria-live="polite"
         >
           <span class="text-label">

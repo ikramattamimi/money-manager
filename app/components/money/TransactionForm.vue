@@ -962,10 +962,7 @@ const panelTitle = computed(() =>
           : 'contents'
       "
     >
-      <p
-        v-if="isAdjustment"
-        class="mx-4 mt-3.5 rounded-xl bg-card px-4 py-3 text-meta text-muted-foreground"
-      >
+      <p v-if="isAdjustment" class="m-0 mt-3.5 bg-card px-4 py-3 text-meta text-muted-foreground">
         Transaksi ini dibuat oleh "Sesuaikan saldo" dan tidak dihitung di statistik. Untuk mengubah
         saldo lagi, pakai Sesuaikan saldo di halaman akun.
       </p>

@@ -61,7 +61,7 @@ const WAYS = [
     <NavBar title="Pintasan iOS" back="Lainnya" back-to="/more" line />
 
     <div class="pb-8">
-      <p class="mx-8 mb-0 mt-3.5 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mb-0 mt-3.5 text-meta leading-[1.45] text-muted-foreground">
         Ucapkan atau ketik satu kalimat seperti "kopi 25 ribu gopay", lalu app terbuka dengan
         nominal, akun, dan kategori sudah terisi. Tinggal ketuk Simpan.
       </p>
@@ -101,7 +101,7 @@ const WAYS = [
         </GroupRow>
       </GroupedList>
 
-      <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
         iOS membuka alamat dari Pintasan di Safari, bukan di app yang dipasang ke layar utama.
         Pastikan kamu sudah masuk di Safari juga.
       </p>

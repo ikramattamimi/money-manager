@@ -43,7 +43,7 @@ judul grup, `text-body` 15px nominal baris, `text-row` 16px judul baris grup,
 | `IconButton` | `.ib` | 44px, `accent` untuk aksi utama bar, `label` wajib |
 | `SubTabs` | `.subtabs` | Harian/Kalender/…, tanpa animasi |
 | `SummaryStrip` | `.strip` | 3 kolom dengan nada `inc`/`exp` |
-| `GroupedList` + `GroupRow` | `.grp`/`.row`/`.sh` | Baris jadi tautan (`to`), tombol (`@click`), atau div. Slot `#icon`, `#value`, `#end` (saklar) |
+| `GroupedList` + `GroupRow` | `.grp`/`.row`/`.sh` | Kartu selebar header, sudut lurus, judul sejajar isi (16px). Baris jadi tautan (`to`), tombol (`@click`), atau div. Slot `#icon`, `#value`, `#end` (saklar) |
 | `Segmented`, `Chip`, `IosButton`, `IosSwitch`, `EmptyCard` | `.seg`, `.chip`, `.btn`, `.sw`, `.empty` | |
 | `IosSheet` | `.sheet` | Lembar melayang, tarik turun dengan momentum |
 | `Dock` | `.dock` | Panel bawah gaya keyboard untuk papan angka/grid |
@@ -71,6 +71,9 @@ form solid. `prefers-reduced-transparency` → solid. Kaca opnamix (`bg-glass*`,
 - Halaman digulir oleh window. Konten maks 1120px di tengah (`AppShell`).
 - Setiap halaman diawali `PageHeader`. Bar judul ringkas muncul otomatis saat
   pita tergulir keluar; isi `summary` dengan angka terpenting halaman.
+- Kartu dan daftar di halaman selalu **selebar header dengan sudut lurus**, termasuk
+  `EmptyCard` dan grup form di `FormPage`. Sudut bulat hanya di lapisan melayang
+  (lembar, dialog, bilah kaca).
 - Target sentuh ≥ 44px di HP (tombol `size="touch"`), input 16px.
 
 ## Form

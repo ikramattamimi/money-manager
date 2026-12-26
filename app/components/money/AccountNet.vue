@@ -24,7 +24,6 @@ function openAccount(id: string) {
 <template>
   <EmptyCard
     v-if="query.error.value"
-    class="mx-0! rounded-none!"
     title="Selisih per akun belum tersedia"
     :description="query.error.value.message"
   />
@@ -33,7 +32,6 @@ function openAccount(id: string) {
   </p>
   <EmptyCard
     v-else-if="!list.length"
-    class="mx-0! rounded-none!"
     title="Belum ada selisih"
     :description="`Tidak ada akun yang bertambah atau berkurang di ${bounds.label}.`"
   />

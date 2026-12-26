@@ -45,28 +45,39 @@ export const statsApi = {
   },
 
   /**
-   * Transaksi tanpa kategori di [from, to), terbaru dulu. RPC pencarian tidak
-   * bisa menyaring kategori kosong, jadi dibaca langsung (RLS tetap berlaku).
+   * Transaksi yang kategorinya persis `categoryId` (null = tanpa kategori) di
+   * [from, to), terbaru dulu. RPC pencarian selalu mengikutkan sub-kategori dan
+   * tidak bisa menyaring kategori kosong, jadi dibaca langsung (RLS tetap
+   * berlaku), per halaman karena API membatasi 1000 baris sekali baca.
    */
-  async uncategorized(
+  async exactCategory(
     bookId: string,
     from: string,
     to: string,
     type: 'income' | 'expense',
+    categoryId: string | null,
   ): Promise<Transaction[]> {
-    const { data, error } = await useSupabase()
-      .from('transactions')
-      .select(TX_SELECT)
-      .eq('book_id', bookId)
-      .eq('type', type)
-      .eq('is_adjustment', false)
-      .is('category_id', null)
-      .gte('occurred_at', from)
-      .lt('occurred_at', to)
-      .order('occurred_at', { ascending: false })
-      .limit(2000);
-    if (error) throw new Error('Gagal memuat transaksi tanpa kategori.', { cause: error });
-    return (data as unknown as Parameters<typeof withLinks>[0][]).map(withLinks);
+    const PAGE = 1000;
+    const rows: Transaction[] = [];
+    for (;;) {
+      const base = useSupabase()
+        .from('transactions')
+        .select(TX_SELECT)
+        .eq('book_id', bookId)
+        .eq('type', type)
+        .eq('is_adjustment', false)
+        .gte('occurred_at', from)
+        .lt('occurred_at', to);
+      const { data, error } = await (
+        categoryId ? base.eq('category_id', categoryId) : base.is('category_id', null)
+      )
+        .order('occurred_at', { ascending: false })
+        .order('id')
+        .range(rows.length, rows.length + PAGE - 1);
+      if (error) throw new Error('Gagal memuat transaksi kategori.', { cause: error });
+      rows.push(...(data as unknown as Parameters<typeof withLinks>[0][]).map(withLinks));
+      if (data.length < PAGE) return rows;
+    }
   },
 
   /** Selisih per akun di [from, to), transfer ikut; jumlahnya = selisih */

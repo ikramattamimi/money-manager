@@ -93,7 +93,7 @@ function openForm(group: AccountGroup | null) {
         </template>
       </SectionHeader>
 
-      <div v-if="sorting" class="mx-4 overflow-hidden rounded-group bg-card">
+      <div v-if="sorting" class="overflow-hidden bg-card">
         <SortableList
           :items="list"
           label="Urutan grup akun"
@@ -106,7 +106,7 @@ function openForm(group: AccountGroup | null) {
           </template>
         </SortableList>
       </div>
-      <div v-else class="mx-4 overflow-hidden rounded-group bg-card">
+      <div v-else class="overflow-hidden bg-card">
         <template v-for="g in list" :key="g.id">
           <component
             :is="GroupRow"
@@ -142,7 +142,7 @@ function openForm(group: AccountGroup | null) {
           </p>
         </template>
       </div>
-      <p class="m-0 px-8 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
+      <p class="m-0 px-4 pt-1.5 text-meta leading-[1.4] text-muted-foreground">
         {{
           sorting
             ? 'Seret pegangan di kanan untuk mengubah urutan.'

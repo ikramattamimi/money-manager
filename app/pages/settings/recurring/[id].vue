@@ -30,6 +30,10 @@ const back = () => closePage('/settings/recurring');
       title-id="recurring-page-title"
       @close="back"
     />
-    <EmptyCard v-else :title="rules.isPending.value ? 'Memuat…' : 'Aturan tidak ditemukan'" />
+    <EmptyCard
+      v-else
+      class="-mx-3.5"
+      :title="rules.isPending.value ? 'Memuat…' : 'Aturan tidak ditemukan'"
+    />
   </FormPage>
 </template>

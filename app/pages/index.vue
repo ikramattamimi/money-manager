@@ -439,7 +439,7 @@ watch([highlight, list], ([id]) => {
         </div>
         <template v-if="years.length > 1">
           <SectionHeader label="Per tahun" />
-          <div class="mx-4 overflow-hidden rounded-group bg-card">
+          <div class="overflow-hidden bg-card">
             <button
               v-for="y in years"
               :key="y.year"

@@ -22,7 +22,7 @@ const back = () => closePage('/accounts/totals');
 <template>
   <FormPage title="Ubah total" title-id="total-page-title" @back="back">
     <template v-if="total" #action><FormPageSave form="total-page-title-form" /></template>
-    <EmptyCard v-if="accountTotals.isPending.value" title="Memuat total…" class="!mx-0" />
+    <EmptyCard v-if="accountTotals.isPending.value" title="Memuat total…" class="-mx-3.5" />
     <AccountTotalForm
       v-else-if="total"
       :key="total.id"
@@ -31,6 +31,6 @@ const back = () => closePage('/accounts/totals');
       title-id="total-page-title"
       @close="back"
     />
-    <EmptyCard v-else title="Total tidak ditemukan" class="!mx-0" />
+    <EmptyCard v-else title="Total tidak ditemukan" class="-mx-3.5" />
   </FormPage>
 </template>

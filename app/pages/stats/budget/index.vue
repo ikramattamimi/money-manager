@@ -83,7 +83,7 @@ const NuxtLink = resolveComponent('NuxtLink');
       </div>
     </NavBar>
 
-    <div class="mx-4 mt-3.5 overflow-hidden rounded-group bg-card">
+    <div class="mt-3.5 overflow-hidden bg-card">
       <component
         :is="canEdit ? NuxtLink : 'div'"
         :to="canEdit ? href('total') : undefined"
@@ -101,7 +101,7 @@ const NuxtLink = resolveComponent('NuxtLink');
       </component>
     </div>
 
-    <div class="mx-4 mt-3.5 overflow-hidden rounded-group bg-card">
+    <div class="mt-3.5 overflow-hidden bg-card">
       <template v-for="r in rows" :key="r.id">
         <div class="set-row flex min-h-12 items-center">
           <component
@@ -160,7 +160,7 @@ const NuxtLink = resolveComponent('NuxtLink');
         </template>
       </template>
     </div>
-    <p class="mx-8 mb-6 mt-2.5 text-note text-muted-foreground">
+    <p class="mx-4 mb-6 mt-2.5 text-note text-muted-foreground">
       Ketuk kategori untuk mengatur budget {{ words.adj }}. Nominal baru berlaku mulai {{ range }};
       {{ words.unit }} sebelumnya tidak berubah.
     </p>

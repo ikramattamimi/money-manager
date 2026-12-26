@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query';
+import { ChevronRight } from '@lucide/vue';
 import LineTrend from '@/components/charts/LineTrend.vue';
 import { IOS_TONE } from '@/components/data/tone';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
@@ -8,12 +9,14 @@ import MonthSwipe from '@/components/ios/MonthSwipe.vue';
 import NavBar from '@/components/ios/NavBar.vue';
 import DayGroup from '@/components/money/DayGroup.vue';
 import TxRow from '@/components/money/TxRow.vue';
-import { useActiveBook } from '@/features/books/useActiveBook';
+import { keepWithinBook, useActiveBook } from '@/features/books/useActiveBook';
 import { useCategories } from '@/features/categories/useCategories';
 import { useSearch } from '@/features/search/useSearch';
 import { statsApi } from '@/features/stats/api';
+import { canOpenSub, parseCategoryRef, subCategoryParam } from '@/features/stats/categoryRef';
 import { hasNext, shiftPeriod, todayWib } from '@/features/stats/period';
 import { statsKeys, useBreakdown, useStatsPeriod, useTrend } from '@/features/stats/useStats';
+import { netAmount } from '@/features/transactions/effects';
 import { groupByDay } from '@/features/transactions/grouping';
 import { useTxDisplay } from '@/features/transactions/useTxDisplay';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
@@ -23,29 +26,41 @@ import { MONTHS_SHORT, periodOf, periodRange, periodStartDate } from '@/lib/time
 // Rincian satu kategori (mockup stats-category): grafik garis per bulan setahun
 // dengan nominal di tiap titik (digeser per tahun, kolom diketuk = pindah bulan), sub-kategori dengan persen, lalu
 // transaksinya per hari di periode yang sama dengan Statistik.
-// /stats/category/none = transaksi tanpa kategori.
+// Ketuk sub-kategori = rinciannya di halaman yang sama bentuknya.
+// Bentuk alamat (sub-kategori, umum, tanpa kategori) ada di categoryRef.ts.
 definePageMeta({ layout: 'app' });
 
 const route = useRoute();
-const id = computed(() => String(route.params.id));
+const target = computed(() => parseCategoryRef(String(route.params.id)));
+const id = computed(() => target.value.id ?? 'none');
 const kind = computed<'expense' | 'income'>(() =>
   route.query.type === 'income' ? 'income' : 'expense',
 );
 const categories = useCategories();
 const { bookId } = useActiveBook();
-/** "Tanpa kategori": data dibaca langsung karena RPC tidak bisa menyaring kategori kosong */
-const isNone = computed(() => id.value === 'none');
-const name = computed(() =>
-  isNone.value ? 'Tanpa kategori' : categories.label(id.value) || 'Kategori',
-);
+/** "Tanpa kategori" dan "(umum)": dibaca langsung karena RPC selalu mengikutkan sub-kategori */
+const isExact = computed(() => target.value.exact);
+const isNone = computed(() => target.value.id === null);
+const name = computed(() => {
+  if (isNone.value) return 'Tanpa kategori';
+  const label = categories.label(id.value) || 'Kategori';
+  return isExact.value ? `${label} (umum)` : label;
+});
+/** Kategori utama di atas halaman ini; null = halaman ini sendiri kategori utama */
+const parentId = computed(() => {
+  if (isNone.value) return null;
+  return isExact.value ? id.value : (categories.byId.value.get(id.value)?.parent_id ?? null);
+});
+const rootId = computed(() => parentId.value ?? id.value);
+const categoryPath = (param: string) => `/stats/category/${param}?type=${kind.value}`;
 useHead({ title: () => `${name.value} · Statistik` });
 
 const { period, bounds, monthStartDay } = useStatsPeriod();
 const { slices } = useBreakdown(kind);
-const slice = computed(() => slices.value.find((s) => s.id === id.value) ?? null);
+const slice = computed(() => slices.value.find((s) => s.id === rootId.value) ?? null);
 const color = computed(
   () =>
-    `var(--tone-${IOS_TONE[slice.value?.tone ?? (isNone.value ? 'neutral' : categories.tone(id.value))]})`,
+    `var(--tone-${IOS_TONE[slice.value?.tone ?? (isNone.value ? 'neutral' : categories.tone(rootId.value))]})`,
 );
 const pct = (v: number) => (slice.value?.value ? Math.round((v / slice.value.value) * 100) : 0);
 
@@ -84,37 +99,43 @@ const swipeKey = computed(() => `${period.value.kind}:${bounds.value.from}`);
 
 const trend = useTrend(
   () => viewEnd.value.month,
-  computed(() => (isNone.value ? null : id.value)),
+  computed(() => (isExact.value ? null : id.value)),
   viewEnd,
 );
-// Tanpa kategori: transaksi setahun dibaca sekali, dijumlah per periode bulan di sini
-const noneRange = computed(() => ({
+// Umum / tanpa kategori: transaksi setahun dibaca sekali untuk grafik, dijumlah per
+// periode bulan di sini. Daftarnya dibaca terpisah karena grafik bisa digeser ke tahun lain.
+const yearRange = computed(() => ({
   from: periodRange(viewEnd.value.year, 1, monthStartDay.value).from,
   to: periodRange(viewEnd.value.year, viewEnd.value.month, monthStartDay.value).to,
 }));
-const noneTx = useQuery({
-  queryKey: computed(() => [
-    ...statsKeys.all,
-    'uncategorized',
-    bookId.value,
-    noneRange.value.from,
-    noneRange.value.to,
-    kind.value,
-  ]),
-  queryFn: () =>
-    statsApi.uncategorized(bookId.value!, noneRange.value.from, noneRange.value.to, kind.value),
-  enabled: computed(() => isNone.value && !!bookId.value),
-});
+const useExactTx = (range: Ref<{ from: string; to: string }>) =>
+  useQuery({
+    queryKey: computed(() =>
+      statsKeys.exact(bookId.value, range.value.from, range.value.to, kind.value, target.value.id),
+    ),
+    queryFn: () =>
+      statsApi.exactCategory(
+        bookId.value!,
+        range.value.from,
+        range.value.to,
+        kind.value,
+        target.value.id,
+      ),
+    enabled: computed(() => isExact.value && !!bookId.value),
+    placeholderData: keepWithinBook(bookId),
+  });
+const yearTx = useExactTx(yearRange);
+const periodTx = useExactTx(bounds);
 
 const points = computed(() => {
   const isCurrent = (y: number, m: number) =>
     y === bounds.value.endYear && m === bounds.value.endMonth;
-  if (isNone.value) {
+  if (isExact.value) {
     const sums = new Map<string, number>();
-    for (const t of noneTx.data.value ?? []) {
+    for (const t of yearTx.data.value ?? []) {
       const p = periodOf(t.occurred_at, monthStartDay.value);
       const key = `${p.year}-${p.month}`;
-      sums.set(key, (sums.get(key) ?? 0) + t.amount);
+      sums.set(key, (sums.get(key) ?? 0) + netAmount(t));
     }
     return Array.from({ length: viewEnd.value.month }, (_, i) => {
       const y = viewEnd.value.year;
@@ -143,7 +164,7 @@ function pickMonth(key: string) {
 }
 
 const filters = computed(() =>
-  isNone.value
+  isExact.value
     ? {
         query: '',
         type: null,
@@ -166,29 +187,32 @@ const filters = computed(() =>
       },
 );
 const results = useSearch(filters, ref(0));
-// Daftar tanpa kategori: bagian periode terpilih dari data 6 bulan di atas
 const rows = computed(() =>
-  isNone.value
-    ? (noneTx.data.value ?? []).filter(
-        (t) => t.occurred_at >= bounds.value.from && t.occurred_at < bounds.value.to,
-      )
-    : (results.data.value?.rows ?? []),
+  isExact.value ? (periodTx.data.value ?? []) : (results.data.value?.rows ?? []),
 );
-const pending = computed(() => (isNone.value ? noneTx.isPending.value : results.isPending.value));
+const pending = computed(() =>
+  isExact.value ? periodTx.isPending.value : results.isPending.value,
+);
 const { rowView } = useTxDisplay();
 const editor = useTxEditor();
 const days = computed(() => groupByDay(rows.value));
+const NuxtLink = resolveComponent('NuxtLink');
 </script>
 
 <template>
   <div
     class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-0 md:mt-0 md:flow-root md:overflow-clip md:rounded-2xl"
   >
-    <NavBar :title="name" back="Statistik" back-to="/stats" line />
+    <NavBar
+      :title="name"
+      :back="parentId ? categories.label(parentId) || 'Kategori' : 'Statistik'"
+      :back-to="parentId ? categoryPath(parentId) : '/stats'"
+      line
+    />
 
     <MonthSwipe
       :month-key="swipeKey"
-      :loading="isNone ? noneTx.isFetching.value : results.isPlaceholderData.value"
+      :loading="isExact ? periodTx.isPlaceholderData.value : results.isPlaceholderData.value"
       :prev-label="neighbor(-1)"
       :next-label="neighbor(1)"
       :can-next="canNext"
@@ -205,7 +229,7 @@ const days = computed(() => groupByDay(rows.value));
             :can-next="canNextYear"
             :points="points"
             :color="color"
-            :loading="isNone ? noneTx.isFetching.value : trend.isPlaceholderData.value"
+            :loading="isExact ? yearTx.isPlaceholderData.value : trend.isPlaceholderData.value"
             :label="`${name} per bulan, ${viewYear}`"
             @pick="pickMonth"
             @year="shiftYear"
@@ -214,17 +238,23 @@ const days = computed(() => groupByDay(rows.value));
       </template>
 
       <GroupedList
-        v-if="!isNone"
+        v-if="!isNone && !parentId"
         :label="`Sub-kategori · ${bounds.label}`"
         :aside="formatRupiah(slice?.value ?? 0)"
       >
         <p v-if="!slice?.children.length" class="m-0 px-4 py-3.5 text-note text-muted-foreground">
           Tidak ada transaksi di periode ini.
         </p>
-        <div
+        <component
+          :is="canOpenSub(id, c.id, slice!.children) ? NuxtLink : 'div'"
           v-for="c in slice?.children ?? []"
           :key="c.id"
-          class="sub-row flex min-h-11 items-center gap-3 py-1.5 pl-4 pr-3.5"
+          :to="
+            canOpenSub(id, c.id, slice!.children)
+              ? categoryPath(subCategoryParam(id, c.id))
+              : undefined
+          "
+          class="sub-row flex min-h-12 items-center gap-3 py-1.5 pl-4 pr-3.5"
         >
           <span
             class="grid h-5 min-w-10 place-items-center rounded-[6px] text-2xs font-bold text-white"
@@ -233,7 +263,13 @@ const days = computed(() => groupByDay(rows.value));
           >
           <b class="min-w-0 flex-1 truncate text-label font-medium">{{ c.label }}</b>
           <span class="shrink-0 text-amount font-semibold">{{ formatRupiah(c.value) }}</span>
-        </div>
+          <ChevronRight
+            v-if="canOpenSub(id, c.id, slice!.children)"
+            class="size-[18px] shrink-0 text-chevron"
+            stroke-width="2.6"
+            aria-hidden="true"
+          />
+        </component>
       </GroupedList>
 
       <EmptyCard
@@ -266,6 +302,10 @@ const days = computed(() => groupByDay(rows.value));
 <style scoped>
 .sub-row {
   position: relative;
+  transition: background-color 120ms ease;
+}
+a.sub-row:active {
+  background: var(--fill-press);
 }
 .sub-row + .sub-row::before {
   content: '';

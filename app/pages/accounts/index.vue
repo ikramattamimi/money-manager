@@ -427,7 +427,7 @@ function openTotal(total: AccountTotal | null) {
     <!-- Mode Urutkan: urutan grup dulu, lalu urutan akun di dalam tiap grup -->
     <template v-if="sorting">
       <template v-if="views.length > 1">
-        <SectionHeader label="Urutan grup" class="px-4!" />
+        <SectionHeader label="Urutan grup" />
         <div class="overflow-hidden bg-card">
           <SortableList :items="views" label="Urutan grup akun" @reorder="reorderGroups">
             <template #default="{ item }">
@@ -440,7 +440,7 @@ function openTotal(total: AccountTotal | null) {
       </template>
       <div class="md:columns-2 md:gap-4 [&>section]:break-inside-avoid">
         <section v-for="g in views" :key="g.id">
-          <SectionHeader :label="`Urutan ${g.name}`" class="px-4!" />
+          <SectionHeader :label="`Urutan ${g.name}`" />
           <div class="overflow-hidden bg-card">
             <SortableList
               :items="g.accounts"
@@ -475,7 +475,7 @@ function openTotal(total: AccountTotal | null) {
       <!-- Kartu total dan chart diam saat pindah bulan (seperti rincian budget); hanya daftar akun yang bergeser -->
       <template #fixed>
         <!-- Total akun: kartu mendatar, yang tampil di Transaksi disorot -->
-        <SectionHeader v-if="totalCards.length || canEdit" label="Total akun" class="px-4!">
+        <SectionHeader v-if="totalCards.length || canEdit" label="Total akun">
           <template #aside>
             <NuxtLink
               to="/accounts/totals"
@@ -535,7 +535,6 @@ function openTotal(total: AccountTotal | null) {
         </div>
 
         <NetWorthSpark
-          class="mx-0! rounded-none!"
           :title="scope ? `Tren ${scope.name}` : 'Tren aset bersih'"
           :year="viewYear"
           :can-prev="canPrevYear"
@@ -555,16 +554,14 @@ function openTotal(total: AccountTotal | null) {
         />
       </template>
 
-      <EmptyCard v-if="accounts.isPending.value" class="mx-0! rounded-none!" title="Memuat akun…" />
+      <EmptyCard v-if="accounts.isPending.value" title="Memuat akun…" />
       <EmptyCard
         v-else-if="!views.length && scope"
-        class="mx-0! rounded-none!"
         :title="`${scope.name} belum berisi akun`"
         description="Atur lewat Ubah, atau tahan akun lalu pilih Atur total."
       />
       <EmptyCard
         v-else-if="!views.length"
-        class="mx-0! rounded-none!"
         title="Belum ada akun"
         description="Tambahkan rekening, e-wallet, atau dompet tunai."
       >
@@ -654,7 +651,7 @@ function openTotal(total: AccountTotal | null) {
 
       <p
         v-if="canEdit && views.length && !selecting"
-        class="m-0 px-8 pt-3 text-center text-note text-muted-foreground"
+        class="m-0 px-4 pt-3 text-center text-note text-muted-foreground"
       >
         Tahan akun untuk memilih banyak.
       </p>

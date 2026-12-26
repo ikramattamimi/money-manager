@@ -31,6 +31,7 @@ const back = () => closePage('/settings/categories');
     />
     <EmptyCard
       v-else
+      class="-mx-3.5"
       :title="categories.isPending.value ? 'Memuat…' : 'Kategori tidak ditemukan'"
     />
   </FormPage>

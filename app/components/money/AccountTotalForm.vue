@@ -199,11 +199,18 @@ async function remove() {
         </template>
       </GroupRow>
     </div>
-    <p v-if="error" class="m-0 px-4 pt-1.5 text-meta text-exp" role="alert">{{ error }}</p>
+    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-exp" role="alert">
+      {{ error }}
+    </p>
 
     <template v-if="!noAccounts && list.length">
       <template v-for="(sec, i) in sections" :key="sec.key">
-        <SectionHeader v-if="sec.rows.length" :label="sec.label" :aside="sec.aside" class="!px-4" />
+        <SectionHeader
+          v-if="sec.rows.length"
+          :label="sec.label"
+          :aside="sec.aside"
+          class="px-[var(--form-text,1rem)]!"
+        />
         <div v-if="sec.rows.length" :class="formGroup(page)">
           <GroupRow
             v-for="a in sec.rows"

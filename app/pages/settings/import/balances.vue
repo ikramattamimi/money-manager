@@ -97,7 +97,7 @@ async function save() {
       class="md:rounded-t-2xl"
     />
 
-    <p class="mx-8 mb-0 mt-3.5 text-meta leading-[1.45] text-muted-foreground">
+    <p class="mx-4 mb-0 mt-3.5 text-meta leading-[1.45] text-muted-foreground">
       Isi saldo sebenarnya hari ini (lihat di app bank atau dompetmu). Akun yang berbeda dapat
       transaksi koreksi yang tidak dihitung di statistik. Kosongkan kalau sudah benar.
     </p>
