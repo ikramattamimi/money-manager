@@ -7,6 +7,7 @@ import IosButton from '@/components/ios/IosButton.vue';
 import { groupStyle } from '@/features/accounts/style';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
+import { slotQuery, type BudgetSlot } from '@/features/budgets/period';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { useExportExcel } from '@/features/export/useExport';
 import type { Transaction } from '@/features/transactions/api';
@@ -30,9 +31,11 @@ const accounts = useAccounts();
 const toast = useToast();
 const exporter = useExportExcel();
 
-const year = computed(() => props.year);
-const month = computed(() => props.month);
-const { views: budgets } = useBudgetStatus(year, month);
+const slot = computed<BudgetSlot>(() => ({
+  period: 'monthly',
+  start: `${props.year}-${String(props.month).padStart(2, '0')}-01`,
+}));
+const { views: budgets } = useBudgetStatus(slot);
 
 /** Posisi hari ini di periode (0–100%); bulan lalu = 100, bulan depan = 0 */
 const todayPct = computed(() => {
@@ -114,7 +117,9 @@ function exportMonth() {
   <div class="pb-2">
     <GroupedList label="Budget">
       <template #aside>
-        <NuxtLink to="/stats/budget" class="normal-case text-primary-accent">Atur ›</NuxtLink>
+        <NuxtLink :to="`/stats/budget?${slotQuery(slot)}`" class="normal-case text-primary-accent"
+          >Atur ›</NuxtLink
+        >
       </template>
       <p v-if="!budgetRows.length" class="m-0 px-4 py-3.5 text-meta text-muted-foreground">
         Belum ada budget untuk bulan ini.

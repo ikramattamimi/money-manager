@@ -17,6 +17,7 @@ import SubTabs from '@/components/ios/SubTabs.vue';
 import BudgetOverview from '@/components/money/BudgetOverview.vue';
 import AccountNet from '@/components/money/AccountNet.vue';
 import InsightCard from '@/components/money/InsightCard.vue';
+import { slotOfStats } from '@/features/budgets/period';
 import { hasNext, shiftPeriod, todayWib, type PeriodKind } from '@/features/stats/period';
 import {
   useBreakdown,
@@ -337,9 +338,8 @@ const noteRows = computed(() => {
       <!-- Budget -->
       <BudgetOverview
         v-else-if="sub === 'budget'"
-        :year="bounds.endYear"
-        :month="bounds.endMonth"
-        :expense-total="period.kind === 'month' ? expense.total.value : null"
+        :budget-slot="slotOfStats(period, monthStartDay)"
+        :expense-total="period.kind === 'range' ? null : expense.total.value"
       />
 
       <!-- Catatan -->

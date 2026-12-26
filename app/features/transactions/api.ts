@@ -83,6 +83,11 @@ export const transactionsApi = {
     startDay: number,
   ): Promise<Transaction[]> {
     const { from, to } = periodRange(year, month, startDay);
+    return transactionsApi.listRange(bookId, from, to);
+  },
+
+  /** Transaksi di [from, to), terbaru dulu, paling banyak MONTH_LIMIT */
+  async listRange(bookId: string, from: string, to: string): Promise<Transaction[]> {
     const { data, error } = await useSupabase()
       .from('transactions')
       .select(TX_SELECT)

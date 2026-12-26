@@ -4,6 +4,8 @@ import { CalendarDays, Gauge, PiggyBank, Scale, TrendingDown, TrendingUp } from 
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import type { Tone } from '@/components/data/tone';
+import { useActiveBook } from '@/features/books/useActiveBook';
+import { slotOfStats } from '@/features/budgets/period';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { useCategories } from '@/features/categories/useCategories';
 import { buildInsights, type InsightKind } from '@/features/stats/insight';
@@ -12,6 +14,7 @@ import { useInsight } from '@/features/stats/useStats';
 // Ringkasan di Statistik (fase 10 T5): gabungan pemasukan dan pengeluaran
 // periode terpilih, dibanding periode sebelumnya. Kalimat netral. Grup iOS.
 const { query, bounds, previous, period } = useInsight();
+const { monthStartDay } = useActiveBook();
 const categories = useCategories();
 
 const lines = computed(() =>
@@ -23,13 +26,11 @@ const lines = computed(() =>
   }),
 );
 
-// Budget hanya berlaku per periode bulan
-const budgets = useBudgetStatus(
-  computed(() => bounds.value.endYear),
-  computed(() => bounds.value.endMonth),
-);
+// Budget sejenis periode terpilih: mingguan, bulanan, atau tahunan
+const budgets = useBudgetStatus(computed(() => slotOfStats(period.value, monthStartDay.value)));
 const budgetLine = computed(() => {
-  if (period.value.kind !== 'month') return null;
+  // Rentang bebas tidak punya budget sendiri
+  if (period.value.kind === 'range') return null;
   const list = budgets.views.value;
   if (!list.length) return null;
   const over = list.filter((b) => b.tone === 'bad').length;

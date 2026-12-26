@@ -4,38 +4,39 @@ import ToneIcon from '@/components/data/ToneIcon.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
+import {
+  BUDGET_WORDS,
+  slotLabel,
+  slotProgress,
+  slotQuery,
+  type BudgetSlot,
+} from '@/features/budgets/period';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { useCategories } from '@/features/categories/useCategories';
 import { formatRupiah } from '@/lib/format';
-import { dayKey, MONTHS_LONG, periodDays, periodRangeLabel } from '@/lib/time';
 
-// Tab Budget di Statistik (mockup stats-budget): kartu "Sisa (bulanan)" +
+// Tab Budget di Statistik (mockup stats-budget): kartu "Sisa (mingguan/bulanan/tahunan)" +
 // Atur budget, lalu baris per budget (nama, nominal, bar persen, terpakai,
 // sisa); merah kalau lewat. "Lainnya" = pengeluaran di luar kategori yang
-// punya budget. Budget selalu per bulan: bulan terakhir periode terpilih.
+// punya budget. Jenis budget mengikuti jenis periode Statistik.
 // Periode yang sedang berjalan: garis tegak di tiap bar menandai kemajuan
 // periode sampai hari ini (hari ke-n dari seluruh hari), dengan penanda
 // "Hari ini" di atas bar pertama. Di atas daftar, kartu "Melebihi budget"
 // mendaftar kategori yang sudah lewat budgetnya, terbesar dulu (budget total tidak ikut). Bar yang sudah melewati garis = lebih
 // cepat dari laju hari.
 const props = defineProps<{
-  year: number;
-  month: number;
-  /** Total pengeluaran bulan itu (untuk baris Lainnya); null = tidak diketahui */
+  budgetSlot: BudgetSlot;
+  /** Total pengeluaran periode itu (untuk baris Lainnya); null = tidak diketahui */
   expenseTotal: number | null;
 }>();
 
 const { canEdit, monthStartDay } = useActiveBook();
 const categories = useCategories();
-const year = computed(() => props.year);
-const month = computed(() => props.month);
-const { query, views } = useBudgetStatus(year, month);
+const slot = computed(() => props.budgetSlot);
+const words = computed(() => BUDGET_WORDS[slot.value.period]);
+const { query, views } = useBudgetStatus(slot);
 
-const range = computed(
-  () =>
-    periodRangeLabel(props.year, props.month, monthStartDay.value) ||
-    `${MONTHS_LONG[props.month - 1]} ${props.year}`,
-);
+const range = computed(() => slotLabel(slot.value, monthStartDay.value));
 const total = computed(() => views.value.find((v) => !v.category_id) ?? null);
 const perCategory = computed(() => views.value.filter((v) => v.category_id));
 const remaining = computed(() => {
@@ -49,11 +50,7 @@ const other = computed(() => {
 });
 
 /** Kemajuan periode (0–100) sampai hari ini; null kalau periode ini bukan yang sedang berjalan */
-const todayPct = computed(() => {
-  const days = periodDays(props.year, props.month, monthStartDay.value);
-  const i = days.indexOf(dayKey(new Date()));
-  return i < 0 ? null : ((i + 1) / days.length) * 100;
-});
+const todayPct = computed(() => slotProgress(slot.value, monthStartDay.value));
 
 /** Kategori yang budgetnya sudah terlampaui, selisih terbesar dulu; ketuk = rincian */
 const overRows = computed(() =>
@@ -90,8 +87,8 @@ const remainingIfOk = computed(() =>
 const overTotal = computed(() => formatRupiah(overRows.value.reduce((s, o) => s + o.over, 0)));
 
 /**
- * Budget total bulanan. Belum diatur = jumlah semua budget kategori, sama dengan
- * angka "Sisa (bulanan)" di atas, supaya barisnya tetap tampil.
+ * Budget total. Belum diatur = jumlah semua budget kategori, sama dengan
+ * angka Sisa di atas, supaya barisnya tetap tampil.
  */
 const totalRow = computed(() => {
   if (total.value) return total.value;
@@ -138,12 +135,14 @@ const rows = computed(() =>
     </div>
     <EmptyCard
       v-if="!query.isPending.value && !views.length"
-      title="Belum ada budget"
-      description="Atur budget total atau per kategori. Budget berlaku terus ke bulan berikutnya sampai diubah."
+      :title="`Belum ada budget ${words.adj}`"
+      :description="`Atur budget total atau per kategori. Budget berlaku terus ke ${words.unit} berikutnya sampai diubah.`"
     >
-      <IosButton v-if="canEdit" variant="soft" to="/stats/budget">Atur budget</IosButton>
+      <IosButton v-if="canEdit" variant="soft" :to="`/stats/budget?${slotQuery(slot)}`"
+        >Atur budget</IosButton
+      >
     </EmptyCard>
-    <!-- Data bulan sebelumnya sambil menunggu: redup, sama seperti donat dan Ringkasan -->
+    <!-- Data periode sebelumnya sambil menunggu: redup, sama seperti donat dan Ringkasan -->
     <div
       v-else
       :class="['transition-opacity duration-200', query.isPlaceholderData.value && 'opacity-60']"
@@ -152,7 +151,7 @@ const rows = computed(() =>
         class="flex items-end gap-3 bg-card px-4 pb-3.5 pt-4 shadow-[inset_0_-0.5px_0_var(--sep)]"
       >
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <small class="text-note text-muted-foreground">Sisa (bulanan)</small>
+          <small class="text-note text-muted-foreground">Sisa ({{ words.adj }})</small>
           <b
             :class="[
               'text-[32px] font-bold leading-[1.1] tracking-[-0.035em]',
@@ -165,13 +164,13 @@ const rows = computed(() =>
           </small>
         </div>
         <NuxtLink
-          to="/stats/budget"
+          :to="`/stats/budget?${slotQuery(slot)}`"
           class="budget-set mb-1 inline-flex h-[38px] items-center gap-1 rounded-[10px] bg-fill pl-3.5 pr-2.5 text-label font-semibold active:scale-[0.96]"
         >
           Atur budget<ChevronRight class="size-3.5" stroke-width="2.6" aria-hidden="true" />
         </NuxtLink>
       </div>
-      <!-- Total budget (bulanan) di bawah Sisa, terpisah dari daftar kategori -->
+      <!-- Total budget di bawah Sisa, terpisah dari daftar kategori -->
       <template v-for="(g, gi) in groups" :key="gi">
         <!-- Melebihi budget -->
         <div
@@ -200,7 +199,7 @@ const rows = computed(() =>
           <NuxtLink
             v-for="o in overOpen ? overRows : []"
             :key="o.key"
-            :to="`/stats/budget/${o.key}?month=${year}-${String(month).padStart(2, '0')}`"
+            :to="`/stats/budget/${o.key}?${slotQuery(slot)}`"
             class="over-row flex min-h-12 items-center gap-3 px-4 py-2 active:bg-fill-press"
           >
             <ToneIcon :icon="o.icon" :tone="o.tone" size="sm" />
@@ -235,7 +234,7 @@ const rows = computed(() =>
           <NuxtLink
             v-for="b in g"
             :key="b.key"
-            :to="`/stats/budget/${b.key}?month=${year}-${String(month).padStart(2, '0')}`"
+            :to="`/stats/budget/${b.key}?${slotQuery(slot)}`"
             :class="[
               'budget-row grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] items-center gap-3.5 px-4 py-3 active:bg-fill-press',
             ]"
@@ -286,7 +285,7 @@ const rows = computed(() =>
           </NuxtLink>
           <NuxtLink
             v-if="other !== null && gi === groups.length - 1"
-            :to="`/stats/budget/other?month=${year}-${String(month).padStart(2, '0')}`"
+            :to="`/stats/budget/other?${slotQuery(slot)}`"
             class="budget-row grid grid-cols-[minmax(0,40%)_minmax(0,1fr)_auto] items-center gap-x-2 px-4 py-3 active:bg-fill-press"
           >
             <b class="text-label font-medium">Lainnya</b>

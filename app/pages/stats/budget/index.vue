@@ -2,30 +2,29 @@
 import { ChevronLeft, ChevronRight, PiggyBank } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import NavBar from '@/components/ios/NavBar.vue';
+import Segmented from '@/components/ios/Segmented.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
-import { useBudgetMonth } from '@/features/budgets/useBudgetMonth';
+import { BUDGET_PERIODS, BUDGET_WORDS } from '@/features/budgets/period';
+import { useBudgetSlot } from '@/features/budgets/useBudgetSlot';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { asTone, categoryIcon } from '@/features/categories/icons';
 import { useCategories } from '@/features/categories/useCategories';
 import { formatRupiah } from '@/lib/format';
-import { MONTHS_LONG, periodRangeLabel } from '@/lib/time';
 
 // Atur budget (mockup budget-setting): semua kategori pengeluaran dengan
-// budgetnya di bulan terpilih. Kategori bersub bisa dibuka untuk budget tiap
-// sub. Ketuk = halaman nominal. Budget berlaku mulai bulan yang dilihat.
+// budgetnya di periode terpilih; Mingguan, Bulanan, dan Tahunan diatur
+// terpisah. Kategori bersub bisa dibuka untuk budget tiap
+// sub. Ketuk = halaman nominal. Budget berlaku mulai periode yang dilihat.
 definePageMeta({ layout: 'app' });
 useHead({ title: 'Atur budget · Money Manager' });
 
-const { canEdit, monthStartDay } = useActiveBook();
-const { year, month, shift, key } = useBudgetMonth();
-const { views } = useBudgetStatus(year, month);
+const { canEdit } = useActiveBook();
+const { slot, shift, canNext, setKind, label: range, key } = useBudgetSlot();
+const { views } = useBudgetStatus(slot);
+const kind = computed({ get: () => slot.value.period, set: setKind });
+const words = computed(() => BUDGET_WORDS[slot.value.period]);
 const categories = useCategories();
 
-const range = computed(
-  () =>
-    periodRangeLabel(year.value, month.value, monthStartDay.value) ||
-    `${MONTHS_LONG[month.value - 1]} ${year.value}`,
-);
 const budgetOf = (id: string | null) => views.value.find((v) => v.category_id === id) ?? null;
 const open = ref<string | null>(null);
 
@@ -49,7 +48,7 @@ const rows = computed(() =>
   }),
 );
 const total = computed(() => budgetOf(null));
-const href = (id: string) => `/stats/budget/${id}/edit?month=${key.value}`;
+const href = (id: string) => `/stats/budget/${id}/edit?${key.value}`;
 const amount = (b: { limit: number } | null) => (b ? formatRupiah(b.limit) : 'Rp 0');
 const rp = (n: number) => formatRupiah(n);
 const NuxtLink = resolveComponent('NuxtLink');
@@ -60,10 +59,13 @@ const NuxtLink = resolveComponent('NuxtLink');
     class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-0 md:mt-0 md:flow-root md:overflow-clip md:rounded-2xl"
   >
     <NavBar title="Atur budget" back="Statistik" back-to="/stats" line>
+      <div class="px-4 pb-1 pt-1.5">
+        <Segmented v-model="kind" :options="BUDGET_PERIODS" label="Jenis budget" />
+      </div>
       <div class="flex items-center justify-center gap-0.5 pb-1.5">
         <button
           type="button"
-          aria-label="Bulan sebelumnya"
+          :aria-label="`${words.Unit} sebelumnya`"
           class="grid size-11 place-items-center rounded-xl active:bg-fill-press"
           @click="shift(-1)"
         >
@@ -74,8 +76,9 @@ const NuxtLink = resolveComponent('NuxtLink');
         }}</span>
         <button
           type="button"
-          aria-label="Bulan berikutnya"
-          class="grid size-11 place-items-center rounded-xl active:bg-fill-press"
+          :aria-label="`${words.Unit} berikutnya`"
+          :disabled="!canNext"
+          class="grid size-11 place-items-center rounded-xl active:bg-fill-press disabled:opacity-30"
           @click="shift(1)"
         >
           <ChevronRight class="size-5" stroke-width="2.2" aria-hidden="true" />
@@ -92,7 +95,7 @@ const NuxtLink = resolveComponent('NuxtLink');
         <ToneIcon :icon="PiggyBank" tone="primary" size="sm" />
         <span class="flex min-w-0 flex-1 flex-col">
           <b class="text-label font-semibold">Semua pengeluaran</b>
-          <span class="text-note text-muted-foreground">Budget total bulanan</span>
+          <span class="text-note text-muted-foreground">Budget total {{ words.adj }}</span>
         </span>
         <span
           :class="['shrink-0 text-amount', total ? 'font-semibold' : 'text-muted-foreground']"
@@ -162,8 +165,8 @@ const NuxtLink = resolveComponent('NuxtLink');
       </template>
     </div>
     <p class="mx-8 mb-6 mt-2.5 text-note text-muted-foreground">
-      Ketuk kategori untuk mengatur budget. Nominal baru berlaku mulai {{ range }}; bulan sebelumnya
-      tidak berubah.
+      Ketuk kategori untuk mengatur budget {{ words.adj }}. Nominal baru berlaku mulai {{ range }};
+      {{ words.unit }} sebelumnya tidak berubah.
     </p>
   </div>
 </template>

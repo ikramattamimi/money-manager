@@ -1081,6 +1081,22 @@ export type Database = {
           user_id: string
         }[]
       }
+      budget_period_status: {
+        Args: {
+          p_book_id: string
+          p_period: Database["public"]["Enums"]["budget_period"]
+          p_start: string
+        }
+        Returns: {
+          amount: number
+          budget_id: string
+          carried: number
+          carry_over: boolean
+          category_id: string
+          spent: number
+          start_on: string
+        }[]
+      }
       budget_status: {
         Args: { p_book_id: string; p_month: number; p_year: number }
         Returns: {
@@ -1089,6 +1105,20 @@ export type Database = {
           carried: number
           carry_over: boolean
           category_id: string
+          spent: number
+          start_on: string
+        }[]
+      }
+      budget_trend: {
+        Args: {
+          p_book_id: string
+          p_category_id?: string
+          p_count: number
+          p_period: Database["public"]["Enums"]["budget_period"]
+          p_start: string
+        }
+        Returns: {
+          amount: number
           spent: number
           start_on: string
         }[]
@@ -1309,7 +1339,7 @@ export type Database = {
         | "loan"
         | "other"
       book_role: "owner" | "editor" | "viewer"
-      budget_period: "monthly"
+      budget_period: "weekly" | "monthly" | "yearly"
       category_kind: "income" | "expense"
       import_source: "realbyte_xlsx" | "bank_statement" | "photo"
       import_status: "committed" | "reverted"
@@ -1462,7 +1492,7 @@ export const Constants = {
         "other",
       ],
       book_role: ["owner", "editor", "viewer"],
-      budget_period: ["monthly"],
+      budget_period: ["weekly", "monthly", "yearly"],
       category_kind: ["income", "expense"],
       import_source: ["realbyte_xlsx", "bank_statement", "photo"],
       import_status: ["committed", "reverted"],

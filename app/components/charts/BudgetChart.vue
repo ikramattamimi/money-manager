@@ -7,7 +7,7 @@ import { formatShort } from '@/lib/format';
 // melewati ujung pindah tahun (YearScroller), titik terpilih berlubang yang
 // meluncur ke kolom baru, tinggi batang dan posisi garis meluncur saat data
 // berganti (useTweened), tekan/hover kolom berupa latar translusen.
-// Batang pengeluaran per bulan (merah) dan garis budget (oranye) (yang melewati budget berwarna penuh, yang
+// Batang pengeluaran per minggu/bulan/tahun (merah) dan garis budget (oranye) (yang melewati budget berwarna penuh, yang
 // masih aman lebih pudar) dan garis budget tebal dengan titik. Bulan
 // berjalan labelnya merah.
 const props = defineProps<{
@@ -24,6 +24,8 @@ const props = defineProps<{
   }[];
   label: string;
   loading?: boolean;
+  /** Satu kolom = satu tahun (budget tahunan) */
+  hideYear?: boolean;
 }>();
 const emit = defineEmits<{ pick: [key: string]; year: [delta: 1 | -1] }>();
 
@@ -71,6 +73,7 @@ const height = TOP + H + FOOT;
       :col="COL"
       :can-prev="canPrev"
       :can-next="canNext"
+      :hide-year="hideYear"
       @year="(d) => emit('year', d)"
     >
       <div
@@ -120,7 +123,7 @@ const height = TOP + H + FOOT;
             v-for="c in cols"
             :key="c.key"
             type="button"
-            :aria-label="`${c.label} ${year}: terpakai ${formatShort(c.spent)}${c.budget ? `, budget ${formatShort(c.budget)}` : ''}${c.over ? ', melebihi budget' : ''}`"
+            :aria-label="`${c.label}${hideYear ? '' : ` ${year}`}: terpakai ${formatShort(c.spent)}${c.budget ? `, budget ${formatShort(c.budget)}` : ''}${c.over ? ', melebihi budget' : ''}`"
             :aria-pressed="!!c.selected"
             class="relative shrink-0 rounded-[10px] transition-colors duration-150 hover:bg-[var(--glass-press)] active:bg-[var(--glass-press)]"
             :style="{ width: `${COL}px` }"

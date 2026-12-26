@@ -11,7 +11,7 @@ lambat, dan tidak ada impor di iOS.
   cicilan, Shortcut iOS
 - Impor ekspor Realbyte (.xlsx), mutasi bank PDF (SeaBank, Jago), dan foto
   struk/screenshot riwayat e-wallet (dibaca Claude)
-- Statistik per kategori, tren 6 bulan, ringkasan insight, budget bulanan
+- Statistik per kategori, tren 6 bulan, ringkasan insight, budget mingguan, bulanan, dan tahunan
 - Tanggal awal bulan per buku (mis. gajian tanggal 25), kaitan reimburse/utang
 - Buku bersama dengan undangan dan peran (pemilik, editor, hanya lihat)
 - Kartu kredit dengan tagihan per periode, kunci PIN, profil

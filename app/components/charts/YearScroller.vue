@@ -16,6 +16,8 @@ const props = defineProps<{
   col: number;
   canPrev: boolean;
   canNext: boolean;
+  /** Kolomnya sudah tahun: kepala "‹ 2026 ›" tidak ditampilkan */
+  hideYear?: boolean;
 }>();
 const emit = defineEmits<{ year: [delta: 1 | -1] }>();
 
@@ -79,7 +81,7 @@ function onTouchEnd(e: TouchEvent) {
 
 <template>
   <div>
-    <div class="flex items-center justify-between pb-1">
+    <div v-if="!hideYear" class="flex items-center justify-between pb-1">
       <button
         type="button"
         :disabled="!canPrev"
