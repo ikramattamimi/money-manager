@@ -1,5 +1,7 @@
 import { APP_NAME } from '#shared/brand';
 import { z } from 'zod';
+import type { InviteEmailResult } from '#shared/types/invite';
+import { takeInviteEmailQuota } from '../../utils/quota';
 
 const bodySchema = z.object({ inviteId: z.uuid() });
 
@@ -9,16 +11,17 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)}
 
 /**
  * Kirim email undangan buku lewat Resend. Undangan dibaca dengan token user
- * (RLS: hanya pemilik buku yang bisa), jadi route ini tidak bisa dipakai untuk
- * mengirim email ke sembarang alamat. Tanpa NUXT_RESEND_API_KEY: { sent: false }.
+ * (RLS: hanya pemilik buku yang bisa), tapi siapa pun bisa mendaftar, membuat
+ * buku, lalu mengundang alamat mana pun. Yang membatasi penyalahgunaannya adalah
+ * jatah harian per pengirim dan per penerima (take_invite_email_quota).
  */
-export default defineEventHandler(async (event): Promise<{ sent: boolean }> => {
+export default defineEventHandler(async (event): Promise<InviteEmailResult> => {
   const db = supabaseForUser(event);
   const body = bodySchema.safeParse(await readBody(event));
   if (!body.success) throw createError({ statusCode: 400, statusMessage: 'Undangan tidak valid.' });
 
   const { resendApiKey, mailFrom } = useRuntimeConfig(event);
-  if (!resendApiKey) return { sent: false };
+  if (!resendApiKey) return { sent: false, reason: 'not_configured' };
 
   const { data: invite, error } = await db
     .from('book_invites')
@@ -30,10 +33,20 @@ export default defineEventHandler(async (event): Promise<{ sent: boolean }> => {
     throw createError({ statusCode: 404, statusMessage: 'Undangan tidak ditemukan.' });
   }
 
+  // Jatah diambil sebelum mengirim dan tidak dikembalikan kalau Resend gagal
+  const quota = await takeInviteEmailQuota(db, body.data.inviteId);
+  if (!quota.granted) {
+    return {
+      sent: false,
+      reason: quota.blocked_by === 'recipient' ? 'recipient_limit' : 'sender_limit',
+    };
+  }
+
   const { data: me } = await db.auth.getUser();
   const inviter = me.user?.email?.split('@')[0] ?? 'Seseorang';
   const bookName = (invite.books as { name: string } | null)?.name ?? 'buku';
-  const link = `${getRequestURL(event).origin}/invite/${invite.token}`;
+  // Token bisa diisi pemilik buku lewat API, jadi jangan dipercaya sebagai HTML
+  const link = `${getRequestURL(event).origin}/invite/${encodeURIComponent(invite.token)}`;
 
   const html = `<!doctype html><html><body style="margin:0;background:#f2f4f9;font-family:-apple-system,Segoe UI,sans-serif;color:#141a2e">
 <div style="max-width:420px;margin:0 auto;padding:32px 20px">
@@ -56,5 +69,5 @@ export default defineEventHandler(async (event): Promise<{ sent: boolean }> => {
       html,
     }),
   });
-  return { sent: response.ok };
+  return response.ok ? { sent: true } : { sent: false, reason: 'failed' };
 });

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { BankPreview, ParsedStatement, PhotoReadResult } from '#shared/types/bank';
 import { buildPreview } from '../../../utils/bankPreview';
 import { mergePhotoRows, readImageWithClaude, toBase64, toStatementRows } from '../../../utils/ocr';
+import { photoQuotaMessage, takePhotoQuota } from '../../../utils/quota';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** Foto per permintaan: cukup untuk satu sesi belanja atau beberapa layar riwayat */
@@ -51,24 +52,11 @@ export default defineEventHandler(async (event): Promise<BankPreview> => {
   if (!fields.success) throw fail(fields.error.issues[0]?.message ?? 'Isian tidak valid.');
   const { bookId, accountId } = fields.data;
 
-  // Jatah harian per user: satu per foto, diambil sebelum memanggil AI.
-  // Kalau tidak cukup untuk semua foto, yang sudah diambil dikembalikan.
-  const limit = Number(config.ocrDailyLimit) || 30;
-  let quotaLeft = 0;
-  for (let taken = 0; taken < images.length; taken++) {
-    const quota = await db.rpc('ai_take_quota', { p_limit: limit });
-    if (quota.error || quota.data < 0) {
-      await refund(db, taken);
-      if (quota.error) throw dbError(quota.error);
-      throw fail(
-        taken
-          ? `Jatah baca foto hari ini tinggal ${taken}. Kurangi fotonya atau coba lagi besok.`
-          : `Jatah baca foto hari ini sudah habis (${limit} foto per hari). Coba lagi besok.`,
-        429,
-      );
-    }
-    quotaLeft = quota.data;
-  }
+  // Jatah harian (per user, seluruh app, dan akun baru) diambil untuk semua foto
+  // sekaligus sebelum memanggil AI. Foto yang sudah dikirim tetap dihitung walau
+  // gagal dibaca, karena biayanya sudah keluar.
+  const quota = await takePhotoQuota(db, images.length);
+  if (!quota.granted) throw fail(photoQuotaMessage(quota), 429);
 
   const today = todayWib();
   const settled = await Promise.allSettled(
@@ -81,12 +69,6 @@ export default defineEventHandler(async (event): Promise<BankPreview> => {
       }),
     ),
   );
-  // Foto yang gagal dibaca AI tidak memakai jatah
-  const failed = settled.filter((s) => s.status === 'rejected').length;
-  if (failed) {
-    await refund(db, failed);
-    quotaLeft += failed;
-  }
 
   const photos: PhotoReadResult[] = [];
   const lists = settled.map((s, i) => {
@@ -136,9 +118,5 @@ export default defineEventHandler(async (event): Promise<BankPreview> => {
     filename: images.length === 1 ? images[0]!.name : `${images.length} foto`,
     keyPrefix: 'ph',
   });
-  return { ...preview, quotaLeft, photos };
+  return { ...preview, quotaLeft: quota.quota_left, photos };
 });
-
-async function refund(db: ReturnType<typeof supabaseForUser>, count: number) {
-  for (let i = 0; i < count; i++) await db.rpc('ai_refund_quota');
-}
