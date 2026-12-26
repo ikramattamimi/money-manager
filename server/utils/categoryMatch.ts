@@ -1,5 +1,5 @@
+import { splitEmoji } from '#shared/emoji';
 import type { ImportCategory, ImportCategoryNotice } from '#shared/types/import';
-import { splitEmoji } from './realbyte';
 
 export interface BookCategory {
   id: string;

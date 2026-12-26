@@ -4,6 +4,7 @@ import type { TablesInsert, TablesUpdate } from '@/lib/database.types';
 import { categoriesApi, type Category, type CategoryKind } from './api';
 import { asTone } from './icons';
 import { categoryKeys } from './keys';
+import { categoryMark, displayName } from './mark';
 
 export interface CategoryNode extends Category {
   children: Category[];
@@ -30,12 +31,26 @@ export function useCategories() {
       .map((parent) => ({ ...parent, children: all.filter((c) => c.parent_id === parent.id) }));
   }
 
-  /** Nama tampilan: "Makan & Minum › Kopi" untuk subkategori */
-  function label(id: string | null | undefined, full = false): string {
+  function find(id: string | null | undefined) {
     const c = id ? byId.value.get(id) : undefined;
+    return { c, parent: c?.parent_id ? byId.value.get(c.parent_id) : undefined };
+  }
+
+  /**
+   * Nama tampilan: "Makan & Minum › Kopi" untuk subkategori. Emoji di depan nama
+   * tidak ikut (tampil sebagai tanda); untuk mencocokkan nama pakai `byId`.
+   */
+  function label(id: string | null | undefined, full = false): string {
+    const { c, parent } = find(id);
     if (!c) return '';
-    const parent = c.parent_id ? byId.value.get(c.parent_id) : undefined;
-    return full && parent ? `${parent.name} › ${c.name}` : c.name;
+    const name = displayName(c.name);
+    return full && parent ? `${displayName(parent.name)} › ${name}` : name;
+  }
+
+  /** Emoji, ikon, dan warna kategori untuk CatMark dan TxMark */
+  function mark(id: string | null | undefined) {
+    const { c, parent } = find(id);
+    return categoryMark(c, parent);
   }
 
   /** Warna kategori di grafik */
@@ -43,7 +58,7 @@ export function useCategories() {
     return asTone(id ? byId.value.get(id)?.tone : undefined);
   }
 
-  return { ...query, byId, tree, label, tone };
+  return { ...query, byId, tree, label, mark, tone };
 }
 
 export function useCategoryMutations() {

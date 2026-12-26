@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { splitEmoji } from '#shared/emoji';
 import { parseRealbyte, serialToIso } from '../../../server/utils/realbyte';
 import { exportCategoryName, isoToSerial, toRealbyteRows, type ExportTx } from './realbyteRows';
 
@@ -108,5 +109,16 @@ describe('exportCategoryName', () => {
     expect(exportCategoryName({ emoji: '🥘', name: '🥘 Food' })).toBe('🥘 Food');
     expect(exportCategoryName({ emoji: '🥘', name: '🍜 Food' })).toBe('🍜 Food');
     expect(exportCategoryName({ emoji: '', name: '🇯🇵 Liburan' })).toBe('🇯🇵 Liburan');
+    expect(exportCategoryName({ emoji: '1️⃣', name: '1️⃣ Utama' })).toBe('1️⃣ Utama');
+    expect(exportCategoryName({ emoji: '🍔', name: '🍔' })).toBe('🍔');
+  });
+
+  it('emoji pilihan di form terpisah lagi saat diimpor balik', () => {
+    for (const c of [
+      { emoji: '🇮🇩', name: 'Lokal' },
+      { emoji: '👨‍👩‍👧', name: 'Keluarga' },
+      { emoji: '1️⃣', name: 'Utama' },
+    ])
+      expect(splitEmoji(exportCategoryName(c))).toEqual(c);
   });
 });

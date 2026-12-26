@@ -102,7 +102,7 @@ function openForm(rule: RecurringRule | null) {
           v-on="canEdit ? { click: () => openForm(r) } : {}"
         >
           <template #icon>
-            <TxMark :tone="categories.tone(r.category_id)" :transfer="r.type === 'transfer'" />
+            <TxMark v-bind="categories.mark(r.category_id)" :transfer="r.type === 'transfer'" />
           </template>
         </GroupRow>
       </GroupedList>
@@ -118,7 +118,7 @@ function openForm(rule: RecurringRule | null) {
           v-on="canEdit ? { click: () => openForm(r) } : {}"
         >
           <template #icon>
-            <TxMark :tone="categories.tone(r.category_id)" :transfer="r.type === 'transfer'" />
+            <TxMark v-bind="categories.mark(r.category_id)" :transfer="r.type === 'transfer'" />
           </template>
         </GroupRow>
       </GroupedList>

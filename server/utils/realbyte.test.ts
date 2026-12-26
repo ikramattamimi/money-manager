@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { splitEmoji } from '#shared/emoji';
 import {
   guessAccountKind,
   isRealbyteHeader,
   parseRealbyte,
   REALBYTE_HEADER,
   serialToIso,
-  splitEmoji,
 } from './realbyte';
 
 // Potongan ekspor Realbyte dengan nama dan nominal disamarkan.
@@ -62,6 +62,7 @@ describe('helper', () => {
     expect(splitEmoji('🧑‍🧑‍🧒‍🧒 Family')).toEqual({ emoji: '🧑‍🧑‍🧒‍🧒', name: 'Family' });
     expect(splitEmoji('💪🏻 Health')).toEqual({ emoji: '💪🏻', name: 'Health' });
     expect(splitEmoji('🅿️ Parkir')).toEqual({ emoji: '🅿️', name: 'Parkir' });
+    expect(splitEmoji('🇯🇵 Liburan')).toEqual({ emoji: '🇯🇵', name: 'Liburan' });
     expect(splitEmoji('Other')).toEqual({ emoji: '', name: 'Other' });
     expect(splitEmoji('3D Print')).toEqual({ emoji: '', name: '3D Print' });
   });

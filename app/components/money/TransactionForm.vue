@@ -12,7 +12,7 @@ import {
   Zap,
 } from '@lucide/vue';
 import HatBrim from '@/components/base/HatBrim.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import Dock from '@/components/ios/Dock.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
@@ -1241,11 +1241,11 @@ const bareDock = computed(() => shown.value === 'keypad' && props.layout !== 'sp
                 >
                   <span class="tx-label">Kategori</span>
                   <span v-if="category" class="tx-value">
-                    <CatCoin :tone="categories.tone(category.id)" :size="22" />
+                    <CatMark v-bind="categories.mark(category.id)" :size="22" />
                     <span class="truncate"
                       ><span v-if="parentName" class="font-medium text-muted-foreground"
                         >{{ parentName }} › </span
-                      >{{ category.name }}</span
+                      >{{ categories.label(category.id) }}</span
                     >
                   </span>
                   <span v-else class="tx-value is-empty">Pilih kategori</span>

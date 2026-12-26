@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
+import CatMark from '@/components/data/CatMark.vue';
 import FieldRow from '@/components/data/FieldRow.vue';
 import FormGroup from '@/components/data/FormGroup.vue';
 import { FIELD_BUTTON, FIELD_INPUT } from '@/components/data/field';
@@ -10,12 +11,24 @@ import IosSheet from '@/components/ios/IosSheet.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import type { Category, CategoryKind } from '@/features/categories/api';
 import { asTone, CATEGORY_TONES } from '@/features/categories/icons';
+import {
+  categoryMark,
+  displayName,
+  NO_GLYPH,
+  NO_ICON,
+  ownGlyph,
+  type Glyph,
+} from '@/features/categories/mark';
 import { useCategories, useCategoryMutations } from '@/features/categories/useCategories';
+import { findEmoji, splitEmoji } from '#shared/emoji';
 import FormDialogHeader from './FormDialogHeader.vue';
+import MarkPicker from './MarkPicker.vue';
 
-// Tambah/ubah kategori: nama, induk (2 level), warna. Emoji ditulis langsung
-// di nama. Subkategori baru ikut warna induknya. Mengarsipkan menyembunyikan dari pilihan, transaksi
-// lama tetap menampilkan namanya (ada Urungkan).
+// Tambah/ubah kategori: nama, induk (2 level), warna, ikon atau emoji. Emoji di
+// depan nama (kategori lama atau diketik) pindah jadi tandanya dan disimpan di
+// kolom emoji. Subkategori selalu memakai warna induknya, jadi pilihan warnanya
+// disembunyikan. Mengarsipkan menyembunyikan dari pilihan, transaksi lama tetap
+// menampilkan namanya (ada Urungkan).
 const props = defineProps<{
   category: Category | null;
   kind: CategoryKind;
@@ -39,34 +52,41 @@ const parents = computed(() =>
 );
 
 const form = reactive({
-  name: props.category?.name ?? '',
+  name: displayName(props.category?.name ?? ''),
   parentId: props.category?.parent_id ?? '',
   tone: asTone(props.category?.tone ?? 'r1'),
+  glyph: ((props.category && ownGlyph(props.category)) ?? NO_GLYPH) as Glyph,
 });
 const error = ref('');
 const parentOpen = ref(false);
-const parentName = computed(
-  () => parents.value.find((p) => p.id === form.parentId)?.name ?? 'Kategori utama',
+const parentName = computed(() => categories.label(form.parentId) || 'Kategori utama');
+/** Tanda induk: warna dan ikon yang dipakai sub-kategori selama belum memilih */
+const parentMark = computed(() =>
+  form.parentId ? categoryMark(categories.byId.value.get(form.parentId)) : null,
 );
 function pickParent(id: string) {
   form.parentId = id;
   parentOpen.value = false;
 }
 
-watch(
-  () => form.parentId,
-  (id) => {
-    if (!props.category && id) form.tone = asTone(categories.byId.value.get(id)?.tone);
-  },
-);
+/** Emoji yang diketik di depan nama pindah jadi tanda kategori */
+function moveEmoji() {
+  const { emoji, name } = splitEmoji(form.name);
+  if (!emoji) return;
+  form.name = name;
+  form.glyph = { emoji: findEmoji(emoji)[0]!, icon: '' };
+}
 
 function save() {
+  moveEmoji();
   error.value = form.name.trim() ? '' : 'Isi nama kategori.';
   if (error.value || !bookId.value) return;
   const data = {
     name: form.name.trim(),
     parent_id: form.parentId || null,
-    tone: form.tone,
+    tone: parentMark.value?.tone ?? form.tone,
+    emoji: form.glyph.emoji,
+    icon: form.glyph.icon || NO_ICON,
   };
   if (props.category) {
     mutations.update.mutate(
@@ -87,7 +107,8 @@ function save() {
 
 function toggleArchive() {
   if (!props.category) return;
-  const { id, name } = props.category;
+  const { id } = props.category;
+  const name = displayName(props.category.name);
   const archived = !props.category.archived;
   mutations.update.mutate(
     { id, patch: { archived } },
@@ -135,7 +156,9 @@ const TONE_NAME: Record<string, string> = {
       :foot="
         hasChildren
           ? 'Kategori yang punya subkategori tidak bisa dijadikan subkategori.'
-          : 'Pilih induk untuk menjadikannya subkategori.'
+          : form.parentId
+            ? 'Subkategori memakai warna induknya.'
+            : 'Pilih induk untuk menjadikannya subkategori.'
       "
     >
       <FieldRow label="Nama" for="cat-name" :error="error" :label-width="64">
@@ -146,8 +169,9 @@ const TONE_NAME: Record<string, string> = {
           maxlength="60"
           :class="FIELD_INPUT"
           autocomplete="off"
-          placeholder="mis. 🍔 Makan"
+          placeholder="mis. Makan"
           :aria-invalid="!!error || undefined"
+          @change="moveEmoji"
         />
       </FieldRow>
       <FieldRow label="Induk" for="cat-parent" :label-width="64">
@@ -163,7 +187,7 @@ const TONE_NAME: Record<string, string> = {
       </FieldRow>
     </FormGroup>
 
-    <FormGroup label="Warna" :page="page">
+    <FormGroup v-if="!form.parentId" label="Warna" :page="page">
       <div class="flex flex-wrap gap-2.5 px-[18px] py-3" role="radiogroup" aria-label="Warna">
         <button
           v-for="t in CATEGORY_TONES"
@@ -182,6 +206,13 @@ const TONE_NAME: Record<string, string> = {
         </button>
       </div>
     </FormGroup>
+
+    <MarkPicker
+      v-model="form.glyph"
+      :tone="parentMark?.tone ?? form.tone"
+      :inherited="parentMark"
+      :page="page"
+    />
 
     <template v-if="category">
       <IosButton variant="gray" block class="mt-2" @click="toggleArchive">
@@ -202,7 +233,13 @@ const TONE_NAME: Record<string, string> = {
           <Check v-if="!form.parentId" class="size-5" stroke-width="2.6" aria-hidden="true" />
         </template>
       </GroupRow>
-      <GroupRow v-for="p in parents" :key="p.id" :title="p.name" @click="pickParent(p.id)">
+      <GroupRow
+        v-for="p in parents"
+        :key="p.id"
+        :title="displayName(p.name)"
+        @click="pickParent(p.id)"
+      >
+        <template #icon><CatMark v-bind="categories.mark(p.id)" :size="32" /></template>
         <template #end>
           <Check
             v-if="form.parentId === p.id"

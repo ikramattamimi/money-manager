@@ -1,3 +1,5 @@
+import { startsWithEmoji } from '#shared/emoji';
+
 /** Judul kolom sama dengan ekspor Realbyte supaya file bisa diimpor balik */
 export const EXPORT_HEADER = [
   'Period',
@@ -32,11 +34,9 @@ export interface ExportLookup {
   category: (id: string | null) => { parent: string; child: string };
 }
 
-/** Nama untuk ekspor. Emoji hasil impor dipakai hanya kalau nama belum diawali emoji sendiri */
+/** Nama untuk ekspor. Emoji kategori ditulis di depan hanya kalau nama belum diawali emoji sendiri */
 export function exportCategoryName(c: { emoji: string; name: string }): string {
-  return /^[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(c.name)
-    ? c.name
-    : `${c.emoji} ${c.name}`.trim();
+  return startsWithEmoji(c.name) ? c.name : `${c.emoji} ${c.name}`.trim();
 }
 
 /** ISO UTC → serial Excel berisi jam dinding WIB (kebalikan serialToIso di server) */

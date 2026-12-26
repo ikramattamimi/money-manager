@@ -2,7 +2,7 @@
 import { ChevronDown, Layers } from '@lucide/vue';
 import HatBrim from '@/components/base/HatBrim.vue';
 import BudgetLine from '@/components/charts/BudgetLine.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
@@ -81,7 +81,7 @@ const rows = computed(() =>
       label: b.label,
       limit: b.limit,
       spent: b.spent,
-      tone: categories.tone(categories.byId.value.get(b.category_id)?.parent_id ?? b.category_id),
+      mark: categories.mark(b.category_id),
       status: pace === null ? '' : pace ? paceLabel(pace) : 'pas',
       bad: (pace ?? 0) < 0,
       value: `${b.remaining < 0 ? 'lewat' : 'sisa'} ${formatPlain(Math.abs(b.remaining))}`,
@@ -248,7 +248,7 @@ const heroSize = computed(() =>
         class="budget-cols budget-row min-h-[84px]"
       >
         <span class="flex min-w-0 items-center gap-3">
-          <CatCoin :tone="b.tone" />
+          <CatMark v-bind="b.mark" />
           <span class="min-w-0">
             <b class="block truncate text-lg font-semibold leading-tight">{{ b.label }}</b>
             <small

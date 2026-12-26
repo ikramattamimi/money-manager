@@ -17,13 +17,13 @@ export function usePickerItems() {
     const items: GridItem[] = categories.tree(kind).map((p) => {
       return {
         id: p.id,
-        label: p.name,
+        label: categories.label(p.id),
         children: p.children.length
           ? [
-              { id: p.id, label: p.name, hint: 'umum' },
+              { id: p.id, label: categories.label(p.id), hint: 'umum' },
               ...p.children.map((c) => ({
                 id: c.id,
-                label: c.name,
+                label: categories.label(c.id),
               })),
             ]
           : undefined,

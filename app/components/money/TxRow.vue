@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
-import type { Tone } from '@/components/data/tone';
+import type { CategoryMark } from '@/features/categories/mark';
+import { rowCategory } from '@/features/transactions/rowCategory';
 import { splitMatch } from '@/lib/highlight';
 import TxMark from './TxMark.vue';
 
-// Baris transaksi: koin sewarna kategori (transfer = benang merah), catatan,
-// lalu "Kategori, Akun" di bawahnya, nominal di kanan (masuk hijau dengan +,
-// keluar tinta, transfer abu). Di daftar selebar 768px ke atas kategori dan
-// akun jadi kolom sendiri. Ketuk = buka; tahan 450ms = mode pilih banyak
+// Baris transaksi: tanda kategori (transfer = benang merah), catatan, lalu
+// "Induk › Sub, Akun" di bawahnya, nominal di kanan (masuk hijau dengan +,
+// keluar tinta, transfer abu). Kalau sempit, keterangan lalu kategori yang
+// terpotong dulu; nama akun tetap terbaca. Di daftar selebar 768px ke atas
+// kategori dan akun jadi kolom sendiri. Ketuk = buka; tahan 450ms = mode pilih banyak
 // (getar singkat, klik setelah tahan diabaikan). Tidak ada geser-hapus:
 // geser horizontal milik daftar (pindah bulan).
 const props = defineProps<{
@@ -20,8 +22,8 @@ const props = defineProps<{
   acct: string;
   amount: string;
   tone: 'inc' | 'exp' | 'trf';
-  /** Warna kategori induk untuk koin */
-  mark?: Tone;
+  /** Emoji, ikon, dan warna kategori */
+  mark?: CategoryMark;
   transfer?: boolean;
   /** Nominal asli dicoret kalau sebagian/seluruhnya diganti */
   was?: string;
@@ -39,12 +41,13 @@ const emit = defineEmits<{ open: []; longpress: [] }>();
 
 const TONE = { inc: 'text-inc', exp: 'text-exp', trf: 'text-muted-foreground' } as const;
 
-/** "Kopi, GoPay". Tanpa catatan judulnya sudah nama kategori, jadi tidak diulang */
-const place = computed(() => {
-  const leaf = props.sub || props.cat;
-  const category = props.transfer ? '' : props.title === leaf ? props.sub && props.cat : leaf;
-  return [category, props.acct].filter(Boolean).join(', ');
-});
+/** Kategori di baris kedua (HP); transfer sudah disebut di judul */
+const place = computed(() =>
+  props.transfer ? '' : rowCategory(props.title, props.cat, props.sub),
+);
+/** Kata yang dicari ada di keterangan: keterangan mendapat paling banyak separuh baris */
+const descParts = computed(() => splitMatch(props.desc ?? '', props.find ?? ''));
+const descHit = computed(() => descParts.value.some((p) => p.hit));
 const category = computed(() => (props.sub ? `${props.cat} › ${props.sub}` : props.cat));
 
 const row = ref<HTMLElement>();
@@ -126,7 +129,7 @@ defineExpose({ flash });
         <Check class="size-[14px]" stroke-width="3.4" />
       </span>
     </span>
-    <TxMark v-else :tone="mark" :transfer="transfer" />
+    <TxMark v-else v-bind="mark" :transfer="transfer" />
     <span class="flex min-w-0 flex-1 flex-col">
       <span class="flex min-w-0 items-baseline gap-1.5">
         <b
@@ -144,26 +147,29 @@ defineExpose({ flash });
         <span
           v-if="desc"
           class="hidden min-w-0 flex-1 truncate text-label text-muted-foreground @3xl:block"
-          ><component
-            :is="p.hit ? 'mark' : 'span'"
-            v-for="(p, i) in splitMatch(desc, find ?? '')"
-            :key="i"
-            >{{ p.text }}</component
-          ></span
+          ><component :is="p.hit ? 'mark' : 'span'" v-for="(p, i) in descParts" :key="i">{{
+            p.text
+          }}</component></span
         >
       </span>
-      <span class="truncate text-label leading-snug text-muted-foreground @3xl:hidden"
-        >{{ place
-        }}<template v-if="desc">
-          ·
-          <component
-            :is="p.hit ? 'mark' : 'span'"
-            v-for="(p, i) in splitMatch(desc, find ?? '')"
-            :key="i"
-            >{{ p.text }}</component
-          ></template
-        ></span
-      >
+      <!-- Yang mengalah: keterangan, lalu kategori. Akun hanya terpotong kalau tidak muat
+           sendirian. Tanpa shrink pada akun: susut 0,1px saja sudah memunculkan "…" -->
+      <span class="flex min-w-0 text-label leading-snug text-muted-foreground @3xl:hidden">
+        <span :class="['flex min-w-0', descHit ? 'shrink' : 'max-w-full shrink-0']">
+          <span v-if="place" class="min-w-4 truncate">{{ place }}</span>
+          <span
+            v-if="acct"
+            :class="['shrink-0 truncate', place ? 'max-w-[calc(100%-1rem)]' : 'max-w-full']"
+            >{{ place ? `, ${acct}` : acct }}</span
+          >
+        </span>
+        <span v-if="desc" :class="['truncate', descHit ? 'max-w-1/2 shrink-0' : 'min-w-0']"
+          ><template v-if="place || acct">&nbsp;·&nbsp;</template
+          ><component :is="p.hit ? 'mark' : 'span'" v-for="(p, i) in descParts" :key="i">{{
+            p.text
+          }}</component></span
+        >
+      </span>
     </span>
     <span class="hidden truncate text-body text-muted-foreground @3xl:block">{{ category }}</span>
     <span class="hidden truncate text-body text-muted-foreground @3xl:block">{{ acct }}</span>

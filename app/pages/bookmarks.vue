@@ -92,7 +92,7 @@ function use(t: Template) {
           @click="use(t)"
         >
           <template #icon>
-            <TxMark :tone="categories.tone(t.category_id)" :transfer="t.type === 'transfer'" />
+            <TxMark v-bind="categories.mark(t.category_id)" :transfer="t.type === 'transfer'" />
           </template>
         </GroupRow>
       </template>

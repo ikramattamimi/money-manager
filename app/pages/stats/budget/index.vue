@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronRight } from '@lucide/vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import NavBar from '@/components/ios/NavBar.vue';
 import SectionHeader from '@/components/ios/SectionHeader.vue';
 import Segmented from '@/components/ios/Segmented.vue';
@@ -36,13 +36,17 @@ const open = ref<string | null>(null);
 const rows = computed(() =>
   categories.tree('expense').map((p) => {
     const own = budgetOf(p.id);
-    const subs = p.children.map((c) => ({ id: c.id, label: c.name, budget: budgetOf(c.id) }));
+    const subs = p.children.map((c) => ({
+      id: c.id,
+      label: categories.label(c.id),
+      budget: budgetOf(c.id),
+    }));
     // Induk tanpa limit sendiri: nominal yang tampil = jumlah budget sub-kategorinya
     const subSum = subs.reduce((s, x) => s + (x.budget?.limit ?? 0), 0);
     return {
       id: p.id,
-      label: p.name,
-      tone: categories.tone(p.id),
+      label: categories.label(p.id),
+      mark: categories.mark(p.id),
       own,
       subs,
       subSum,
@@ -123,7 +127,7 @@ const NuxtLink = resolveComponent('NuxtLink');
               :to="canEdit ? href(r.id) : undefined"
               class="press flex min-w-0 flex-1 items-center gap-3 self-stretch py-1.5 pl-[18px]"
             >
-              <CatCoin :tone="r.tone" />
+              <CatMark v-bind="r.mark" />
               <span class="min-w-0 flex-1">
                 <b class="block truncate text-bar font-semibold leading-snug">{{ r.label }}</b>
                 <small

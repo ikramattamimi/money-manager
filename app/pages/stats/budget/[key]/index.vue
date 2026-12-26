@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/vue-query';
 import { Pencil } from '@lucide/vue';
 import BudgetChart from '@/components/charts/BudgetChart.vue';
 import BudgetLine from '@/components/charts/BudgetLine.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import IconButton from '@/components/ios/IconButton.vue';
 import MonthSwipe from '@/components/ios/MonthSwipe.vue';
@@ -64,12 +64,8 @@ const title = computed(() =>
       ? categories.label(categoryId.value, true) || 'Budget'
       : 'Semua pengeluaran',
 );
-/** Koin sewarna kategori (sub memakai warna induknya); total dan Lainnya tanpa koin */
-const tone = computed(() => {
-  if (!categoryId.value) return null;
-  const parent = categories.byId.value.get(categoryId.value)?.parent_id;
-  return categories.tone(parent ?? categoryId.value);
-});
+/** Tanda kategori di judul; total dan Lainnya tanpa tanda */
+const mark = computed(() => (categoryId.value ? categories.mark(categoryId.value) : null));
 useHead({ title: () => `Budget ${title.value}` });
 
 const budget = computed(
@@ -226,7 +222,7 @@ const editor = useTxEditor();
   <div class="page-bleed">
     <NavBar :title="title" back="Budget" back-to="/stats">
       <template #title>
-        <CatCoin v-if="tone" :tone="tone" :size="md ? 26 : 22" />
+        <CatMark v-if="mark" v-bind="mark" :size="md ? 26 : 22" />
         <span class="truncate">{{ title }}</span>
       </template>
       <template #aside>

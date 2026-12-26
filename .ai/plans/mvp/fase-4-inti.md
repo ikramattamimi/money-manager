@@ -115,7 +115,9 @@ Dikerjakan di branch `fase-4-inti`. Perbedaan dari rencana:
   dengan bahasa visual fase 3 (`ToneIcon`). Subkategori ikut warna induknya.
   Daftar ikon ada di `app/features/categories/icons.ts`.
   *Diubah 2026-12-26:* pilihan ikon dihapus; kategori tampil sebagai nama
-  saja dengan emoji di dalamnya, warna hanya dipakai di grafik.
+  saja dengan emoji di dalamnya, warna hanya dipakai di grafik. Lalu
+  dikembalikan sebagai tanda kategori (ikon atau emoji), lihat "Tanda kategori"
+  di `.ai/conventions/design.md`.
 - **RPC:** `months_overview(book, year)` menggantikan `month_summary`, sekalian
   untuk tampilan Bulanan. Ditambah `account_ledger` (saldo berjalan, T6) dan
   `adjust_balance` (T4). Semua `SECURITY INVOKER`, jadi RLS tetap berlaku. Tes

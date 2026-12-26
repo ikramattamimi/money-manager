@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import type { GridItem } from '@/components/data/GridPicker.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
+import { ownGlyph } from '@/features/categories/mark';
 import { useCategories } from '@/features/categories/useCategories';
 import { formatShort } from '@/lib/format';
 
 // Grid pilihan kategori/akun: petak 4 kolom bersudut 20px, yang terpilih
-// berlatar tinta. Kategori memakai koin sewarnanya; akun memakai ikon grupnya
+// berlatar tinta. Kategori memakai tandanya (CatMark); akun memakai ikon grupnya
 // dan saldonya. Grup akun dibuka rata supaya memilih akun cukup satu ketukan.
-// Kategori yang punya sub membuka pil sub-nya tepat di bawah barisnya.
+// Kategori yang punya sub membuka pil sub-nya tepat di bawah barisnya; sub yang
+// punya tanda sendiri memakainya di dalam pil.
 const props = withDefaults(
   defineProps<{
     items: GridItem[];
@@ -53,6 +55,10 @@ function tap(item: GridItem) {
 }
 
 const isCategory = (id: string) => id === '' || categories.byId.value.has(id);
+const hasGlyph = (id: string) => {
+  const c = categories.byId.value.get(id);
+  return !!c && !!ownGlyph(c);
+};
 function hint(item: GridItem): { text: string; bad?: boolean } | null {
   const child = pickedChild(item);
   if (child) return { text: child.label };
@@ -86,7 +92,7 @@ function hint(item: GridItem): { text: string; bad?: boolean } | null {
         ]"
         @click="tap(item)"
       >
-        <CatCoin v-if="isCategory(item.id)" :tone="categories.tone(item.id)" :size="36" />
+        <CatMark v-if="isCategory(item.id)" v-bind="categories.mark(item.id)" :size="36" />
         <ToneIcon
           v-else-if="accounts.byId.value.has(item.id)"
           :icon="accounts.style(item.id).icon"
@@ -120,11 +126,13 @@ function hint(item: GridItem): { text: string; bad?: boolean } | null {
           :disabled="child.disabled"
           :aria-pressed="child.id === modelValue"
           :class="[
-            'grid-cell flex h-11 max-w-full items-center gap-1.5 rounded-full px-4 text-body font-semibold active:scale-95 disabled:opacity-35',
+            'grid-cell flex h-11 max-w-full items-center gap-1.5 rounded-full pr-4 text-body font-semibold active:scale-95 disabled:opacity-35',
+            hasGlyph(child.id) ? 'pl-2' : 'pl-4',
             child.id === modelValue ? 'bg-foreground text-background' : 'bg-[var(--kb-key)]',
           ]"
           @click="emit('select', child.id)"
         >
+          <CatMark v-if="hasGlyph(child.id)" v-bind="categories.mark(child.id)" :size="28" />
           <span class="truncate">{{ child.label }}</span>
           <span
             v-if="child.hint"

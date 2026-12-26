@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/vue-query';
 import { ArrowDownUp, Check, ChevronRight, Plus } from '@lucide/vue';
 import Overlay from '@/components/base/Overlay.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import CheckDot from '@/components/data/CheckDot.vue';
 import SaveBar from '@/components/data/SaveBar.vue';
 import SortableList from '@/components/data/SortableList.vue';
@@ -19,6 +19,7 @@ import CategoryForm from '@/components/money/CategoryForm.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { categoriesApi, type Category, type CategoryKind } from '@/features/categories/api';
 import { categoryKeys } from '@/features/categories/keys';
+import { displayName } from '@/features/categories/mark';
 import { useCategories, useCategoryMutations } from '@/features/categories/useCategories';
 
 // Kategori: Pengeluaran/Pemasukan, per kategori utama dengan subnya. Ketuk =
@@ -48,7 +49,11 @@ const sortGroups = computed(() => [
   { key: 'utama', label: 'Kategori utama', items: tree.value as Category[] },
   ...tree.value
     .filter((p) => p.children.length > 1)
-    .map((p) => ({ key: p.id, label: `Sub ${p.name}`, items: p.children as Category[] })),
+    .map((p) => ({
+      key: p.id,
+      label: `Sub ${displayName(p.name)}`,
+      items: p.children as Category[],
+    })),
 ]);
 
 // ---------- pilih banyak: jadikan sub, jadikan utama, arsipkan ----------
@@ -114,7 +119,7 @@ function makeSubOf(parent: Category) {
   const list = chosen.value.filter((c) => !hasChildren(c) && c.id !== parent.id);
   const skipped = chosen.value.length - list.length;
   if (skipped) toast.show(`${skipped} kategori yang punya sub tidak dipindah`);
-  bulkSet(list, 'parent_id', parent.id, `jadi sub ${parent.name}`);
+  bulkSet(list, 'parent_id', parent.id, `jadi sub ${displayName(parent.name)}`);
 }
 function makeMain() {
   bulkSet(
@@ -202,8 +207,8 @@ function openForm(category: Category | null) {
         >
           <template #default="{ item }">
             <span class="flex min-h-[50px] items-center gap-3 pl-[18px]">
-              <CatCoin :tone="categories.tone(item.id)" :size="26" />
-              <b class="truncate text-bar font-semibold">{{ item.name }}</b>
+              <CatMark v-bind="categories.mark(item.id)" :size="26" />
+              <b class="truncate text-bar font-semibold">{{ displayName(item.name) }}</b>
             </span>
           </template>
         </SortableList>
@@ -224,10 +229,10 @@ function openForm(category: Category | null) {
         >
           <template #icon>
             <CheckDot v-if="selecting" :on="selected.includes(c.id)" />
-            <CatCoin v-if="c.id === p.id" :tone="categories.tone(c.id)" :size="32" />
+            <CatMark v-bind="categories.mark(c.id)" :size="c.id === p.id ? 32 : 26" />
           </template>
           <b :class="['truncate text-bar', c.id === p.id ? 'font-bold' : 'font-medium']">{{
-            c.name
+            displayName(c.name)
           }}</b>
         </GroupRow>
       </GroupedList>
@@ -256,7 +261,9 @@ function openForm(category: Category | null) {
           :chevron="canEdit"
           class="opacity-70"
           v-on="canEdit ? { click: () => openForm(c) } : {}"
-        />
+        >
+          <template #icon><CatMark v-bind="categories.mark(c.id)" :size="32" /></template>
+        </GroupRow>
       </template>
     </template>
 
@@ -292,10 +299,12 @@ function openForm(category: Category | null) {
       <GroupRow
         v-for="p in parentChoices"
         :key="p.id"
-        :title="p.name"
+        :title="displayName(p.name)"
         :subtitle="p.children.length ? `${p.children.length} sub` : 'Belum ada sub'"
         @click="makeSubOf(p)"
-      />
+      >
+        <template #icon><CatMark v-bind="categories.mark(p.id)" :size="32" /></template>
+      </GroupRow>
     </IosSheet>
 
     <Overlay v-model:open="formOpen" labelledby="category-form-title">

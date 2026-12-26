@@ -11,7 +11,7 @@ import {
   Wallet,
 } from '@lucide/vue';
 import BudgetLine from '@/components/charts/BudgetLine.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import type { Tone } from '@/components/data/tone';
 import Chip from '@/components/ios/Chip.vue';
@@ -59,6 +59,8 @@ const KINDS = [
   { value: 'account', label: 'Akun' },
 ] as const;
 const CATEGORY_TONES: Tone[] = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'neutral'];
+const MARK_ICONS = ['utensils', 'fuel', 'house', 'zap', 'gift', 'cat', 'package'];
+const MARK_EMOJI = ['🥘', '🛵', '🅿️', '👨‍👩‍👧', '🇮🇩'];
 const STATUS_TONES: Tone[] = ['ok', 'warn', 'bad'];
 const BUDGET_TIME = slotTimeline({ period: 'monthly', start: '2026-12-01' }, 1, '2026-12-26');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -186,9 +188,16 @@ async function askDelete() {
       </GroupRow>
     </GroupedList>
 
-    <GroupedList label="Koin kategori dan ikon">
+    <GroupedList label="Tanda kategori dan ikon" aside="koin, ikon, emoji, legenda">
       <div class="flex flex-wrap gap-2.5 px-[18px] py-2">
-        <CatCoin v-for="t in CATEGORY_TONES" :key="t" :tone="t" />
+        <CatMark v-for="t in CATEGORY_TONES" :key="t" :tone="t" />
+      </div>
+      <div class="flex flex-wrap gap-2.5 px-[18px] py-2">
+        <CatMark v-for="(t, i) in CATEGORY_TONES" :key="t" :tone="t" :icon="MARK_ICONS[i]" />
+      </div>
+      <div class="flex flex-wrap gap-2.5 px-[18px] py-2">
+        <CatMark v-for="e in MARK_EMOJI" :key="e" :emoji="e" />
+        <CatMark v-for="(e, i) in MARK_EMOJI" :key="i" :emoji="e" :tone="CATEGORY_TONES[i]" ring />
       </div>
       <div class="flex flex-wrap gap-2.5 px-[18px] pb-4 pt-1">
         <ToneIcon :icon="Wallet" size="sm" />

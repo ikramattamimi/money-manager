@@ -69,10 +69,10 @@ const rows = computed(() => {
       .filter((c) => c.kind === draft.value.kind && !c.parent_id)
       .map((c) => ({
         id: c.id,
-        label: c.name,
+        label: categories.label(c.id),
         subs: all
           .filter((s) => s.parent_id === c.id)
-          .map((s) => s.name)
+          .map((s) => categories.label(s.id))
           .join(', '),
         amount: amount.get(c.id),
       })),

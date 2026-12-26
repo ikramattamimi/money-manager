@@ -2,7 +2,7 @@ import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useBookMembers } from '@/features/books/useBookAdmin';
 import { useCategories } from '@/features/categories/useCategories';
-import { asTone } from '@/features/categories/icons';
+import { categoryMark } from '@/features/categories/mark';
 import { formatPlain, formatRupiah } from '@/lib/format';
 import { formatTime } from '@/lib/time';
 import type { Transaction } from './api';
@@ -76,7 +76,7 @@ export function useTxDisplay() {
   }
 
   /**
-   * Isi TxRow: koin sewarna kategori induk, catatan, kategori (induk + sub),
+   * Isi TxRow: tanda kategori, catatan, kategori (induk + sub),
    * akun, nominal tanpa "Rp" (hanya pemasukan yang bertanda "+").
    * Transfer: "Transfer", akun asal → tujuan.
    */
@@ -88,7 +88,7 @@ export function useTxDisplay() {
       ? 'Koreksi'
       : t.type === 'transfer'
         ? 'Transfer'
-        : (parent?.name ?? c?.name ?? 'Tanpa kategori');
+        : categories.label(parent?.id ?? c?.id) || 'Tanpa kategori';
     const acct =
       t.type === 'transfer'
         ? `${accounts.name(t.account_id)} → ${accounts.name(t.to_account_id)}`
@@ -97,14 +97,14 @@ export function useTxDisplay() {
       base.kind === 'income' ? 'inc' : base.kind === 'expense' ? 'exp' : 'trf';
     return {
       cat,
-      sub: parent ? (c?.name ?? '') : '',
+      sub: parent ? categories.label(c?.id) : '',
       title: base.title,
       desc: t.description,
       acct: [acct, base.meta.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · '),
       amount: base.amount.replace(/^−/, ''),
       was: base.was,
       tone,
-      mark: t.is_adjustment ? ('neutral' as const) : asTone((parent ?? c)?.tone),
+      mark: t.is_adjustment ? categoryMark(undefined) : categories.mark(t.category_id),
       transfer: t.type === 'transfer' && !t.is_adjustment,
     };
   }

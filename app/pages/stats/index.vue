@@ -2,7 +2,7 @@
 import { CalendarDays, Check, ChevronRight } from '@lucide/vue';
 import Donut from '@/components/charts/Donut.vue';
 import TrendBars from '@/components/charts/TrendBars.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
@@ -20,6 +20,7 @@ import BudgetOverview from '@/components/money/BudgetOverview.vue';
 import AccountNet from '@/components/money/AccountNet.vue';
 import InsightCard from '@/components/money/InsightCard.vue';
 import { slotOfStats } from '@/features/budgets/period';
+import { useCategories } from '@/features/categories/useCategories';
 import { hasNext, shiftPeriod, todayWib, type PeriodKind } from '@/features/stats/period';
 import {
   useBreakdown,
@@ -40,6 +41,7 @@ useHead({ title: 'Statistik' });
 
 const { period, bounds, monthStartDay } = useStatsPeriod();
 const { md } = useBreakpoint();
+const categories = useCategories();
 
 // Ketuk ulang tab Statistik (seperti Transaksi) = kembali ke bulan ini, dari
 // jenis periode apa pun (minggu, tahun, rentang) atau bulan lain
@@ -319,7 +321,7 @@ const noteRows = computed(() => {
               class="slice flex min-h-[52px] w-full items-center gap-3 pl-[18px] pr-3 text-left active:bg-fill-press md:min-h-[68px] md:gap-3.5 lg:min-h-[78px]"
               @click="openCategory(s.id)"
             >
-              <CatCoin :tone="s.tone" :size="md ? 34 : 28" />
+              <CatMark v-bind="categories.mark(s.id)" ring :size="md ? 34 : 28" />
               <span class="min-w-0 flex-1">
                 <b class="block truncate text-bar font-semibold leading-snug md:text-lg">{{
                   s.label

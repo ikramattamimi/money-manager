@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { splitEmoji } from '#shared/emoji';
 import type {
   AccountKind,
   ImportAccount,
@@ -98,18 +99,6 @@ export function serialToIso(serial: number): string {
   const seconds = Math.round(serial * 86_400);
   const wallClock = Date.UTC(1899, 11, 30) + seconds * 1000;
   return new Date(wallClock - 7 * 3_600_000).toISOString();
-}
-
-const EMOJI_PREFIX =
-  /^((?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|‍|️|⃣)+)\s*/u;
-
-/** "🥘 Food" → { emoji: "🥘", name: "Food" }; spasi di ujung dibuang */
-export function splitEmoji(raw: string): { emoji: string; name: string } {
-  const value = raw.trim();
-  const match = value.match(EMOJI_PREFIX);
-  if (!match || !/\p{Extended_Pictographic}/u.test(match[1]!)) return { emoji: '', name: value };
-  const name = value.slice(match[0].length).trim();
-  return name ? { emoji: match[1]!, name } : { emoji: '', name: value };
 }
 
 /** Grup akun tidak ada di ekspor, jadi ditebak dari nama. Bisa diubah di preview. */

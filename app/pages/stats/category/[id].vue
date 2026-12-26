@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query';
 import LineTrend from '@/components/charts/LineTrend.vue';
-import CatCoin from '@/components/data/CatCoin.vue';
+import CatMark from '@/components/data/CatMark.vue';
 import { IOS_TONE } from '@/components/data/tone';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
@@ -222,7 +222,7 @@ const amountSize = computed(() =>
       :back-to="parentId ? categoryPath(parentId) : '/stats'"
     >
       <template #title>
-        <CatCoin :tone="tone" :size="md ? 26 : 22" />
+        <CatMark v-bind="categories.mark(id)" ring :size="md ? 26 : 22" />
         <span class="truncate">{{ name }}</span>
       </template>
       <template #right>

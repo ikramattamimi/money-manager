@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { TONE_FILL, type Tone } from '@/components/data/tone';
+import CatMark from '@/components/data/CatMark.vue';
+import type { Tone } from '@/components/data/tone';
 
-// Tanda di depan baris transaksi: koin sewarna kategorinya, atau benang merah
-// di antara dua paku untuk transfer (dua akun yang terhubung).
-withDefaults(defineProps<{ tone?: Tone; transfer?: boolean }>(), {
+// Tanda di depan baris transaksi: emoji, ikon, atau koin kategorinya (CatMark),
+// atau benang merah di antara dua paku untuk transfer (dua akun yang terhubung).
+withDefaults(defineProps<{ tone?: Tone; icon?: string; emoji?: string; transfer?: boolean }>(), {
   tone: 'neutral',
+  icon: '',
+  emoji: '',
   transfer: false,
 });
 </script>
@@ -16,8 +19,6 @@ withDefaults(defineProps<{ tone?: Tone; transfer?: boolean }>(), {
       <circle cx="4.5" cy="5" r="4.5" fill="var(--coin)" />
       <circle cx="29.5" cy="5" r="4.5" fill="var(--coin)" />
     </svg>
-    <span v-else :class="['relative size-[34px] rounded-full @3xl:size-[30px]', TONE_FILL[tone]]">
-      <i class="absolute left-[56%] top-[42%] size-[23%] rounded-full bg-background" />
-    </span>
+    <CatMark v-else :tone="tone" :icon="icon" :emoji="emoji" class="@3xl:[--mark:30px]!" />
   </span>
 </template>

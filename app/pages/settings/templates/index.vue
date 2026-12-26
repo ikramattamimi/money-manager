@@ -80,7 +80,7 @@ function openForm(template: Template | null) {
           v-on="canEdit ? { click: () => openForm(t) } : {}"
         >
           <template #icon>
-            <TxMark :tone="categories.tone(t.category_id)" :transfer="t.type === 'transfer'" />
+            <TxMark v-bind="categories.mark(t.category_id)" :transfer="t.type === 'transfer'" />
           </template>
         </GroupRow>
       </GroupedList>
