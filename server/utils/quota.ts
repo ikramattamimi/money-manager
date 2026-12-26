@@ -7,8 +7,8 @@ import { dbError, type supabaseForUser } from './supabase';
 
 const photoQuotaSchema = z.object({
   granted: z.boolean(),
-  /** Jatah mana yang kurang: milik user atau milik seluruh app */
-  blocked_by: z.enum(['user', 'app']).nullable(),
+  /** Jatah mana yang kurang: milik user, seluruh app, atau semua akun baru bersama */
+  blocked_by: z.enum(['user', 'app', 'new_accounts']).nullable(),
   /** Foto yang masih bisa dibaca user ini hari ini */
   quota_left: z.number().int(),
 });
@@ -46,9 +46,15 @@ export const takePhotoQuota = (db: UserClient, photos: number) =>
 export const takeInviteEmailQuota = (db: UserClient, inviteId: string) =>
   takeQuota(db, 'take_invite_email_quota', { p_invite_id: inviteId }, inviteEmailQuotaSchema);
 
+const PHOTO_QUOTA_OWNER = {
+  user: 'Jatah baca fotomu',
+  app: 'Jatah baca foto aplikasi',
+  new_accounts: 'Jatah baca foto untuk akun baru',
+} as const;
+
 /** Pesan 429 saat jatah foto kurang */
 export function photoQuotaMessage(quota: Pick<PhotoQuota, 'blocked_by' | 'quota_left'>): string {
-  const whose = quota.blocked_by === 'app' ? 'Jatah baca foto aplikasi' : 'Jatah baca fotomu';
+  const whose = PHOTO_QUOTA_OWNER[quota.blocked_by ?? 'user'];
   return quota.quota_left > 0
     ? `${whose} hari ini tinggal ${quota.quota_left}. Kurangi fotonya atau coba lagi besok.`
     : `${whose} hari ini sudah habis. Coba lagi besok.`;

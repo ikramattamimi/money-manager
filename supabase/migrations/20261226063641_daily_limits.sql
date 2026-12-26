@@ -6,7 +6,7 @@
 --   update private.daily_limits set max_per_day = 50 where name = 'photo_user';
 -- * Penghitung hanya ditulis fungsi SECURITY DEFINER di bawah, tidak bisa
 --   dikurangi user, dan berganti tiap tanggal Asia/Jakarta.
--- * Dua penghitung diambil bersama: kalau salah satu penuh, keduanya tetap.
+-- * Penghitung yang terkait diambil bersama: kalau salah satu penuh, semuanya tetap.
 --   Syarat batas ada di dalam UPDATE, jadi permintaan bersamaan menunggu kunci
 --   baris lalu memeriksa angka terbaru.
 -- ============================================================
@@ -18,6 +18,7 @@ create table private.daily_limits (
 insert into private.daily_limits (name, max_per_day) values
   ('photo_user', 30),
   ('photo_app', 100),
+  ('photo_new_accounts', 40),
   ('invite_sender', 3),
   ('invite_recipient', 3);
 
@@ -44,15 +45,22 @@ create policy "ai_usage: baca milik sendiri" on public.ai_usage
 revoke all on table public.ai_usage from public, anon, authenticated;
 grant select on table public.ai_usage to authenticated;
 
--- Satu baris per hari untuk seluruh app
+-- Satu baris per hari untuk seluruh app. new_count = bagian dari count yang
+-- dipakai akun baru; satu baris yang sama supaya keduanya terkunci bersama.
 create table private.ai_usage_app (
   day date primary key,
-  count integer not null default 0 check (count >= 0)
+  count integer not null default 0 check (count >= 0),
+  new_count integer not null default 0 check (new_count between 0 and count)
 );
 
 -- Ambil jatah untuk p_photos foto sekaligus: semua atau tidak sama sekali.
--- quota_left = foto yang masih bisa dibaca user ini hari ini (yang terkecil dari
--- sisa miliknya dan sisa app). blocked_by = 'user' atau 'app' kalau ditolak.
+-- * Tiap user punya batas sendiri, dan semua user berbagi batas app.
+-- * Akun berumur di bawah 7 hari juga berbagi batas photo_new_accounts, supaya
+--   akun yang baru dibuat tidak bisa menghabiskan jatah app. Umurnya dari
+--   auth.users, yang tidak bisa diubah user; tanggal kosong dianggap akun baru.
+-- * quota_left = foto yang masih bisa dibaca user ini hari ini: sisa terkecil
+--   dari batas yang berlaku untuknya. blocked_by = batas dengan sisa itu:
+--   'user', 'app', atau 'new_accounts'.
 create function private.take_photo_quota(p_photos integer)
 returns table (granted boolean, blocked_by text, quota_left integer)
 language plpgsql
@@ -64,8 +72,12 @@ declare
   v_day date := (now() at time zone 'Asia/Jakarta')::date;
   v_user_max integer := private.daily_limit('photo_user');
   v_app_max integer := private.daily_limit('photo_app');
+  v_new_max integer := private.daily_limit('photo_new_accounts');
+  v_is_new boolean;
   v_user_left integer;
   v_app_left integer;
+  v_new_left integer;
+  v_left integer;
   v_granted boolean;
 begin
   if v_uid is null then
@@ -75,6 +87,10 @@ begin
   if p_photos is null or p_photos < 1 then
     raise exception 'Jumlah foto tidak valid' using errcode = '22023';
   end if;
+
+  select u.created_at > now() - interval '7 days' into v_is_new
+  from auth.users u where u.id = v_uid;
+  v_is_new := coalesce(v_is_new, true);
 
   insert into public.ai_usage (user_id, day, count) values (v_uid, v_day, 0)
   on conflict (user_id, day) do nothing;
@@ -86,10 +102,13 @@ begin
   v_granted := found;
 
   if v_granted then
-    update private.ai_usage_app a set count = a.count + p_photos
-    where a.day = v_day and a.count <= v_app_max - p_photos;
+    update private.ai_usage_app a
+    set count = a.count + p_photos,
+        new_count = a.new_count + case when v_is_new then p_photos else 0 end
+    where a.day = v_day and a.count <= v_app_max - p_photos
+      and (not v_is_new or a.new_count <= v_new_max - p_photos);
     if not found then
-      -- Jatah app kurang: batalkan bagian user. Barisnya masih terkunci di
+      -- Jatah bersama kurang: batalkan bagian user. Barisnya masih terkunci di
       -- transaksi ini, jadi angka sementara tidak pernah terlihat dari luar.
       update public.ai_usage u set count = u.count - p_photos
       where u.user_id = v_uid and u.day = v_day;
@@ -99,13 +118,22 @@ begin
 
   select greatest(v_user_max - u.count, 0) into v_user_left
   from public.ai_usage u where u.user_id = v_uid and u.day = v_day;
-  select greatest(v_app_max - a.count, 0) into v_app_left
+  select greatest(v_app_max - a.count, 0),
+         -- Akun lama: null, dan least() melewati null
+         case when v_is_new then greatest(v_new_max - a.new_count, 0) end
+  into v_app_left, v_new_left
   from private.ai_usage_app a where a.day = v_day;
+  v_left := least(v_user_left, v_app_left, v_new_left);
 
   return query select
     v_granted,
-    case when v_granted then null when v_app_left < v_user_left then 'app' else 'user' end,
-    least(v_user_left, v_app_left);
+    case
+      when v_granted then null
+      when v_user_left = v_left then 'user'
+      when v_app_left = v_left then 'app'
+      else 'new_accounts'
+    end,
+    v_left;
 end;
 $$;
 

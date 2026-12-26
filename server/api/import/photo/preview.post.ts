@@ -52,9 +52,9 @@ export default defineEventHandler(async (event): Promise<BankPreview> => {
   if (!fields.success) throw fail(fields.error.issues[0]?.message ?? 'Isian tidak valid.');
   const { bookId, accountId } = fields.data;
 
-  // Jatah harian (per user dan seluruh app) diambil untuk semua foto sekaligus
-  // sebelum memanggil AI. Foto yang sudah dikirim tetap dihitung walau gagal
-  // dibaca, karena biayanya sudah keluar.
+  // Jatah harian (per user, seluruh app, dan akun baru) diambil untuk semua foto
+  // sekaligus sebelum memanggil AI. Foto yang sudah dikirim tetap dihitung walau
+  // gagal dibaca, karena biayanya sudah keluar.
   const quota = await takePhotoQuota(db, images.length);
   if (!quota.granted) throw fail(photoQuotaMessage(quota), 429);
 

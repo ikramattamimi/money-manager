@@ -113,12 +113,16 @@ selesai dengan baris `SEMUA TEST LOLOS`.
 Baca foto AI dan email undangan dibatasi per tanggal WIB. Angkanya disimpan di
 tabel `private.daily_limits`, yang tidak bisa dibaca atau diubah user:
 
-| `name`             | Bawaan | Yang dibatasi                                               |
-| ------------------ | ------ | ----------------------------------------------------------- |
-| `photo_user`       | 30     | Foto yang dibaca AI, per user                               |
-| `photo_app`        | 100    | Foto yang dibaca AI, seluruh aplikasi                       |
-| `invite_sender`    | 3      | Email undangan, per pengirim                                |
-| `invite_recipient` | 3      | Email undangan ke satu alamat, digabung dari semua pengirim |
+| `name`               | Bawaan | Yang dibatasi                                                    |
+| -------------------- | ------ | ---------------------------------------------------------------- |
+| `photo_user`         | 30     | Foto yang dibaca AI, per user                                    |
+| `photo_app`          | 100    | Foto yang dibaca AI, seluruh aplikasi                            |
+| `photo_new_accounts` | 40     | Foto yang dibaca AI, semua akun berumur di bawah 7 hari digabung |
+| `invite_sender`      | 3      | Email undangan, per pengirim                                     |
+| `invite_recipient`   | 3      | Email undangan ke satu alamat, digabung dari semua pengirim      |
+
+Pemakaian akun baru tetap masuk hitungan `photo_app`, jadi selisihnya (bawaan 60 foto)
+selalu tersisa untuk akun yang lebih lama.
 
 Ganti lewat SQL Editor, langsung berlaku tanpa deploy:
 

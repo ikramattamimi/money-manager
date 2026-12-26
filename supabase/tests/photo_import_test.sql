@@ -32,20 +32,29 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 set local lock_timeout = '3s';
 update private.daily_limits set max_per_day = 5 where name = 'photo_user';
 update private.daily_limits set max_per_day = 8 where name = 'photo_app';
+update private.daily_limits set max_per_day = 4 where name = 'photo_new_accounts';
 delete from private.ai_usage_app;
 
 do $$
 declare
   v_a uuid := gen_random_uuid();
   v_b uuid := gen_random_uuid();
+  v_c uuid := gen_random_uuid();
+  v_d uuid := gen_random_uuid();
   v_book uuid;
 begin
-  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data) values
-    (v_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ana@test.local', '{"display_name":"Ana"}'),
-    (v_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'budi@test.local', '{"display_name":"Budi"}');
+  -- Ana dan Budi tepat 7 hari (akun lama), Cici kurang 1 detik (akun baru), Dodi
+  -- tanpa tanggal (dianggap baru). now() tetap selama transaksi, jadi batasnya pas.
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at) values
+    (v_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ana@test.local', '{"display_name":"Ana"}', now() - interval '7 days'),
+    (v_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'budi@test.local', '{"display_name":"Budi"}', now() - interval '7 days'),
+    (v_c, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'cici@test.local', '{"display_name":"Cici"}', now() - interval '7 days' + interval '1 second'),
+    (v_d, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'dodi@test.local', '{"display_name":"Dodi"}', null);
   select id into v_book from public.books where created_by = v_a;
   perform set_config('test.a', v_a::text, false);
   perform set_config('test.b', v_b::text, false);
+  perform set_config('test.c', v_c::text, false);
+  perform set_config('test.d', v_d::text, false);
   perform set_config('test.book', v_book::text, false);
   perform set_config('test.acc', (select id::text from public.accounts where book_id = v_book limit 1), false);
 end;
@@ -108,7 +117,54 @@ select pg_temp.expect_error('select * from public.take_photo_quota(1)', 'anon di
 select pg_temp.expect_error('select * from public.ai_usage', 'anon tidak bisa membaca pemakaian', '42501');
 
 reset role;
-select pg_temp.check((select count from private.ai_usage_app) = 8, 'hitungan app persis 8');
+select pg_temp.check(
+  (select count = 8 and new_count = 0 from private.ai_usage_app), 'hitungan app persis 8, tanpa akun baru');
+
+-- ---------- akun baru: berbagi 4 dari 12 jatah app ----------
+delete from public.ai_usage where user_id::text in (current_setting('test.a'), current_setting('test.b'));
+delete from private.ai_usage_app;
+update private.daily_limits set max_per_day = 12 where name = 'photo_app';
+
+create function pg_temp.login(p_user text)
+returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', current_setting('test.' || p_user), 'role', 'authenticated')::text, true);
+end;
+$$;
+-- Hasil ringkas: 'ok 2' atau 'new_accounts 1' (alasan dan quota_left)
+create function pg_temp.take(p_user text, p_photos integer)
+returns text language plpgsql as $$
+begin
+  perform pg_temp.login(p_user);
+  return (select coalesce(q.blocked_by, 'ok') || ' ' || q.quota_left from public.take_photo_quota(p_photos) q);
+end;
+$$;
+grant execute on all functions in schema pg_temp to authenticated;
+set local role authenticated;
+
+select pg_temp.check(pg_temp.take('c', 3) = 'ok 1', '7 hari kurang 1 detik: akun baru, sisa 1 dari 4');
+select pg_temp.check(pg_temp.take('d', 2) = 'new_accounts 1', 'tanpa created_at: akun baru, jatahnya bersama');
+select pg_temp.check((select count from public.ai_usage) = 0, 'penolakan akun baru tidak membakar jatah user');
+reset role;
+select pg_temp.check(
+  (select count = 3 and new_count = 3 from private.ai_usage_app), 'penolakan akun baru tidak membakar jatah app');
+set local role authenticated;
+select pg_temp.check(pg_temp.take('d', 1) = 'ok 0', 'akun baru lain memakai sisa terakhir');
+select pg_temp.check(pg_temp.take('c', 1) = 'new_accounts 0', 'akun baru habis walau jatah user dan app masih ada');
+select pg_temp.check(public.ai_take_quota(1000) = -1, 'fungsi lama ikut terkena batas akun baru');
+
+-- Akun tepat 7 hari tidak kena batas itu, tapi tetap kena batas user dan app
+select pg_temp.check(pg_temp.take('a', 5) = 'ok 0', '7 hari: akun lama masih bisa memakai jatahnya');
+select pg_temp.check(pg_temp.take('b', 4) = 'app 3', 'batas app tetap berlaku untuk akun lama');
+select pg_temp.check(pg_temp.take('b', 3) = 'ok 0', 'akun lama memakai sisa jatah app');
+-- Beberapa batas penuh bersamaan
+select pg_temp.check(pg_temp.take('b', 1) = 'app 0', 'app penuh, jatah user masih ada: alasan app');
+select pg_temp.check(pg_temp.take('a', 1) = 'user 0', 'user dan app penuh: alasan user');
+select pg_temp.check(pg_temp.take('d', 1) = 'app 0', 'app dan akun baru penuh: alasan app');
+reset role;
+select pg_temp.check(
+  (select count = 12 and new_count = 4 from private.ai_usage_app), 'akhirnya 12 foto, 4 dari akun baru');
 set local role authenticated;
 
 -- ---------- commit hasil foto ----------
