@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APP_NAME } from '#shared/brand';
 import { Delete, LockKeyhole } from '@lucide/vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import { MAX_ATTEMPTS, useLock } from '@/features/lock/useLock';
@@ -81,7 +82,7 @@ const left = computed(() => MAX_ATTEMPTS - lock.attempts.value);
           >Terlalu banyak salah. Masuk lagi dengan kode email.</template
         >
         <template v-else-if="wrong">PIN salah, sisa {{ left }} percobaan</template>
-        <template v-else>Money Manager terkunci</template>
+        <template v-else>{{ APP_NAME }} terkunci</template>
       </p>
     </div>
 

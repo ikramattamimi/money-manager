@@ -7,7 +7,7 @@ import { useAccounts } from '@/features/accounts/useAccounts';
 
 // Ubah akun sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Ubah akun · Money Manager' });
+useHead({ title: 'Ubah akun' });
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));

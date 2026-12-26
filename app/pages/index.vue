@@ -49,7 +49,7 @@ import { dayKey, jakartaParts, MONTHS_LONG, periodDays, periodRangeLabel } from 
 // tahan baris = pilih banyak. Semua ukuran hanya menampilkan daftar; form catat
 // dibuka lewat tombol + (dialog di iPad/desktop).
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Transaksi · Money Manager' });
+useHead({ title: 'Transaksi' });
 
 const { canEdit, monthStartDay } = useActiveBook();
 const editor = useTxEditor();

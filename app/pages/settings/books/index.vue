@@ -12,7 +12,7 @@ import { ROLE_LABEL } from '@/features/books/useBookAdmin';
 // Daftar buku: ketuk baris = buka buku itu di perangkat ini (centang),
 // tombol (i) = atur anggota, undangan, nama, dan hapus.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Buku · Money Manager' });
+useHead({ title: 'Buku' });
 
 const { books, bookId, setActiveBook, isPending } = useActiveBook();
 const toast = useToast();

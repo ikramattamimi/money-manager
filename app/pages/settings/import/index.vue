@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APP_NAME } from '#shared/brand';
 import { Camera, FileSpreadsheet, Landmark } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
@@ -10,7 +11,7 @@ import { useImportHistory } from '@/features/import/useImport';
 // Impor data (mockup import): hero, tiga sumber dengan ikon besar, lalu dua
 // impor terakhir dan tautan Riwayat. Alur Realbyte ada di /settings/import/realbyte.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Impor data · Money Manager' });
+useHead({ title: 'Impor data' });
 
 const history = useImportHistory();
 const recent = computed(() =>
@@ -104,6 +105,10 @@ const SOURCES = [
           subtitle="Impor Realbyte, mutasi, atau struk akan muncul di sini"
         />
       </GroupedList>
+
+      <p class="mx-8 mb-0 mt-4 text-meta leading-[1.45] text-muted-foreground">
+        {{ APP_NAME }} tidak berafiliasi dengan Realbyte Inc.
+      </p>
     </div>
   </div>
 </template>

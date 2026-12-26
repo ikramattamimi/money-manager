@@ -35,6 +35,21 @@ judul grup, `text-body` 15px nominal baris, `text-row` 16px judul baris grup,
 `text-bar` 17px judul bar dan tombol besar, `text-sheet` 19px judul lembar,
 `text-large` 34px judul besar. Tracking negatif hanya untuk 15px ke atas.
 
+## Logo
+
+Ikon app = "koin bertopi" (koin merah yang mengintip dari bawah topi). Nama app
+di `shared/brand.ts`; sumber SVG di `design/logo/`, turunannya di `public/icons/`.
+
+| File | Untuk |
+|---|---|
+| `public/icons/icon.svg`, `pwa-*.png` | Ikon app dan layar login (kotak krem membulat) |
+| `public/icons/favicon.svg`, `favicon.ico` | 48px ke bawah: topi dan mata lebih besar |
+| `apple-touch-icon-*.png` / `maskable-icon-*.png` | iPhone / Android, latar penuh karena sistem yang memotong sudutnya |
+| `design/logo/simbol.svg` / `simbol-gelap.svg` | Tanpa kotak, di latar terang / gelap |
+
+Warna tetap: krem `#fffdf9`, tinta `#1d1c24`, merah `#d9382f` (di latar gelap
+`#e8493f`). Jangan diwarnai ulang mengikuti aksen yang dipilih user.
+
 ## Komponen iOS (`app/components/ios/`)
 
 | Komponen | Mockup | Catatan |

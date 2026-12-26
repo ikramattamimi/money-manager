@@ -17,7 +17,7 @@ const title = computed(() =>
       ? 'Ubah transaksi'
       : 'Transaksi baru',
 );
-useHead({ title: () => `${title.value} · Money Manager` });
+useHead({ title: () => title.value });
 </script>
 
 <template>

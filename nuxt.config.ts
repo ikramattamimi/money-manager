@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import tailwindcss from '@tailwindcss/vite';
+import { APP_NAME } from './shared/brand';
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-10-01',
@@ -30,7 +31,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'id' },
-      title: 'Money Manager',
+      title: APP_NAME,
       meta: [
         // viewport-fit=cover supaya konten bisa memakai seluruh layar iPhone;
         // jaraknya diatur dengan env(safe-area-inset-*). maximum-scale=1 mematikan
@@ -48,13 +49,14 @@ export default defineNuxtConfig({
         // yang opak (safe-area-inset-top jadi 0). iOS membaca nilai ini saat app
         // ditambahkan, jadi app di home screen perlu dihapus lalu ditambah ulang.
         { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
-        { name: 'apple-mobile-web-app-title', content: 'Money' },
+        { name: 'apple-mobile-web-app-title', content: APP_NAME },
         // Diperbarui useTheme sesuai tema aktif
         { name: 'theme-color', content: '#f2f2f7' },
       ],
       link: [
         { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
-        { rel: 'icon', href: '/icons/icon.svg', type: 'image/svg+xml' },
+        // Potongan kecil: topi dan mata lebih besar supaya terbaca di 16px
+        { rel: 'icon', href: '/icons/favicon.svg', type: 'image/svg+xml' },
         { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon-180x180.png' },
       ],
     },
@@ -64,7 +66,7 @@ export default defineNuxtConfig({
     // Hanya di server. Email undangan buku lewat Resend (NUXT_RESEND_API_KEY);
     // kosong = undangan tetap dibuat, link dibagikan manual.
     resendApiKey: '',
-    mailFrom: 'Money Manager <noreply@ikrm.dev>',
+    mailFrom: `${APP_NAME} <noreply@ikrm.dev>`,
     // Baca foto struk/screenshot (fase 11): NUXT_ANTHROPIC_API_KEY sebagai secret
     // Worker; kosong = fitur nonaktif. Model dan kuota harian per user bisa diganti.
     anthropicApiKey: '',
@@ -85,8 +87,8 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'prompt',
     manifest: {
-      name: 'Money Manager',
-      short_name: 'Money',
+      name: APP_NAME,
+      short_name: APP_NAME,
       description: 'Catat keuangan harian dengan cepat.',
       lang: 'id',
       start_url: '/',

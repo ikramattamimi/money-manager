@@ -9,7 +9,7 @@ import NavBar from '@/components/ios/NavBar.vue';
 // Pintasan iOS: Siri, Ketuk Belakang, dan tombol layar utama membuka
 // /add?text=... sehingga satu kalimat langsung jadi isian catat transaksi.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Pintasan iOS · Money Manager' });
+useHead({ title: 'Pintasan iOS' });
 
 const toast = useToast();
 const origin = import.meta.client ? window.location.origin : '';

@@ -36,7 +36,7 @@ const id = computed(() => String(route.params.id));
 const { books, bookId: activeId, setActiveBook } = useActiveBook();
 const book = computed(() => books.value?.find((b) => b.id === id.value) ?? null);
 const isOwner = computed(() => book.value?.role === 'owner');
-useHead({ title: () => `${book.value?.name ?? 'Buku'} · Money Manager` });
+useHead({ title: () => book.value?.name ?? 'Buku' });
 
 const members = useBookMembers(id);
 const invites = useBookInvites(id, isOwner);

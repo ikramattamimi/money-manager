@@ -13,7 +13,7 @@ const extras = [
   { label: 'Impor', icon: Download },
 ];
 
-useHead({ title: 'Prototipe · Money Manager' });
+useHead({ title: 'Prototipe' });
 </script>
 
 <template>

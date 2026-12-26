@@ -11,7 +11,7 @@ import { monthStartCaption } from '@/features/books/monthStart';
 // diatur per budget, jadi di sini hanya penjelasan + tautan ke Atur budget.
 // Opsi lain di mockup ada di Catatan fitur rencana redesign.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Pengaturan transaksi · Money Manager' });
+useHead({ title: 'Pengaturan transaksi' });
 
 const { book, bookId, isOwner, monthStartDay } = useActiveBook();
 const sheetOpen = ref(false);

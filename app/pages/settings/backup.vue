@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FILE_PREFIX } from '#shared/brand';
 import { useQueryClient } from '@tanstack/vue-query';
 import { Download, FileUp } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
@@ -17,7 +18,7 @@ import { useActiveBook } from '@/features/books/useActiveBook';
 // sedang dipakai tidak pernah ditimpa. File tidak dikirim ke server mana pun
 // selain Supabase saat baris-barisnya disisipkan.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Backup & pulihkan · Money Manager' });
+useHead({ title: 'Backup & pulihkan' });
 
 const { book, setActiveBook } = useActiveBook();
 const toast = useToast();
@@ -36,7 +37,7 @@ async function download() {
     const a = document.createElement('a');
     const slug = book.value.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'buku';
     a.href = url;
-    a.download = `money-manager-${slug}-${data.exportedAt.slice(0, 10)}.json`;
+    a.download = `${FILE_PREFIX}-${slug}-${data.exportedAt.slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.show(`Backup ${countsOf(data).transactions.toLocaleString('id-ID')} transaksi diunduh`);

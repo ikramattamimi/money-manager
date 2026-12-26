@@ -5,7 +5,7 @@ import RecurringForm from '@/components/money/RecurringForm.vue';
 
 // Ulangi baru sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Ulangi baru · Money Manager' });
+useHead({ title: 'Ulangi baru' });
 
 const { closePage } = useFormPage();
 const back = () => closePage('/settings/recurring');

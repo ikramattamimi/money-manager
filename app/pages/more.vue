@@ -39,7 +39,7 @@ import { useTemplates } from '@/features/templates/useTemplates';
 // diambil dari data yang sudah dimuat. Baris yang belum ada fiturnya (Tag,
 // Mata uang, Ikon aplikasi) tidak ditampilkan.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Lainnya · Money Manager' });
+useHead({ title: 'Lainnya' });
 
 const auth = useAuth();
 const profile = useProfile();

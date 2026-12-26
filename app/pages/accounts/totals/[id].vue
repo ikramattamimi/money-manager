@@ -7,7 +7,7 @@ import { useAccounts } from '@/features/accounts/useAccounts';
 
 // Ubah total akun sebagai halaman penuh di HP (mockup total-form; iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Ubah total · Money Manager' });
+useHead({ title: 'Ubah total' });
 
 const route = useRoute();
 const { accountTotals } = useAccounts();

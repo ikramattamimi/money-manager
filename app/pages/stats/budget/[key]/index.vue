@@ -66,7 +66,7 @@ const style = computed(() =>
         tone: isOther.value ? ('neutral' as const) : ('primary' as const),
       },
 );
-useHead({ title: () => `Budget ${title.value} · Money Manager` });
+useHead({ title: () => `Budget ${title.value}` });
 
 const budget = computed(
   () => views.value.find((v) => (v.category_id ?? 'total') === key.value) ?? null,

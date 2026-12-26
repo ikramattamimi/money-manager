@@ -7,7 +7,7 @@ import { useCategories } from '@/features/categories/useCategories';
 
 // Ubah kategori sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Ubah kategori · Money Manager' });
+useHead({ title: 'Ubah kategori' });
 
 const route = useRoute();
 const categories = useCategories();

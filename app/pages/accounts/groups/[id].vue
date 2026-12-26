@@ -7,7 +7,7 @@ import { useAccounts } from '@/features/accounts/useAccounts';
 
 // Ubah grup akun sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Ubah grup · Money Manager' });
+useHead({ title: 'Ubah grup' });
 
 const route = useRoute();
 const { groups, groupById } = useAccounts();

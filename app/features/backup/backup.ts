@@ -1,3 +1,4 @@
+import { APP_NAME } from '#shared/brand';
 import type { Tables, TablesInsert } from '@/lib/database.types';
 
 /*
@@ -7,6 +8,7 @@ import type { Tables, TablesInsert } from '@/lib/database.types';
  * berkali-kali ke buku baru tanpa bentrok. Fungsi di sini murni (tanpa Supabase).
  */
 
+/** Nama lama app, sengaja dipertahankan supaya backup lama tetap bisa dipulihkan */
 export const BACKUP_FORMAT = 'money-manager-backup';
 export const BACKUP_VERSION = 1;
 
@@ -52,10 +54,10 @@ export function parseBackup(text: string): BookBackup {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('File ini bukan backup Money Manager (bukan JSON).');
+    throw new Error(`File ini bukan backup ${APP_NAME} (bukan JSON).`);
   }
   const b = data as Partial<BookBackup>;
-  if (b.format !== BACKUP_FORMAT) throw new Error('File ini bukan backup Money Manager.');
+  if (b.format !== BACKUP_FORMAT) throw new Error(`File ini bukan backup ${APP_NAME}.`);
   if (typeof b.version !== 'number' || b.version > BACKUP_VERSION)
     throw new Error('Backup ini dibuat versi app yang lebih baru. Perbarui app dulu.');
   const lists = [

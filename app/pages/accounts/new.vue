@@ -5,7 +5,7 @@ import FormPageSave from '@/components/money/FormPageSave.vue';
 
 // Tambah akun sebagai halaman penuh di HP (iPad/desktop: dialog di /accounts)
 definePageMeta({ layout: false });
-useHead({ title: 'Akun baru · Money Manager' });
+useHead({ title: 'Akun baru' });
 
 const { closePage } = useFormPage();
 const back = () => closePage('/accounts');

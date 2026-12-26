@@ -1,4 +1,4 @@
-# Money Manager
+# Duitektif
 
 PWA pencatat keuangan pengganti Realbyte Money Manager, dibuat untuk iPhone
 (juga iPad dan desktop). Fokusnya dua keluhan utama Realbyte: input manual yang

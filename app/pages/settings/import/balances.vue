@@ -14,7 +14,7 @@ import { formatRupiah } from '@/lib/format';
 // sebenarnya hari ini; akun yang diisi dan berbeda mendapat transaksi koreksi
 // (is_adjustment) yang tidak dihitung di statistik. Kosong = tidak diubah.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Cocokkan saldo · Money Manager' });
+useHead({ title: 'Cocokkan saldo' });
 
 const { canEdit } = useActiveBook();
 const { accounts, grouped } = useAccounts();

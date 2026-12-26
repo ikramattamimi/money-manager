@@ -15,7 +15,7 @@ import { formatRupiah } from '@/lib/format';
 // Keluar / Akun, centang kategori utama atau akun; nominal bulan terpilih di
 // kanan; jumlah hasil terlihat sebelum diterapkan.
 definePageMeta({ layout: false });
-useHead({ title: 'Filter · Money Manager' });
+useHead({ title: 'Filter' });
 if (useBreakpoint().md.value) setPageLayout('app');
 
 const { closePage } = useFormPage();

@@ -18,7 +18,7 @@ import { formatRupiah } from '@/lib/format';
 // yang paling sering dipakai. Dipakai dari menu tahan tombol + → Dari
 // bookmark, atau bintang di form catat. Ketuk = ubah.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Bookmark · Money Manager' });
+useHead({ title: 'Bookmark' });
 
 const { canEdit } = useActiveBook();
 const templates = useTemplates();

@@ -15,7 +15,7 @@ import { formatRupiah } from '@/lib/format';
 // terpisah. Kategori bersub bisa dibuka untuk budget tiap
 // sub. Ketuk = halaman nominal. Budget berlaku mulai periode yang dilihat.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Atur budget · Money Manager' });
+useHead({ title: 'Atur budget' });
 
 const { canEdit } = useActiveBook();
 const { slot, shift, canNext, setKind, label: range, key } = useBudgetSlot();

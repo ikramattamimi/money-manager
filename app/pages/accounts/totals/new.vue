@@ -5,7 +5,7 @@ import FormPageSave from '@/components/money/FormPageSave.vue';
 
 // Tambah total akun sebagai halaman penuh di HP (mockup total-form; iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Total baru · Money Manager' });
+useHead({ title: 'Total baru' });
 
 const { closePage } = useFormPage();
 const back = () => closePage('/accounts/totals');

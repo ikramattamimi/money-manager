@@ -15,7 +15,7 @@ import { useLock } from '@/features/lock/useLock';
 // Kode sandi (kunci PIN). PIN hanya tersimpan sebagai hash di perangkat ini;
 // perangkat lain punya PIN sendiri. Face ID belum ada (catatan fitur).
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Kode sandi · Money Manager' });
+useHead({ title: 'Kode sandi' });
 
 const lock = useLock();
 const toast = useToast();

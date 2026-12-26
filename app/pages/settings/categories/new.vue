@@ -7,7 +7,7 @@ import type { CategoryKind } from '@/features/categories/api';
 // Tambah kategori sebagai halaman penuh di HP (iPad/desktop: dialog).
 // ?kind=income untuk kategori pemasukan.
 definePageMeta({ layout: false });
-useHead({ title: 'Kategori baru · Money Manager' });
+useHead({ title: 'Kategori baru' });
 
 const route = useRoute();
 const kind = computed<CategoryKind>(() => (route.query.kind === 'income' ? 'income' : 'expense'));

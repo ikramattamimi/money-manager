@@ -7,7 +7,7 @@ import { useTemplates } from '@/features/templates/useTemplates';
 
 // Ubah bookmark sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Ubah bookmark · Money Manager' });
+useHead({ title: 'Ubah bookmark' });
 
 const route = useRoute();
 const templates = useTemplates();

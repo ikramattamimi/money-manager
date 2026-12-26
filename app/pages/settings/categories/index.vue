@@ -23,7 +23,7 @@ import { useCategories, useCategoryMutations } from '@/features/categories/useCa
 // ubah; Urutkan = seret pegangan; Pilih = jadikan sub, jadikan utama, atau
 // arsipkan sekaligus (dengan Urungkan). Arsip bisa dibuka di bawah.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Kategori · Money Manager' });
+useHead({ title: 'Kategori' });
 
 const { canEdit } = useActiveBook();
 const categories = useCategories();

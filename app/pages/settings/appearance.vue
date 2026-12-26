@@ -9,7 +9,7 @@ import type { ThemePreference } from '@/composables/useTheme';
 // Gaya & warna: Terang, Gelap, atau ikut sistem. Disimpan per perangkat
 // (useTheme), langsung berlaku tanpa memuat ulang.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Gaya & warna · Money Manager' });
+useHead({ title: 'Gaya & warna' });
 
 const { preference, setTheme } = useTheme();
 const OPTIONS = [

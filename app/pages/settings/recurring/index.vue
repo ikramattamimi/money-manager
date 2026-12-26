@@ -17,7 +17,7 @@ import { MONTHS_SHORT } from '@/lib/time';
 // Ulangi & cicilan (tabel recurring_rules): dicatat database setiap pagi
 // 07.00 WIB walau app tidak dibuka. Ketuk = ubah aturan.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Ulangi & cicilan · Money Manager' });
+useHead({ title: 'Ulangi & cicilan' });
 
 const { canEdit } = useActiveBook();
 const rules = useRecurringRules();

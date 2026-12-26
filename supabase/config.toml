@@ -248,11 +248,11 @@ otp_expiry = 3600
 # pengguna baru menerima template confirmation; keduanya menampilkan kode.
 # Di project hosted, salin isi template ini ke Dashboard > Authentication > Emails.
 [auth.email.template.magic_link]
-subject = "Kode masuk Money Manager: {{ .Token }}"
+subject = "Kode masuk Duitektif: {{ .Token }}"
 content_path = "./supabase/templates/otp.html"
 
 [auth.email.template.confirmation]
-subject = "Kode masuk Money Manager: {{ .Token }}"
+subject = "Kode masuk Duitektif: {{ .Token }}"
 content_path = "./supabase/templates/otp.html"
 
 # Uncomment to customize notification email template

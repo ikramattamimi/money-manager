@@ -52,7 +52,7 @@ import { MONTHS_LONG, MONTHS_SHORT } from '@/lib/time';
 // dengan tab Transaksi). Tahan baris = pilih banyak (pindah grup, arsipkan,
 // atur total, dengan Urungkan). iPad/desktop: grup 2 kolom, form di dialog.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Akun · Money Manager' });
+useHead({ title: 'Akun' });
 
 const { canEdit, book, bookId } = useActiveBook();
 const { accounts, grouped, groups, active, totalViews, totalById, totalIdsOf, inTotal } =

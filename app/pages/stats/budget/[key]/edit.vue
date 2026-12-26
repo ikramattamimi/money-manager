@@ -89,7 +89,7 @@ const budget = computed(
 const title = computed(() =>
   categoryId.value ? categories.label(categoryId.value, true) || 'Budget' : 'Semua pengeluaran',
 );
-useHead({ title: () => `Budget ${title.value} · Money Manager` });
+useHead({ title: () => `Budget ${title.value}` });
 
 const tokens = ref<string[]>([]);
 const carryOver = ref(false);

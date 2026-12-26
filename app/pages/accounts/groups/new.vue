@@ -5,7 +5,7 @@ import FormPageSave from '@/components/money/FormPageSave.vue';
 
 // Tambah grup akun sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Grup baru · Money Manager' });
+useHead({ title: 'Grup baru' });
 
 const { closePage } = useFormPage();
 const back = () => closePage('/accounts/groups');

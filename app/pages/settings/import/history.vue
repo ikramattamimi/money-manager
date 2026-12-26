@@ -14,7 +14,7 @@ import { useImportHistory, useRevertImport } from '@/features/import/useImport';
 // transaksinya dan tidak bisa diurungkan, jadi lewat IosAlert (bukan toast
 // Urungkan). Akun dan kategori yang dibuat impor tetap ada.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Riwayat impor · Money Manager' });
+useHead({ title: 'Riwayat impor' });
 
 const { canEdit } = useActiveBook();
 const history = useImportHistory();

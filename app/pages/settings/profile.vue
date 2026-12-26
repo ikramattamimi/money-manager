@@ -15,7 +15,7 @@ import { useProfile, useProfileMutations } from '@/features/profile/useProfile';
 // daftar anggota dan nama pencatat), plus kata sandi opsional untuk masuk
 // tanpa kode email.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Profil · Money Manager' });
+useHead({ title: 'Profil' });
 
 const { user } = useAuth();
 const profile = useProfile();

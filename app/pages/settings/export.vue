@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FILE_PREFIX } from '#shared/brand';
 import { Download, FileSpreadsheet } from '@lucide/vue';
 import FieldRow from '@/components/data/FieldRow.vue';
 import { FIELD_INPUT } from '@/components/data/field';
@@ -15,7 +16,7 @@ import { fromLocalInput, jakartaParts, MONTHS_LONG, periodOf, periodRange } from
 // Ekspor transaksi ke Excel dengan kolom gaya Realbyte, supaya bisa dibuka di
 // Excel/Numbers atau diimpor balik ke buku lain lewat Impor Realbyte.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Ekspor Excel · Money Manager' });
+useHead({ title: 'Ekspor Excel' });
 
 const exporter = useExportExcel();
 const toast = useToast();
@@ -75,7 +76,7 @@ function download() {
     {
       from: b.from,
       to: b.to,
-      filename: `money-manager-${b.label.replace(/\s+/g, '-').toLowerCase()}.xlsx`,
+      filename: `${FILE_PREFIX}-${b.label.replace(/\s+/g, '-').toLowerCase()}.xlsx`,
     },
     {
       onSuccess: (count) => toast.show(`${count.toLocaleString('id-ID')} transaksi diekspor`),

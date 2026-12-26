@@ -1,3 +1,4 @@
+import { APP_NAME } from '#shared/brand';
 import { z } from 'zod';
 
 const bodySchema = z.object({ inviteId: z.uuid() });
@@ -37,7 +38,7 @@ export default defineEventHandler(async (event): Promise<{ sent: boolean }> => {
   const html = `<!doctype html><html><body style="margin:0;background:#f2f4f9;font-family:-apple-system,Segoe UI,sans-serif;color:#141a2e">
 <div style="max-width:420px;margin:0 auto;padding:32px 20px">
 <div style="background:#fff;border-radius:16px;padding:24px">
-<p style="margin:0 0 4px;font-size:14px;color:#5d6680">Money Manager</p>
+<p style="margin:0 0 4px;font-size:14px;color:#5d6680">${APP_NAME}</p>
 <h1 style="margin:0 0 12px;font-size:20px">${escape(inviter)} mengundangmu ke buku ${escape(bookName)}</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.5">Kamu diundang sebagai <b>${ROLE[invite.role] ?? invite.role}</b>. Masuk dengan email ini (${escape(invite.email)}) untuk menerimanya. Undangan berlaku 7 hari.</p>
 <a href="${link}" style="display:inline-block;background:#2f5cf0;color:#fff;text-decoration:none;font-weight:600;padding:12px 18px;border-radius:10px">Terima undangan</a>
@@ -50,7 +51,8 @@ export default defineEventHandler(async (event): Promise<{ sent: boolean }> => {
     body: JSON.stringify({
       from: mailFrom,
       to: [invite.email],
-      subject: `Undangan ke buku ${bookName}`,
+      // Nama buku diketik user, jadi hanya muncul di isi email, bukan di subjek
+      subject: `Undangan berbagi buku di ${APP_NAME}`,
       html,
     }),
   });

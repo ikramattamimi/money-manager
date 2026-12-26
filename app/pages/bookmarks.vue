@@ -12,7 +12,7 @@ import { formatRupiah } from '@/lib/format';
 // tombol +. Ketuk = form catat terisi dengan tanggal hari ini. Kelola (ubah,
 // hapus, urutkan) lewat "Ubah" yang membuka Lainnya → Bookmark.
 definePageMeta({ layout: false });
-useHead({ title: 'Bookmark · Money Manager' });
+useHead({ title: 'Bookmark' });
 if (useBreakpoint().md.value) setPageLayout('app');
 
 const { closePage } = useFormPage();

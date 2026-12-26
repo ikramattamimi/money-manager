@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ChevronLeft, CircleAlert, Eye, EyeOff, FileUp, Users, Wallet, Zap } from '@lucide/vue';
+import { APP_NAME } from '#shared/brand';
+import { ChevronLeft, CircleAlert, Eye, EyeOff, FileUp, Users, Zap } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import Segmented from '@/components/ios/Segmented.vue';
@@ -12,10 +13,10 @@ import { safeNext } from '@/features/auth/redirect';
 // besar. iPad/desktop: dua kolom, kiri keterangan fitur.
 const FEATURES = [
   { icon: Zap, tone: 'orange', text: 'Catat cepat: ketik "kopi 25rb gopay", langsung tersimpan' },
-  { icon: FileUp, tone: 'green', text: 'Impor dari Realbyte, mutasi bank PDF, dan foto struk' },
+  { icon: FileUp, tone: 'green', text: 'Impor mutasi bank dari PDF dan baca foto struk' },
   { icon: Users, tone: 'blue', text: 'Buku bersama keluarga atau pasangan' },
 ] as const;
-useHead({ title: 'Masuk · Money Manager' });
+useHead({ title: 'Masuk' });
 
 const route = useRoute();
 const RESEND_SECONDS = 60;
@@ -126,14 +127,9 @@ const activeCell = computed(() => Math.min(code.value.length, OTP_LENGTH - 1));
     class="min-h-dvh bg-background px-4 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] pt-[calc(env(safe-area-inset-top,0px)+48px)] md:grid md:grid-cols-2 md:items-center md:gap-10 md:px-10 md:py-10 lg:px-20"
   >
     <section class="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
-      <span
-        class="grid size-[72px] place-items-center rounded-[18px] bg-primary text-primary-foreground shadow-[var(--fab-shadow)]"
-        aria-hidden="true"
-      >
-        <Wallet class="size-9" stroke-width="2" />
-      </span>
+      <img src="/icons/icon.svg" alt="" class="size-[72px]" />
       <div class="flex flex-col gap-1">
-        <h1 class="m-0 text-large font-bold tracking-[-0.03em]">Money Manager</h1>
+        <h1 class="m-0 text-large font-bold tracking-[-0.03em]">{{ APP_NAME }}</h1>
         <p class="m-0 text-body text-muted-foreground">Catat keuangan tanpa ribet input manual.</p>
       </div>
       <ul class="m-0 mt-6 hidden list-none flex-col gap-3.5 p-0 md:flex">

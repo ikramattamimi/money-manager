@@ -67,7 +67,7 @@ describe('hasil baca foto → baris mutasi', () => {
   });
 
   it('base64 tanpa Buffer', () => {
-    expect(toBase64(new TextEncoder().encode('Money Manager'))).toBe(btoa('Money Manager'));
+    expect(toBase64(new TextEncoder().encode('Duitektif'))).toBe(btoa('Duitektif'));
     const big = new Uint8Array(100_000).map((_, i) => i % 256);
     expect(atob(toBase64(big)).length).toBe(100_000);
   });

@@ -63,7 +63,7 @@ const group = computed(() =>
   account.value ? groupById.value.get(account.value.group_id) : undefined,
 );
 const isCard = computed(() => group.value?.kind === 'card');
-useHead({ title: () => `${account.value?.name ?? 'Akun'} · Money Manager` });
+useHead({ title: () => account.value?.name ?? 'Akun' });
 
 // ---------- bulan (bersama tab Akun) ----------
 const selected = useSelectedMonth('accounts');

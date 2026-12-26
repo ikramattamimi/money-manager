@@ -146,7 +146,7 @@ tetap ada setelah app ditutup dan dibuka lagi.
 ### Pengaturan manual di Dashboard Supabase
 
 1. **Authentication → Emails → Templates:** untuk *Magic link* dan *Confirm
-   signup*, isi subject `Kode masuk Money Manager: {{ .Token }}` dan body dari
+   signup*, isi subject `Kode masuk Duitektif: {{ .Token }}` dan body dari
    `supabase/templates/otp.html`. Template bawaan hanya berisi link, tanpa kode.
 2. **Authentication → Sign In / Providers → Email:** pastikan *Email OTP
    Length* = 6 (sama dengan `OTP_LENGTH` di `app/features/auth/api.ts`).

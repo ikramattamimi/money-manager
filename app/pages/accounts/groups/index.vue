@@ -20,7 +20,7 @@ import { formatRupiah } from '@/lib/format';
 // urutkan (seret pegangan), hapus yang kosong. Urutan grup di sini dipakai di
 // halaman Akun dan pilihan akun di form transaksi. iPad/desktop: form di dialog.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Grup akun · Money Manager' });
+useHead({ title: 'Grup akun' });
 
 const { canEdit } = useActiveBook();
 const { accounts, groups } = useAccounts();

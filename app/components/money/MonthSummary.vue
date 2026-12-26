@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FILE_PREFIX } from '#shared/brand';
 import { ArrowLeftRight, Download } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
@@ -104,7 +105,7 @@ function exportMonth() {
   const range = periodRange(props.year, props.month, monthStartDay.value);
   const name = `${MONTHS_LONG[props.month - 1]} ${props.year}`;
   exporter.mutate(
-    { ...range, filename: `money-manager-${name.replace(/\s+/g, '-').toLowerCase()}.xlsx` },
+    { ...range, filename: `${FILE_PREFIX}-${name.replace(/\s+/g, '-').toLowerCase()}.xlsx` },
     {
       onSuccess: (count) => toast.show(`${count} transaksi ${name} diekspor`),
       onError: (e) => toast.show(e.message),

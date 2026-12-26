@@ -5,7 +5,7 @@ import TemplateForm from '@/components/money/TemplateForm.vue';
 
 // Bookmark baru sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Bookmark baru · Money Manager' });
+useHead({ title: 'Bookmark baru' });
 
 const { closePage } = useFormPage();
 const back = () => closePage('/settings/templates');

@@ -5,7 +5,7 @@ import FormPageSave from '@/components/money/FormPageSave.vue';
 
 // Buku baru sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Buku baru · Money Manager' });
+useHead({ title: 'Buku baru' });
 
 const { closePage } = useFormPage();
 </script>

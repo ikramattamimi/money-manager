@@ -7,7 +7,7 @@ import { useRecurringRules } from '@/features/recurring/useRecurring';
 
 // Ubah aturan ulangi sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Ubah ulangi · Money Manager' });
+useHead({ title: 'Ubah ulangi' });
 
 const route = useRoute();
 const rules = useRecurringRules();

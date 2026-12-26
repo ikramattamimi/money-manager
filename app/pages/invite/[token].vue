@@ -13,7 +13,7 @@ import { ROLE_HINT, ROLE_LABEL } from '@/features/books/useBookAdmin';
 // Terima undangan buku. Login dulu (middleware) dengan email yang diundang;
 // kalau beda akun, tampilkan pesan yang jelas, bukan error.
 definePageMeta({ layout: false });
-useHead({ title: 'Undangan · Money Manager' });
+useHead({ title: 'Undangan' });
 
 const route = useRoute();
 const token = String(route.params.token);

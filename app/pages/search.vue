@@ -27,7 +27,7 @@ import { fromLocalInput } from '@/lib/time';
 // Modal dari ikon kaca pembesar di Transaksi (mockup search): naik dari bawah,
 // Batal di kanan, kolom cari dan chip filter di bar atas.
 definePageMeta({ layout: false });
-useHead({ title: 'Cari · Money Manager' });
+useHead({ title: 'Cari' });
 // iPad/desktop: tetap di dalam kerangka app (sidebar, dialog ubah transaksi)
 if (useBreakpoint().md.value) setPageLayout('app');
 

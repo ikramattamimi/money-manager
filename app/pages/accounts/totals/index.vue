@@ -19,7 +19,7 @@ import { formatRupiah } from '@/lib/format';
 // belum masuk total mana pun. Ketuk total = ubah (nama, tampil di Transaksi,
 // centang akun). Urutkan lewat tombol di judul grup. iPad/desktop: form di dialog.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Total akun · Money Manager' });
+useHead({ title: 'Total akun' });
 
 const { canEdit } = useActiveBook();
 const { accountTotals, totalViews, grouped, style, totalIdsOf } = useAccounts();

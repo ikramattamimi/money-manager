@@ -7,7 +7,7 @@ import { useAccounts } from '@/features/accounts/useAccounts';
 
 // Sesuaikan saldo sebagai halaman penuh di HP (iPad/desktop: dialog)
 definePageMeta({ layout: false });
-useHead({ title: 'Sesuaikan saldo · Money Manager' });
+useHead({ title: 'Sesuaikan saldo' });
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));

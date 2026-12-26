@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APP_NAME } from '#shared/brand';
 import LockScreen from '@/components/base/LockScreen.vue';
 import { useAuth } from '@/features/auth/useAuth';
 import { useLock } from '@/features/lock/useLock';
@@ -6,6 +7,11 @@ import { useLock } from '@/features/lock/useLock';
 // Kunci PIN menutupi semua halaman, termasuk halaman form tanpa layout
 const { isLoggedIn } = useAuth();
 const { locked } = useLock();
+
+// Halaman cukup menulis judulnya sendiri; nama app ditambahkan di sini
+useHead({
+  titleTemplate: (title) => (title && title !== APP_NAME ? `${title} · ${APP_NAME}` : APP_NAME),
+});
 </script>
 
 <template>

@@ -19,7 +19,7 @@ import { jakartaParts, MONTHS_SHORT } from '@/lib/time';
 // Simpan → progres → selesai dengan centang → Cocokkan saldo. File hanya
 // dikirim ke server untuk dibaca, tidak disimpan.
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Impor Realbyte · Money Manager' });
+useHead({ title: 'Impor Realbyte' });
 
 const { canEdit } = useActiveBook();
 const flow = useImportFlow();

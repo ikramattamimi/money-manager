@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { APP_NAME } from '#shared/brand';
 import type { Component } from 'vue';
-import { LogOut, Plus, Wallet } from '@lucide/vue';
+import { LogOut, Plus } from '@lucide/vue';
 import Avatar from '@/components/data/Avatar.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import { NAV_ITEMS, navHref } from '@/lib/navigation';
@@ -52,13 +53,9 @@ const ITEM =
     class="fixed inset-y-0 left-0 z-45 hidden w-[232px] flex-col gap-2.5 bg-card px-2.5 py-3 shadow-[0.5px_0_0_var(--sep)] xl:flex"
   >
     <div class="grid h-11 shrink-0 grid-cols-[2.5rem_1fr] items-center">
-      <span
-        class="grid size-8 place-items-center justify-self-center rounded-[9px] bg-primary text-primary-foreground"
-      >
-        <Wallet class="size-[18px]" stroke-width="2.2" aria-hidden="true" />
-      </span>
+      <img src="/icons/favicon.svg" alt="" class="size-8 justify-self-center" />
       <span class="flex min-w-0 flex-col leading-tight">
-        <b class="text-body font-semibold tracking-[-0.01em]">Money Manager</b>
+        <b class="text-body font-semibold tracking-[-0.01em]">{{ APP_NAME }}</b>
         <small class="truncate text-xs text-muted-foreground">Buku {{ bookName }}</small>
       </span>
     </div>

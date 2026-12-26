@@ -34,7 +34,7 @@ import { MONTHS_LONG, MONTHS_SHORT, periodOf, periodStartDate } from '@/lib/time
 // tombol Selisih = hanya daftar selisih per akun.
 // Geser isi = periode berikutnya/sebelumnya. Agregasi di database (RPC).
 definePageMeta({ layout: 'app' });
-useHead({ title: 'Statistik · Money Manager' });
+useHead({ title: 'Statistik' });
 
 const { period, bounds, monthStartDay } = useStatsPeriod();
 
