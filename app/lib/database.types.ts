@@ -1067,7 +1067,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      ai_refund_quota: { Args: Record<PropertyKey, never>; Returns: undefined }
       ai_take_quota: { Args: { p_limit: number }; Returns: number }
       book_member_list: {
         Args: { p_book_id: string }
@@ -1315,6 +1314,21 @@ export type Database = {
           category_id: string
           matches: number
           type: Database["public"]["Enums"]["transaction_type"]
+        }[]
+      }
+      take_invite_email_quota: {
+        Args: { p_invite_id: string }
+        Returns: {
+          blocked_by: string
+          granted: boolean
+        }[]
+      }
+      take_photo_quota: {
+        Args: { p_photos: number }
+        Returns: {
+          blocked_by: string
+          granted: boolean
+          quota_left: number
         }[]
       }
       years_overview: {

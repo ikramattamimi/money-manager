@@ -1,4 +1,3 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { dbError, type supabaseForUser } from './supabase';
 
@@ -22,29 +21,26 @@ export type InviteEmailQuota = z.infer<typeof inviteEmailQuotaSchema>;
 
 type UserClient = ReturnType<typeof supabaseForUser>;
 
-/**
- * Klien dipakai tanpa tipe database karena RPC ini belum ada di
- * database.types.ts; bentuk hasilnya diperiksa zod. Setelah migration dipasang
- * dan `pnpm db:types` dijalankan, cast ini bisa dihapus.
- */
-async function takeQuota<T>(
-  db: UserClient,
-  name: string,
-  args: Record<string, unknown>,
+/** Tunggu hasil RPC jatah; zod mempersempit blocked_by yang di tipe database cuma string */
+async function readQuota<T>(
+  request: PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>,
   schema: z.ZodType<T>,
 ): Promise<T> {
-  const { data, error } = await (db as unknown as SupabaseClient).rpc(name, args).single();
+  const { data, error } = await request;
   if (error) throw dbError(error);
   return schema.parse(data);
 }
 
 /** Ambil jatah untuk semua foto sekaligus, atau tidak sama sekali */
 export const takePhotoQuota = (db: UserClient, photos: number) =>
-  takeQuota(db, 'take_photo_quota', { p_photos: photos }, photoQuotaSchema);
+  readQuota(db.rpc('take_photo_quota', { p_photos: photos }).single(), photoQuotaSchema);
 
 /** Ambil jatah satu email undangan; alamat dan pemilik buku diperiksa database */
 export const takeInviteEmailQuota = (db: UserClient, inviteId: string) =>
-  takeQuota(db, 'take_invite_email_quota', { p_invite_id: inviteId }, inviteEmailQuotaSchema);
+  readQuota(
+    db.rpc('take_invite_email_quota', { p_invite_id: inviteId }).single(),
+    inviteEmailQuotaSchema,
+  );
 
 const PHOTO_QUOTA_OWNER = {
   user: 'Jatah baca fotomu',
