@@ -1,25 +1,24 @@
 <script setup lang="ts">
-import { ChevronRight, Layers, ListFilter, Search, Sigma } from '@lucide/vue';
+import { ChevronRight, Layers, ListFilter, Sigma } from '@lucide/vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
-import IconButton from '@/components/ios/IconButton.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
-import MonthNav from '@/components/ios/MonthNav.vue';
 import MonthPickerSheet from '@/components/ios/MonthPickerSheet.vue';
 import MonthSwipe from '@/components/ios/MonthSwipe.vue';
-import NavBar from '@/components/ios/NavBar.vue';
 import SectionHeader from '@/components/ios/SectionHeader.vue';
-import SubTabs from '@/components/ios/SubTabs.vue';
-import SummaryStrip from '@/components/ios/SummaryStrip.vue';
 import BulkTxBar from '@/components/money/BulkTxBar.vue';
 import DayGroup from '@/components/money/DayGroup.vue';
 import DaySheet from '@/components/money/DaySheet.vue';
 import MonthSummary from '@/components/money/MonthSummary.vue';
 import PendingRecurring from '@/components/money/PendingRecurring.vue';
 import TxCalendar from '@/components/money/TxCalendar.vue';
+import TxHead from '@/components/money/TxHead.vue';
 import TxRow from '@/components/money/TxRow.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
+import { budgetTotal, paceDays, paceLabel } from '@/features/budgets/pace';
+import { slotQuery, type BudgetSlot } from '@/features/budgets/period';
+import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { useCategories } from '@/features/categories/useCategories';
 import type { Transaction } from '@/features/transactions/api';
 import { summarize } from '@/features/transactions/effects';
@@ -43,8 +42,8 @@ import {
 import { formatRupiah, formatShort } from '@/lib/format';
 import { dayKey, jakartaParts, MONTHS_LONG, periodDays, periodRangeLabel } from '@/lib/time';
 
-// Tab Transaksi (mockup daily/calendar/weekly/monthly/summary): bar atas
-// Cari · ‹ bulan › · Filter, sub-tab lima tampilan, ringkasan tiga kolom.
+// Tab Transaksi: kepala bertopi (TxHead: bulan, sisa budget, tiga jumlah),
+// lalu salah satu dari lima tampilan.
 // Geser daftar = pindah bulan; kepala tanggal = catat di tanggal itu;
 // tahan baris = pilih banyak. Semua ukuran hanya menampilkan daftar; form catat
 // dibuka lewat tombol + (dialog di iPad/desktop).
@@ -139,6 +138,24 @@ function openWeek(w: WeekRow) {
   if (day) nextTick(() => document.getElementById(`day-${day.key}`)?.scrollIntoView());
 }
 
+// ---------- sisa budget di kepala ----------
+const budgetSlot = computed<BudgetSlot>(() => ({
+  period: 'monthly',
+  start: `${swipeKey.value}-01`,
+}));
+const budgetStatus = useBudgetStatus(budgetSlot);
+const budget = computed(() =>
+  budgetStatus.query.isPending.value ? undefined : budgetTotal(budgetStatus.views.value),
+);
+/** Hanya bulan berjalan yang punya laju: hari ini hari ke berapa dari periode */
+const pace = computed(() =>
+  budget.value
+    ? paceLabel(
+        paceDays(budget.value, periodKeys.value.indexOf(todayKey) + 1, periodKeys.value.length),
+      )
+    : '',
+);
+
 // ---------- bulanan dan tahunan ----------
 const { data: overview } = useMonthsOverview(year, scopeId);
 const months = computed(() =>
@@ -228,65 +245,32 @@ watch([highlight, list], ([id]) => {
 
 <template>
   <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-0 md:mt-0 md:flow-root md:overflow-clip md:rounded-2xl"
+    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:-mx-6 md:mt-0 xl:-mx-7 xl:-mt-5"
   >
-    <NavBar title="Transaksi">
-      <template #left>
-        <IconButton label="Cari" to="/search"><Search aria-hidden="true" /></IconButton>
-        <!-- Penyeimbang dua tombol kanan supaya bulan tetap di tengah -->
-        <span v-if="totalViews.length" class="size-11 shrink-0" aria-hidden="true" />
-      </template>
-      <template #center>
-        <MonthNav
-          :label="selected.label.value"
-          :long-label="selected.longLabel.value"
-          :hint="rangeHint"
-          :can-next="selected.canNext.value"
-          @prev="selected.shift(-1)"
-          @next="selected.shift(1)"
-          @pick="pickerOpen = true"
-        />
-      </template>
-      <template #right>
-        <!-- Cakupan: semua akun (bawaan) atau salah satu total akun -->
-        <IconButton
-          v-if="totalViews.length"
-          :label="scope ? `Cakupan: ${scope.name}` : 'Cakupan: semua akun'"
-          :accent="!!scope"
-          @click="scopeOpen = true"
-        >
-          <component :is="scope ? Sigma : Layers" aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          :label="filter.applied.value ? 'Filter aktif' : 'Filter'"
-          to="/filter"
-          class="relative"
-        >
-          <ListFilter aria-hidden="true" />
-          <span
-            v-if="filter.applied.value"
-            class="absolute right-2 top-2 size-2 rounded-full bg-primary-accent"
-            aria-hidden="true"
-          />
-        </IconButton>
-      </template>
-      <SubTabs v-model="view" :options="VIEWS" label="Tampilan transaksi" />
-      <!-- Nominal ikut menempel bersama header -->
-      <SummaryStrip
-        dense
-        :items="[
-          { label: 'Pemasukan', value: formatRupiah(summary.income), tone: 'inc' },
-          { label: 'Pengeluaran', value: formatRupiah(summary.expense), tone: 'exp' },
-          { label: 'Total', value: formatRupiah(summary.net) },
-        ]"
-      />
-    </NavBar>
+    <TxHead
+      v-model:view="view"
+      :views="VIEWS"
+      :label="selected.label.value"
+      :long-label="selected.longLabel.value"
+      :hint="rangeHint"
+      :can-next="selected.canNext.value"
+      :budget="budget"
+      :pace="pace"
+      :income="summary.income"
+      :expense="summary.expense"
+      :net="summary.net"
+      :scope="totalViews.length ? (scope?.name ?? null) : undefined"
+      :filtered="!!filter.applied.value"
+      :can-edit="canEdit"
+      :budget-path="`/stats/budget?${slotQuery(budgetSlot)}`"
+      @prev="selected.shift(-1)"
+      @next="selected.shift(1)"
+      @pick="pickerOpen = true"
+      @scope="scopeOpen = true"
+    />
 
     <!-- Total akun terpilih: ringkas dan bisa dilepas -->
-    <div
-      v-if="scope"
-      class="flex items-center gap-2 bg-primary-soft px-4 py-2 text-meta text-primary-accent"
-    >
+    <div v-if="scope" class="flex items-center gap-2 bg-fill px-[18px] py-2.5 text-label md:px-9">
       <Sigma class="size-4 shrink-0" stroke-width="2.6" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate">{{ scope.name }} · {{ formatRupiah(scope.sum) }}</span>
       <button type="button" class="font-semibold" @click="pickScope(null)">Semua akun</button>
@@ -295,7 +279,7 @@ watch([highlight, list], ([id]) => {
     <!-- Filter aktif: ringkas dan bisa dihapus -->
     <div
       v-if="filter.applied.value"
-      class="flex items-center gap-2 bg-primary-soft px-4 py-2 text-meta text-primary-accent"
+      class="flex items-center gap-2 bg-fill px-[18px] py-2.5 text-label md:px-9"
     >
       <ListFilter class="size-4 shrink-0" aria-hidden="true" />
       <span class="flex-1">Filter aktif: {{ list.length }} transaksi</span>
@@ -336,6 +320,7 @@ watch([highlight, list], ([id]) => {
           :day-key="d.key"
           :income="d.income"
           :expense="d.expense"
+          :month="monthStartDay > 1"
           :addable="canEdit && !selection.selecting.value"
           @add="addOn(d.key)"
         >
@@ -387,7 +372,7 @@ watch([highlight, list], ([id]) => {
           <span class="flex flex-col items-end gap-px text-amount font-semibold">
             <span class="text-inc">{{ formatRupiah(w.income) }}</span>
             <span class="text-exp">{{ formatRupiah(w.expense) }}</span>
-            <span>{{ formatRupiah(w.income - w.expense) }}</span>
+            <span class="text-muted-foreground">{{ formatRupiah(w.income - w.expense) }}</span>
           </span>
         </button>
       </div>
@@ -419,7 +404,7 @@ watch([highlight, list], ([id]) => {
               <span class="flex flex-col items-end gap-px text-amount font-semibold">
                 <span class="text-inc">{{ formatRupiah(m.income) }}</span>
                 <span class="text-exp">{{ formatRupiah(m.expense) }}</span>
-                <span>{{ formatRupiah(m.net) }}</span>
+                <span class="text-muted-foreground">{{ formatRupiah(m.net) }}</span>
               </span>
             </button>
             <template v-if="m.month === month">

@@ -19,7 +19,7 @@ const emit = defineEmits<{ open: [txId: string] }>();
         formatChange(selisih.net)
       }}</span>
     </template>
-    <div class="overflow-hidden rounded-[14px] bg-background">
+    <div class="overflow-hidden rounded-[14px] bg-surface-2">
       <GroupRow
         title="Uang keluar masuk"
         :subtitle="`Setoran − penarikan, ${period}`"
@@ -30,7 +30,7 @@ const emit = defineEmits<{ open: [txId: string] }>();
     <div
       v-for="l in selisih.lines"
       :key="l.key"
-      class="mt-2.5 overflow-hidden rounded-[14px] bg-background"
+      class="mt-2.5 overflow-hidden rounded-[14px] bg-surface-2"
     >
       <GroupRow
         :title="l.label"

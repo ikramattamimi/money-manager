@@ -12,9 +12,9 @@ export default defineNuxtConfig({
 
   modules: ['@nuxt/eslint', '@nuxt/fonts', 'shadcn-nuxt', '@vite-pwa/nuxt'],
 
-  // Font sistem (SF) di perangkat Apple; Inter di-host sendiri untuk Windows/Android
+  // Gabarito untuk semua perangkat, di-host sendiri (diunduh dari Google saat build)
   fonts: {
-    families: [{ name: 'Inter', provider: 'google', weights: ['400 800'] }],
+    families: [{ name: 'Gabarito', provider: 'google', weights: ['400 900'], styles: ['normal'] }],
   },
 
   css: ['~/assets/css/main.css'],
@@ -51,7 +51,7 @@ export default defineNuxtConfig({
         { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
         { name: 'apple-mobile-web-app-title', content: APP_NAME },
         // Diperbarui useTheme sesuai tema aktif
-        { name: 'theme-color', content: '#f2f2f7' },
+        { name: 'theme-color', content: '#fffdf9' },
       ],
       link: [
         { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
@@ -94,8 +94,8 @@ export default defineNuxtConfig({
       scope: '/',
       display: 'standalone',
       orientation: 'portrait',
-      background_color: '#f2f2f7',
-      theme_color: '#f2f2f7',
+      background_color: '#fffdf9',
+      theme_color: '#fffdf9',
       icons: [
         { src: '/icons/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
         { src: '/icons/pwa-512x512.png', sizes: '512x512', type: 'image/png' },

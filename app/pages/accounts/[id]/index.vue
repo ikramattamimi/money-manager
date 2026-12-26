@@ -33,7 +33,7 @@ import { groupByDay } from '@/features/transactions/grouping';
 import { useTxDisplay } from '@/features/transactions/useTxDisplay';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
 import { useMonthTransactions } from '@/features/transactions/useTransactions';
-import { formatChange, formatRupiah } from '@/lib/format';
+import { formatChange, formatPlain, formatRupiah } from '@/lib/format';
 import { dayKey, jakartaParts, MONTHS_LONG, MONTHS_SHORT, periodRangeLabel } from '@/lib/time';
 
 // Rincian akun (mockup account-detail / card-detail): ‹ Akun, nama, pensil =
@@ -320,6 +320,7 @@ function openForm() {
           :day-key="d.key"
           :income="d.income"
           :expense="d.expense"
+          :month="monthStartDay > 1"
           :addable="canEdit"
           @add="addOn(d.key)"
         >
@@ -328,7 +329,7 @@ function openForm() {
             :id="t.id"
             :key="t.id"
             v-bind="rowView(t, id)"
-            :balance="running?.has(t.id) ? formatRupiah(running.get(t.id)!) : undefined"
+            :balance="running?.has(t.id) ? formatPlain(running.get(t.id)!) : undefined"
             :selectable="false"
             @open="editor.edit(t)"
           />

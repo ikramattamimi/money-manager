@@ -250,7 +250,7 @@ async function askDelete() {
           type="button"
           :class="[
             'press h-12 rounded-xl text-body font-semibold',
-            i === 9 ? 'bg-primary text-primary-foreground' : 'bg-fill',
+            i === 9 ? 'bg-foreground text-background' : 'bg-fill',
           ]"
           @click="sheetOpen = false"
         >

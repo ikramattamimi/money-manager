@@ -4,7 +4,7 @@ import { formatShort } from '@/lib/format';
 import { MONTHS_LONG, MONTHS_SHORT } from '@/lib/time';
 
 // Kalender bulan (mockup .cal/.cc): masuk, keluar, dan selisih per hari.
-// Sabtu biru, Minggu merah, hari ini dalam lingkaran aksen. Ketuk tanggal =
+// Minggu merah, hari ini dalam lingkaran tinta. Ketuk tanggal =
 // lembar hari itu (daftar + catat). Periode bisa melewati dua bulan kalau
 // buku tidak mulai tanggal 1; tanggal 1 bulan berikutnya diberi nama bulan.
 const props = defineProps<{ days: string[]; sums: Record<string, Sums>; today: string }>();
@@ -16,8 +16,8 @@ const HEADS = [
   { l: 'Rab' },
   { l: 'Kam' },
   { l: 'Jum' },
-  { l: 'Sab', cls: 'text-primary-accent' },
-  { l: 'Min', cls: 'text-exp' },
+  { l: 'Sab' },
+  { l: 'Min', cls: 'text-bad' },
 ];
 const offset = computed(() => (props.days[0] ? mondayOffset(props.days[0]) : 0));
 const cells = computed(() =>
@@ -30,7 +30,7 @@ const cells = computed(() =>
       key,
       label: i > 0 && d === 1 ? `1 ${MONTHS_SHORT[Number(key.slice(5, 7)) - 1]}` : String(d),
       aria: `${d} ${MONTHS_LONG[Number(key.slice(5, 7)) - 1]}`,
-      tone: wd === 6 ? 'text-primary-accent' : wd === 0 ? 'text-exp' : '',
+      tone: wd === 0 ? 'text-bad' : '',
       today: key === props.today,
       inc: s?.income ? formatShort(s.income, true) : '',
       exp: s?.expense ? formatShort(s.expense, true) : '',
@@ -68,7 +68,7 @@ const cells = computed(() =>
           :class="[
             'mb-auto text-left text-meta font-semibold',
             c.today
-              ? 'grid size-[21px] place-items-center rounded-full bg-primary text-primary-foreground'
+              ? 'grid size-[21px] place-items-center rounded-full bg-foreground text-background'
               : ['pl-0.5', c.tone],
           ]"
           >{{ c.label }}</span
@@ -79,9 +79,10 @@ const cells = computed(() =>
         <small class="text-[9.5px] font-semibold leading-[1.2] tracking-[-0.03em] text-exp">{{
           c.exp
         }}</small>
-        <small class="text-[9.5px] font-semibold leading-[1.2] tracking-[-0.03em]">{{
-          c.net
-        }}</small>
+        <small
+          class="text-[9.5px] font-semibold leading-[1.2] tracking-[-0.03em] text-muted-foreground"
+          >{{ c.net }}</small
+        >
       </button>
     </div>
   </div>

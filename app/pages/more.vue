@@ -189,7 +189,7 @@ async function logout() {
         <GroupRow to="/settings/books" chevron class="min-h-[72px]" :inset="80">
           <template #icon>
             <span
-              class="grid size-[52px] shrink-0 place-items-center rounded-full bg-primary text-sheet font-bold text-primary-foreground"
+              class="grid size-[52px] shrink-0 place-items-center rounded-full bg-foreground text-sheet font-bold text-background"
               aria-hidden="true"
             >
               {{ (book?.name ?? '?').slice(0, 2).toUpperCase() }}
@@ -232,7 +232,7 @@ async function logout() {
       <GroupedList class="mt-[18px]">
         <GroupRow @click="logout">
           <template #icon><ToneIcon :icon="LogOut" tone="red" size="sm" solid /></template>
-          <b class="text-row font-medium text-exp">Keluar</b>
+          <b class="text-row font-medium text-bad">Keluar</b>
         </GroupRow>
       </GroupedList>
     </div>

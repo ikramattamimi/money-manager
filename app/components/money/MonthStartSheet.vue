@@ -38,7 +38,7 @@ function save() {
         :aria-checked="day === d"
         :class="[
           'ms-day grid h-10 place-items-center rounded-[10px] text-body font-semibold',
-          day === d ? 'bg-primary text-primary-foreground' : 'bg-fill text-foreground',
+          day === d ? 'bg-foreground text-background' : 'bg-fill text-foreground',
         ]"
         @click="day = d"
       >

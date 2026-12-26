@@ -12,8 +12,10 @@ withDefaults(
     canNext?: boolean;
     /** Kata untuk label pembaca layar tombol ‹ › ("Bulan", "Periode") */
     unit?: string;
+    /** Judul 19px (22px di iPad dan desktop), untuk kepala Transaksi */
+    large?: boolean;
   }>(),
-  { longLabel: undefined, hint: '', canNext: true, unit: 'Bulan' },
+  { longLabel: undefined, hint: '', canNext: true, unit: 'Bulan', large: false },
 );
 const emit = defineEmits<{ prev: []; next: []; pick: [] }>();
 </script>
@@ -31,15 +33,27 @@ const emit = defineEmits<{ prev: []; next: []; pick: [] }>();
     <button
       type="button"
       :aria-label="`Pilih ${unit.toLowerCase()}, ${longLabel ?? label}`"
-      class="flex min-w-[104px] max-w-[190px] flex-col items-center rounded-[9px] px-2 py-1 active:bg-fill-press"
+      :class="[
+        'flex max-w-[190px] flex-col items-center rounded-xl px-1.5 py-1 active:bg-fill-press',
+        large ? 'min-w-0' : 'min-w-[104px]',
+      ]"
       @click="emit('pick')"
     >
       <span
-        class="flex max-w-full items-center gap-1.5 text-bar font-semibold tracking-[-0.02em]"
+        :class="[
+          'flex max-w-full items-center gap-1.5 tracking-[-0.01em]',
+          large
+            ? 'text-[19px] font-bold leading-snug max-[376px]:text-bar md:text-[22px] md:font-extrabold'
+            : 'text-bar font-bold',
+        ]"
         aria-live="polite"
       >
         <span class="truncate">{{ label }}</span>
-        <ChevronDown class="size-3.5 shrink-0 text-ter" stroke-width="3" aria-hidden="true" />
+        <ChevronDown
+          class="size-3.5 shrink-0 text-muted-foreground"
+          stroke-width="3"
+          aria-hidden="true"
+        />
       </span>
       <small v-if="hint" class="-mt-0.5 text-2xs leading-tight text-muted-foreground">{{
         hint

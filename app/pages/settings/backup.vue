@@ -176,7 +176,7 @@ async function restore() {
           aria-valuemax="100"
         >
           <i
-            class="restore-bar block h-full origin-left rounded-full bg-primary"
+            class="restore-bar block h-full origin-left rounded-full bg-foreground"
             :style="{ transform: `scaleX(${progress})` }"
           />
         </div>

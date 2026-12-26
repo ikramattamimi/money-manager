@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Chip bulat (mockup .chip): isian abu; `on` = aksen lembut, `danger` = merah
+// Chip bulat (mockup .chip): isian abu; `on` = isi tinta, `danger` = merah
 // lembut. Jadi tombol kalau ada @click, selain itu label statis.
 const props = withDefaults(defineProps<{ on?: boolean; danger?: boolean; size?: 'sm' | 'lg' }>(), {
   on: false,
@@ -19,9 +19,9 @@ const tag = computed(() => (attrs.onClick ? 'button' : 'span'));
       'ios-chip inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full font-semibold',
       props.size === 'lg' ? 'h-[38px] px-4 text-body' : 'h-[30px] px-[11px] text-meta',
       props.danger
-        ? 'bg-bad-soft text-exp'
+        ? 'bg-bad-soft text-bad'
         : props.on
-          ? 'bg-primary-soft text-primary-accent'
+          ? 'bg-foreground text-background'
           : 'bg-fill text-foreground',
       tag === 'button' && 'active:scale-95',
     ]"

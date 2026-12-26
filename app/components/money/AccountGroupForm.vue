@@ -151,7 +151,7 @@ const OPTION =
         </label>
       </GroupRow>
     </div>
-    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-exp" role="alert">
+    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-bad" role="alert">
       {{ error }}
     </p>
 

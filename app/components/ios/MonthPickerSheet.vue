@@ -71,7 +71,7 @@ function pick(y: number, m: number) {
         :disabled="mo.disabled"
         :class="[
           'month-cell h-12 rounded-xl text-body font-semibold active:scale-95 disabled:opacity-30',
-          mo.on ? 'bg-primary text-primary-foreground' : 'bg-fill',
+          mo.on ? 'bg-foreground text-background' : 'bg-fill',
           mo.now && !mo.on && 'shadow-[inset_0_0_0_1.5px_var(--primary-accent)]',
         ]"
         @click="pick(shownYear, mo.m)"

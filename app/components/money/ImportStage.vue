@@ -57,7 +57,7 @@ withDefaults(
       role="progressbar"
       :aria-label="title"
     >
-      <i class="imp-prog block h-full rounded-full bg-primary" />
+      <i class="imp-prog block h-full rounded-full bg-foreground" />
     </div>
     <p v-if="text" class="m-0 max-w-[320px] text-label leading-[1.45] text-muted-foreground">
       {{ text }}

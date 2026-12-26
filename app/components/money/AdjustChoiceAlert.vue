@@ -51,10 +51,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         </p>
       </div>
       <div class="flex flex-col border-t text-row">
-        <button type="button" class="py-3 font-semibold text-primary" @click="choose(true)">
+        <button type="button" class="py-3 font-semibold text-primary-accent" @click="choose(true)">
           Catat sebagai {{ kind }}
         </button>
-        <button type="button" class="border-t py-3 text-primary" @click="choose(false)">
+        <button type="button" class="border-t py-3 text-primary-accent" @click="choose(false)">
           Koreksi saldo saja
         </button>
         <button type="button" class="border-t py-3 text-muted-foreground" @click="open = false">

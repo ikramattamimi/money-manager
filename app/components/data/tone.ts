@@ -78,7 +78,7 @@ const map = (source: Record<IosTone, string>) =>
 /** Ikon di kotak lembut */
 export const TONE_CLASS: Record<Tone, string> = {
   ...map(SOFT),
-  // Aksen app mengikuti --primary, bukan biru sistem
+  // primary = tinta app, bukan biru sistem
   primary: 'bg-primary-soft text-primary-accent',
   neutral: 'bg-fill text-muted-foreground',
 };

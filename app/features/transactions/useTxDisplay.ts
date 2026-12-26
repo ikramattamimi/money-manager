@@ -2,7 +2,8 @@ import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useBookMembers } from '@/features/books/useBookAdmin';
 import { useCategories } from '@/features/categories/useCategories';
-import { formatRupiah } from '@/lib/format';
+import { asTone } from '@/features/categories/icons';
+import { formatPlain, formatRupiah } from '@/lib/format';
 import { formatTime } from '@/lib/time';
 import type { Transaction } from './api';
 import { netAmount } from './effects';
@@ -49,7 +50,7 @@ export function useTxDisplay() {
           ? `${linkNote} · ${accounts.name(t.account_id)}`
           : `${name} · ${accounts.name(t.account_id)}`;
 
-    // Di detail akun, transfer dilihat dari sisi akun itu: keluar merah, masuk biru
+    // Di detail akun, transfer dilihat dari sisi akun itu: keluar atau masuk
     let kind: 'income' | 'expense' | 'transfer' = t.is_adjustment ? 'transfer' : t.type;
     let sign: string = SIGN[t.type];
     if (perspectiveAccountId && t.type === 'transfer') {
@@ -61,8 +62,8 @@ export function useTxDisplay() {
     return {
       title: t.note || name,
       subtitle,
-      amount: sign + formatRupiah(net),
-      was: linked.length ? formatRupiah(t.amount) : undefined,
+      amount: sign + formatPlain(net),
+      was: linked.length ? formatPlain(t.amount) : undefined,
       kind,
       meta: [
         formatTime(t.occurred_at),
@@ -75,8 +76,9 @@ export function useTxDisplay() {
   }
 
   /**
-   * Baris gaya Realbyte/mockup (.ti): kolom kategori (induk + sub), catatan +
-   * akun, nominal tanpa tanda berwarna. Transfer: "Transfer", akun asal → tujuan.
+   * Isi TxRow: koin sewarna kategori induk, catatan, kategori (induk + sub),
+   * akun, nominal tanpa "Rp" (hanya pemasukan yang bertanda "+").
+   * Transfer: "Transfer", akun asal → tujuan.
    */
   function rowView(t: Transaction, perspectiveAccountId?: string) {
     const base = rowProps(t, perspectiveAccountId);
@@ -99,9 +101,11 @@ export function useTxDisplay() {
       title: base.title,
       desc: t.description,
       acct: [acct, base.meta.split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · '),
-      amount: base.amount.replace(/^[+−]/, ''),
+      amount: base.amount.replace(/^−/, ''),
       was: base.was,
       tone,
+      mark: t.is_adjustment ? ('neutral' as const) : asTone((parent ?? c)?.tone),
+      transfer: t.type === 'transfer' && !t.is_adjustment,
     };
   }
 

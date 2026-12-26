@@ -241,9 +241,9 @@ function openForm(category: Category | null) {
               <span class="grid size-[30px] shrink-0 place-items-center" aria-hidden="true">
                 <span
                   :class="[
-                    'grid size-6 place-items-center rounded-full border-[1.6px] text-white',
+                    'grid size-6 place-items-center rounded-full border-[1.6px] text-background',
                     selected.includes(c.id)
-                      ? 'border-transparent bg-primary'
+                      ? 'border-transparent bg-foreground'
                       : 'border-[var(--chevron)]',
                   ]"
                   ><Check v-if="selected.includes(c.id)" class="size-[13px]" stroke-width="3.4"
@@ -309,7 +309,7 @@ function openForm(category: Category | null) {
     </div>
 
     <IosSheet v-model:open="parentPicker" :title="`Jadikan ${chosen.length} kategori sub dari`">
-      <div class="overflow-hidden rounded-group bg-background">
+      <div class="overflow-hidden rounded-group bg-surface-2">
         <GroupRow
           v-for="p in parentChoices"
           :key="p.id"

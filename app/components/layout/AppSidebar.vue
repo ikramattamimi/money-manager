@@ -2,14 +2,14 @@
 import { APP_NAME } from '#shared/brand';
 import type { Component } from 'vue';
 import { LogOut, Plus } from '@lucide/vue';
+import AppIcon from '@/components/base/AppIcon.vue';
 import Avatar from '@/components/data/Avatar.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import { NAV_ITEMS, navHref } from '@/lib/navigation';
 import type { ThemePreference } from '@/composables/useTheme';
 
-// Sidebar desktop (>= 1180px) gaya sidebar iPadOS/macOS: latar kartu solid,
-// baris dengan sorotan aksen lembut, tombol Catat transaksi dengan pintasan N,
-// pilihan tema, profil.
+// Sidebar desktop (>= 1180px): latar isian, tab aktif jadi pil tinta, tombol
+// Catat transaksi merah dengan pintasan N, pilihan tema, profil.
 export interface SidebarExtra {
   label: string;
   icon: Component;
@@ -44,32 +44,31 @@ const THEMES = [
 const NuxtLink = resolveComponent('NuxtLink');
 
 const ITEM =
-  'grid h-10 w-full grid-cols-[2.5rem_1fr_auto] items-center rounded-[10px] text-body font-medium text-foreground transition-[background-color] duration-[120ms] hover:bg-fill-press active:bg-fill-press focus-visible:outline-2 focus-visible:outline-primary-accent [&_svg]:size-[19px] [&_svg]:justify-self-center [&_svg]:text-primary-accent';
+  'flex h-11 w-full shrink-0 items-center gap-3 rounded-full px-4 text-left font-medium text-foreground transition-[background-color] duration-[120ms] hover:bg-[var(--sidebar-press)] active:bg-[var(--sidebar-press)] focus-visible:outline-2 focus-visible:outline-primary-accent [&_svg]:size-5 [&_svg]:shrink-0';
 </script>
 
 <template>
   <aside
     aria-label="Navigasi utama"
-    class="fixed inset-y-0 left-0 z-45 hidden w-[232px] flex-col gap-2.5 bg-card px-2.5 py-3 shadow-[0.5px_0_0_var(--sep)] xl:flex"
+    class="fixed inset-y-0 left-0 z-45 hidden w-[232px] flex-col bg-fill px-3 pb-3 pt-5 xl:flex"
   >
-    <div class="grid h-11 shrink-0 grid-cols-[2.5rem_1fr] items-center">
-      <img src="/icons/favicon.svg" alt="" class="size-8 justify-self-center" />
+    <div class="flex shrink-0 items-center gap-[11px] px-1.5 pb-4">
+      <AppIcon class="size-11" />
       <span class="flex min-w-0 flex-col leading-tight">
-        <b class="text-body font-semibold tracking-[-0.01em]">{{ APP_NAME }}</b>
-        <small class="truncate text-xs text-muted-foreground">Buku {{ bookName }}</small>
+        <b class="text-xl font-extrabold leading-tight">{{ APP_NAME }}</b>
+        <small class="truncate text-label text-muted-foreground">Buku {{ bookName }}</small>
       </span>
     </div>
 
     <button
       v-if="canAdd !== false"
       type="button"
-      class="press mx-0.5 mb-1.5 mt-1 flex h-10 items-center justify-center gap-1.5 rounded-[11px] bg-primary text-body font-semibold text-primary-foreground"
+      class="press mb-3.5 flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-primary px-[18px] text-left text-bar font-bold text-primary-foreground"
       @click="emit('add')"
     >
-      <Plus class="size-[18px]" stroke-width="2.4" aria-hidden="true" />Catat transaksi
-      <kbd class="rounded bg-primary-foreground/20 px-1.5 py-px font-mono text-2xs font-semibold"
-        >N</kbd
-      >
+      <Plus class="size-5" stroke-width="3" aria-hidden="true" />
+      <span class="flex-1">Catat transaksi</span>
+      <kbd class="font-sans text-label font-semibold">N</kbd>
     </button>
 
     <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto [scrollbar-width:none]">
@@ -80,17 +79,14 @@ const ITEM =
         :aria-current="item.key === active ? 'page' : undefined"
         :class="[
           ITEM,
-          'aria-[current=page]:bg-[var(--tab-on)] aria-[current=page]:font-semibold aria-[current=page]:text-primary-accent',
+          'text-bar aria-[current=page]:bg-[var(--tab-on)] aria-[current=page]:font-bold aria-[current=page]:text-[var(--tab-on-ink)]',
         ]"
       >
-        <component :is="item.icon" aria-hidden="true" />
+        <component :is="item.icon" stroke-width="2.1" aria-hidden="true" />
         {{ item.label }}
-        <span />
       </NuxtLink>
       <template v-if="extras?.length">
-        <div
-          class="px-3 pb-1 pt-4 text-2xs font-semibold uppercase tracking-[0.04em] text-muted-foreground"
-        >
+        <div class="shrink-0 px-4 pb-1 pt-[18px] text-label font-semibold text-muted-foreground">
           Input cepat
         </div>
         <component
@@ -99,11 +95,11 @@ const ITEM =
           :key="extra.label"
           :type="extra.to ? undefined : 'button'"
           :to="extra.to"
-          :class="ITEM"
+          :class="[ITEM, 'text-row']"
         >
-          <component :is="extra.icon" aria-hidden="true" />
-          <span class="text-left">{{ extra.label }}</span>
-          <small v-if="extra.count" class="mr-2.5 text-xs text-muted-foreground">{{
+          <component :is="extra.icon" stroke-width="2.1" aria-hidden="true" />
+          <span class="flex-1">{{ extra.label }}</span>
+          <small v-if="extra.count" class="text-label text-muted-foreground">{{
             extra.count
           }}</small>
         </component>
@@ -111,8 +107,8 @@ const ITEM =
     </nav>
 
     <div class="flex shrink-0 flex-col gap-2">
-      <Segmented v-model="theme" :options="THEMES" label="Tema" class="mx-0.5" />
-      <div class="grid h-12 grid-cols-[2.75rem_1fr_auto] items-center rounded-xl bg-background">
+      <Segmented v-model="theme" quiet :options="THEMES" label="Tema" />
+      <div class="grid h-14 grid-cols-[2.75rem_1fr_auto] items-center">
         <NuxtLink
           to="/settings/profile"
           class="col-span-2 grid grid-cols-[2.75rem_1fr] items-center rounded-xl focus-visible:outline-2 focus-visible:outline-primary-accent"
@@ -121,21 +117,21 @@ const ITEM =
           <Avatar
             :name="userName"
             :url="userAvatar"
-            size="sm"
-            class="justify-self-center bg-primary text-primary-foreground"
+            size="md"
+            class="justify-self-center bg-foreground text-background"
           />
           <span class="flex min-w-0 flex-col leading-tight">
-            <b class="truncate text-meta font-semibold">{{ userName }}</b>
-            <small class="truncate text-xs text-muted-foreground">{{ userRole }}</small>
+            <b class="truncate text-row font-bold leading-tight">{{ userName }}</b>
+            <small class="truncate text-label text-muted-foreground">{{ userRole }}</small>
           </span>
         </NuxtLink>
         <button
           type="button"
           aria-label="Keluar"
-          class="press press-icon mr-1.5 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-fill-press hover:text-foreground"
+          class="press press-icon grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-[var(--sidebar-press)] hover:text-foreground"
           @click="emit('logout')"
         >
-          <LogOut class="size-4" aria-hidden="true" />
+          <LogOut class="size-[19px]" aria-hidden="true" />
         </button>
       </div>
     </div>

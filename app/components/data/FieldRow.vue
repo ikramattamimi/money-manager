@@ -35,6 +35,6 @@ function focusField() {
         <slot />
       </span>
     </span>
-    <span v-if="error" class="text-meta text-exp" role="alert">{{ error }}</span>
+    <span v-if="error" class="text-meta text-bad" role="alert">{{ error }}</span>
   </GroupRow>
 </template>

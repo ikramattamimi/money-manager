@@ -33,6 +33,7 @@ export const MONTHS_LONG = [
   'Desember',
 ];
 export const DAYS_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+export const DAYS_LONG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 export interface JakartaParts {
   year: number;

@@ -189,7 +189,7 @@ const showErrors = ref(false);
     >
       <p
         v-if="flow.preview.error.value"
-        class="m-0 flex items-start gap-1.5 self-stretch rounded-xl bg-bad-soft px-3 py-2 text-left text-meta text-exp"
+        class="m-0 flex items-start gap-1.5 self-stretch rounded-xl bg-bad-soft px-3 py-2 text-left text-meta text-bad"
         role="alert"
       >
         <CircleAlert class="mt-px size-4 shrink-0" aria-hidden="true" />
@@ -270,7 +270,7 @@ const showErrors = ref(false);
               :class="[
                 'imp-kind h-[30px] rounded-full px-3 text-meta font-semibold',
                 kinds[a.name.toLowerCase()] === k
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-foreground text-background'
                   : 'bg-fill text-foreground',
               ]"
               @click="kinds[a.name.toLowerCase()] = k"
@@ -349,7 +349,7 @@ const showErrors = ref(false);
 
       <p
         v-if="flow.commit.error.value"
-        class="mx-4 mt-3 flex items-start gap-1.5 rounded-xl bg-bad-soft px-3 py-2 text-meta text-exp"
+        class="mx-4 mt-3 flex items-start gap-1.5 rounded-xl bg-bad-soft px-3 py-2 text-meta text-bad"
         role="alert"
       >
         <CircleAlert class="mt-px size-4 shrink-0" aria-hidden="true" />

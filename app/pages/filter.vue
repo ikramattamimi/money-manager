@@ -161,7 +161,7 @@ function applyFilter() {
             :class="[
               'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
               isOn(r.id)
-                ? 'border-primary bg-primary text-primary-foreground'
+                ? 'border-foreground bg-foreground text-background'
                 : 'border-chevron text-transparent',
             ]"
             aria-hidden="true"

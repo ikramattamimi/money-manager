@@ -1,4 +1,4 @@
-import { DAYS_SHORT, MONTHS_SHORT, dayKey } from '@/lib/time';
+import { DAYS_LONG, DAYS_SHORT, MONTHS_SHORT, dayKey } from '@/lib/time';
 import type { Transaction } from './api';
 import { netAmount } from './effects';
 
@@ -62,14 +62,15 @@ export function weekdayOf(key: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** Bagian kepala hari: "30", "Kam", "10/2026", nada hari (Sabtu biru, Minggu merah) */
+/** Bagian kepala hari: 31, "Sab", "Sabtu", "Okt 2026", hari Minggu (merah) atau bukan */
 export function dayParts(key: string) {
   const wd = weekdayOf(key);
   return {
     num: Number(key.slice(8)),
     weekday: DAYS_SHORT[wd]!,
-    monthYear: `${key.slice(5, 7)}/${key.slice(0, 4)}`,
-    tone: wd === 6 ? ('sat' as const) : wd === 0 ? ('sun' as const) : null,
+    weekdayLong: DAYS_LONG[wd]!,
+    monthYear: `${MONTHS_SHORT[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`,
+    sunday: wd === 0,
   };
 }
 

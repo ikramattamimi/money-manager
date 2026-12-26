@@ -77,7 +77,7 @@ async function switchAccount() {
 
       <template v-else>
         <span
-          class="mb-1 grid size-16 place-items-center rounded-[18px] bg-primary text-primary-foreground"
+          class="mb-1 grid size-16 place-items-center rounded-[18px] bg-foreground text-background"
           aria-hidden="true"
         >
           <BookOpen class="size-[30px]" stroke-width="1.9" />
@@ -122,7 +122,7 @@ async function switchAccount() {
           <IosButton block class="mt-2" :disabled="accepting" @click="accept">
             {{ accepting ? 'Menerima…' : 'Terima undangan' }}
           </IosButton>
-          <p v-if="acceptError" class="m-0 text-meta text-exp" role="alert">{{ acceptError }}</p>
+          <p v-if="acceptError" class="m-0 text-meta text-bad" role="alert">{{ acceptError }}</p>
         </template>
 
         <IosButton v-if="invite.status !== 'open'" block variant="gray" to="/">Buka app</IosButton>

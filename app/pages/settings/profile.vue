@@ -105,7 +105,7 @@ async function savePassword() {
             :class="uploading ? 'opacity-50' : ''"
           />
           <span
-            class="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_0_0_3px_var(--background)]"
+            class="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full bg-foreground text-background shadow-[0_0_0_3px_var(--background)]"
           >
             <Camera class="size-4" aria-hidden="true" />
           </span>
@@ -124,7 +124,7 @@ async function savePassword() {
           <button
             v-if="profile.avatarUrl.value"
             type="button"
-            class="py-1 text-body text-exp active:opacity-50 disabled:opacity-40"
+            class="py-1 text-body text-bad active:opacity-50 disabled:opacity-40"
             :disabled="mutations.remove.isPending.value"
             @click="removePhoto"
           >
@@ -201,7 +201,7 @@ async function savePassword() {
             />
           </FieldRow>
           <GroupRow v-if="passwordError">
-            <span class="text-meta text-exp" role="alert">{{ passwordError }}</span>
+            <span class="text-meta text-bad" role="alert">{{ passwordError }}</span>
           </GroupRow>
         </GroupedList>
         <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">

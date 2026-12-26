@@ -2,7 +2,7 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 
 const STORAGE_KEY = 'mm-theme';
 // Sama dengan --background di tokens.css
-const THEME_COLOR = { light: '#f2f2f7', dark: '#000000' } as const;
+const THEME_COLOR = { light: '#fffdf9', dark: '#1d1c24' } as const;
 
 /**
  * Pilihan tema per perangkat. "Sistem" mengikuti prefers-color-scheme dan

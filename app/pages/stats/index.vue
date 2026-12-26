@@ -2,7 +2,7 @@
 import { ChevronDown, ChevronRight } from '@lucide/vue';
 import Donut from '@/components/charts/Donut.vue';
 import TrendBars from '@/components/charts/TrendBars.vue';
-import { IOS_TONE } from '@/components/data/tone';
+import { TONE_CLASS } from '@/components/data/tone';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IconButton from '@/components/ios/IconButton.vue';
@@ -305,8 +305,10 @@ const noteRows = computed(() => {
               @click="openCategory(s.id)"
             >
               <span
-                class="grid h-6 min-w-11 place-items-center rounded-[7px] text-xs font-bold text-white"
-                :style="{ background: `var(--tone-${IOS_TONE[s.tone]})` }"
+                :class="[
+                  'grid h-6 min-w-11 place-items-center rounded-full text-xs font-bold',
+                  TONE_CLASS[s.tone],
+                ]"
                 >{{ percent(s.value) }}%</span
               >
               <b class="min-w-0 flex-1 truncate text-label font-medium">{{ s.label }}</b>
@@ -459,7 +461,7 @@ const noteRows = computed(() => {
           :aria-pressed="bounds.label === String(y)"
           :class="[
             'year-cell h-12 rounded-xl text-label font-semibold active:scale-95',
-            bounds.label === String(y) ? 'bg-primary text-primary-foreground' : 'bg-fill',
+            bounds.label === String(y) ? 'bg-foreground text-background' : 'bg-fill',
           ]"
           @click="pickYear(y)"
         >

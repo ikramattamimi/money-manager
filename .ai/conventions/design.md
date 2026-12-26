@@ -1,8 +1,10 @@
 # Konvensi Desain
 
-Acuan visual: mockup iOS di `design/ios/` (kanvas
-https://claude.ai/artifact/1PuG9FdKyAr1W8FA4bpHcm), rencana di
-`.ai/plans/redesign-ios/`. Token dan komponen ada di `app/`, katalognya di
+Acuan visual: arah **Topi**, diturunkan dari ikon koin bertopi (kanvas "Desain
+Duitektif", https://claude.ai/artifact/2UvHFfHsMaPZWpkjRDWk3B). Warna, huruf, ikon,
+dan layar Transaksi Harian sudah memakainya; layar lain baru ikut warna dan
+hurufnya. Navigasi, gestur, dan gerak tetap dari mockup iOS di `design/ios/`
+(rencana di `.ai/plans/redesign-ios/`). Token dan komponen ada di `app/`, katalognya di
 `/prototype/ui` dan `/prototype/tokens`. Halaman yang belum digambar ulang
 masih memakai komponen tema lama (`PageHeader`, kaca opnamix) sampai fasenya
 (R3–R7); komponen itu dihapus di R8.
@@ -10,9 +12,13 @@ masih memakai komponen tema lama (`PageHeader`, kaca opnamix) sampai fasenya
 ## Token
 
 Semua warna, radius, bayangan, dan kurva gerak berasal dari
-`app/assets/css/tokens.css`. Mode terang = nilai mockup (`ios.css` `.app`), mode
-gelap = warna sistem iOS dark grouped dengan kontras teks ≥ 4,5:1. Jangan menulis
-nilai literal di komponen atau halaman.
+`app/assets/css/tokens.css`: krem dan tinta bertukar tempat di mode gelap, kontras
+teks ≥ 4,5:1 di keduanya. Jangan menulis nilai literal di komponen atau halaman.
+
+- **Satu latar rata per layar**: halaman, kartu, dan grup sewarna. Pemisahnya
+  garis `--sep` dan jarak, bukan kotak berbeda warna.
+- **Merah hanya untuk** tombol utama, hari Minggu, kesalahan, dan lewat budget.
+  Pilihan yang aktif memakai tinta (`bg-foreground text-background`).
 
 | Kebutuhan | Pakai |
 |---|---|
@@ -24,13 +30,15 @@ nilai literal di komponen atau halaman.
 | Isi tombol utama | `bg-primary` + `text-primary-foreground` |
 | Teks, ikon, fokus beraksen | `text-primary-accent` (lebih terang di mode gelap) |
 | Latar lembut aksen | `bg-primary-soft` + `text-primary-accent` |
-| Nominal | Pemasukan `text-inc`, pengeluaran `text-exp`, transfer `text-muted-foreground`. Angka sudah `tabular-nums` dari `body` |
-| Status | `ok` / `warn` / `bad` (+ `-soft`) |
+| Topi / koin | `bg-hat`, `bg-coin` (atau `var(--hat)`, `var(--coin)`) |
+| Pilihan aktif (tab, segmented, chip) | `bg-foreground` + `text-background` |
+| Nominal | Pemasukan `text-inc` dengan tanda "+", pengeluaran `text-exp` (tinta, bukan merah), transfer `text-muted-foreground`. Daftar transaksi tanpa "Rp" (`formatPlain`). Angka sudah `tabular-nums` dari `body` |
+| Status | `ok` / `warn` / `bad` (+ `-soft`). Kesalahan, hapus, lewat budget, Minggu = `bad`, jangan `exp` |
 | Ikon akun/pengaturan | `ToneIcon` dengan nada. Kategori tidak punya ikon: emojinya ditulis di nama, warnanya hanya untuk grafik. Database: `r1`–`r6`, `neutral` (dipetakan ke biru, oranye, hijau, kuning, merah muda, ungu, abu). Ikon sistem: nama iOS (`blue`, `teal`, `indigo`, …). `solid` = ikon putih di kotak berwarna seperti Pengaturan iOS |
 | Papan angka, grid pilihan | `--kb-*` |
 
-Font: `-apple-system, 'SF Pro Text', 'Inter'` (Inter di-host lewat
-`@nuxt/fonts` untuk non-Apple). Skala teks iOS: `text-meta` 13px keterangan dan
+Font: **Gabarito** 400–900 di semua perangkat (di-host lewat `@nuxt/fonts`),
+cadangan huruf sistem. Skala teks iOS: `text-meta` 13px keterangan dan
 judul grup, `text-body` 15px nominal baris, `text-row` 16px judul baris grup,
 `text-bar` 17px judul bar dan tombol besar, `text-sheet` 19px judul lembar,
 `text-large` 34px judul besar. Tracking negatif hanya untuk 15px ke atas.
@@ -43,12 +51,32 @@ di `shared/brand.ts`; sumber SVG di `design/logo/`, turunannya di `public/icons/
 | File | Untuk |
 |---|---|
 | `public/icons/icon.svg`, `pwa-*.png` | Ikon app dan layar login (kotak krem membulat) |
-| `public/icons/favicon.svg`, `favicon.ico` | 48px ke bawah: topi dan mata lebih besar |
+| `public/icons/favicon.svg`, `favicon.ico` | 48px ke bawah: topi dan mata lebih besar. SVG ikut mode gelap sistem |
 | `apple-touch-icon-*.png` / `maskable-icon-*.png` | iPhone / Android, latar penuh karena sistem yang memotong sudutnya |
+| `apple-touch-icon-gelap-180x180.png` (sumber `design/logo/penuh-gelap.svg`) | Ikon gelap untuk iPhone/iPad |
 | `design/logo/simbol.svg` / `simbol-gelap.svg` | Tanpa kotak, di latar terang / gelap |
+| `components/base/AppIcon.vue` | Ikon di dalam app (sidebar, login), ikut tema |
 
 Warna tetap: krem `#fffdf9`, tinta `#1d1c24`, merah `#d9382f` (di latar gelap
 `#e8493f`). Jangan diwarnai ulang mengikuti aksen yang dipilih user.
+
+iOS menyalin ikon PWA saat "Tambah ke Layar Utama" dan tidak punya varian gelap
+untuk PWA. Karena itu user memilih Terang/Gelap di Gaya & warna (`useAppIcon`),
+**di Safari sebelum memasang**. Android dan desktop memakai ikon terang dari manifest.
+
+## Topi
+
+- **Bagian koin yang terlihat = sisa budget.** Koin penuh = belum terpakai atau
+  belum ada budget, koin hilang = habis. Jangan dipakai sebagai hiasan tanpa arti.
+- `HatBrim` menggambar pinggiran topi, mahkota, dan koin; hitungannya di
+  `lib/hat.ts` (miring maks 4°, turun maks 25px). Satu topi per layar.
+- `TxHead` (layar Transaksi) = bar, `SubTabs`, sisa budget, tiga jumlah, dan topi
+  kecil yang menempel saat digulir. "Hemat/boros N hari" dari
+  `features/budgets/pace.ts`, hanya bulan berjalan, tampil dari 768px.
+- `TxMark`: koin warna kategori, atau benang merah untuk transfer.
+- `DayGroup` adalah container CSS; `TxRow` jadi kolom tabel mulai `@3xl` (768px)
+  lebar wadahnya, bukan lebar layar. Prop `month` menulis bulan di judul hari.
+- Jangan mengulang bentuk (topi, tapak, dll.) sebagai pola: cepat ramai.
 
 ## Komponen iOS (`app/components/ios/`)
 
@@ -56,10 +84,10 @@ Warna tetap: krem `#fffdf9`, tinta `#1d1c24`, merah `#d9382f` (di latar gelap
 |---|---|---|
 | `NavBar` | `.nav`/`.navrow` | `back` = label tombol kembali; slot `#right`, slot default untuk baris kedua (bulan, `SubTabs`); `large` untuk judul 34px |
 | `IconButton` | `.ib` | 44px, `accent` untuk aksi utama bar, `label` wajib |
-| `SubTabs` | `.subtabs` | Harian/Kalender/…, tanpa animasi |
+| `SubTabs` | `.subtabs` | Harian/Kalender/…, pil tinta, tanpa animasi |
 | `SummaryStrip` | `.strip` | 3 kolom dengan nada `inc`/`exp` |
 | `GroupedList` + `GroupRow` | `.grp`/`.row`/`.sh` | Kartu selebar header, sudut lurus, judul sejajar isi (16px). Baris jadi tautan (`to`), tombol (`@click`), atau div. Slot `#icon`, `#value`, `#end` (saklar) |
-| `Segmented`, `Chip`, `IosButton`, `IosSwitch`, `EmptyCard` | `.seg`, `.chip`, `.btn`, `.sw`, `.empty` | |
+| `Segmented`, `Chip`, `IosButton`, `IosSwitch`, `EmptyCard` | `.seg`, `.chip`, `.btn`, `.sw`, `.empty` | Bulat penuh. `Segmented` `quiet` = pil terang untuk pilihan sampingan |
 | `IosSheet` | `.sheet` | Lembar melayang, tarik turun dengan momentum |
 | `Dock` | `.dock` | Panel bawah gaya keyboard untuk papan angka/grid |
 | `IosAlert` + `useAlert().confirm()` | `.ialert` | Hanya untuk aksi yang tidak bisa diurungkan |
@@ -78,9 +106,9 @@ form solid. `prefers-reduced-transparency` → solid. Kaca opnamix (`bg-glass*`,
 | Ukuran | Navigasi | Catat transaksi |
 |---|---|---|
 | HP < 768px | `TabBar` bawah + `AddButton` di kanannya (semua tab; tahan = menu catat cepat) | Halaman `/transaction` (lihat Form) |
-| iPad 768–1023px | `TabBar` atas tengah + `AddButton` kanan bawah | `CenterDialog` |
-| iPad landscape 1024–1179px | `TabBar` atas tengah | Inline di kolom kanan Transaksi |
-| Desktop ≥ 1180px | `AppSidebar` | Inline + pintasan `N` |
+| iPad 768–1023px | `TabBar` bawah tengah + `AddButton` kanan bawah | `BottomSheet` `form` (640px di tengah) |
+| iPad landscape 1024–1179px | `TabBar` bawah tengah + `AddButton` kanan bawah | `CenterDialog` |
+| Desktop ≥ 1180px | `AppSidebar` | `CenterDialog`, dari tombol sidebar atau pintasan `N` |
 
 - Breakpoint di `useBreakpoint()` dan Tailwind `md`/`lg`/`xl` (768/1024/1180).
 - Halaman digulir oleh window. Konten maks 1120px di tengah (`AppShell`).

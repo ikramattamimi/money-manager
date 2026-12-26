@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
     aria-label="Catat transaksi. Tahan untuk pilihan cepat"
     aria-haspopup="menu"
     :aria-expanded="menuOpen"
-    class="ios-fab fixed bottom-[calc(env(safe-area-inset-bottom,0px)+19px)] right-3.5 z-40 grid size-[58px] place-items-center rounded-full bg-primary text-primary-foreground active:scale-[0.92] md:bottom-[calc(env(safe-area-inset-bottom,0px)+24px)] md:right-6 lg:hidden"
+    class="ios-fab fixed bottom-[calc(env(safe-area-inset-bottom,0px)+17px)] right-3.5 z-40 grid size-[60px] place-items-center rounded-full bg-primary text-primary-foreground active:scale-[0.92] md:bottom-[calc(env(safe-area-inset-bottom,0px)+21px)] md:right-6 xl:hidden"
     @pointerdown="down"
     @pointerup="cancelPress"
     @pointerleave="cancelPress"
@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
     @click="click"
     @contextmenu="contextMenu"
   >
-    <Plus class="size-[26px]" stroke-width="2.6" aria-hidden="true" />
+    <Plus class="size-7" stroke-width="3" aria-hidden="true" />
   </button>
 
   <template v-if="menuOpen">
@@ -146,7 +146,7 @@ onBeforeUnmount(() => {
     var(--shadow-menu),
     0 0 0 0.5px var(--glass-menu-line);
   /* Membesar dari pojok tombol + di bawahnya */
-  transform-origin: calc(100% - 29px) calc(100% + 40px);
+  transform-origin: calc(100% - 30px) calc(100% + 40px);
   transition:
     transform 200ms var(--ease-out),
     opacity 200ms var(--ease-out);

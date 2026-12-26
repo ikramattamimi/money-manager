@@ -344,7 +344,7 @@ async function deleteBook() {
               /></IconButton>
               <button
                 type="button"
-                class="shrink-0 px-1 text-body font-semibold text-exp active:opacity-50"
+                class="shrink-0 px-1 text-body font-semibold text-bad active:opacity-50"
                 :aria-label="`Batalkan undangan ${inv.email}`"
                 @click="
                   mutations.cancelInvite.mutate(inv.id, {
@@ -366,7 +366,7 @@ async function deleteBook() {
           :class="!canLeave && 'opacity-60'"
           v-on="canLeave ? { click: () => me && remove(me) } : {}"
         >
-          <b class="text-row font-medium text-exp">Keluar dari buku ini</b>
+          <b class="text-row font-medium text-bad">Keluar dari buku ini</b>
           <span class="truncate text-meta text-muted-foreground">{{
             canLeave
               ? 'Kamu tidak bisa melihat buku ini lagi sampai diundang ulang'
@@ -378,7 +378,7 @@ async function deleteBook() {
           :class="isLastBook && 'opacity-60'"
           v-on="isLastBook ? {} : { click: deleteBook }"
         >
-          <b class="text-row font-medium text-exp">Hapus buku</b>
+          <b class="text-row font-medium text-bad">Hapus buku</b>
           <span class="truncate text-meta text-muted-foreground">{{
             isLastBook
               ? 'Buku satu-satunya tidak bisa dihapus'
@@ -396,7 +396,7 @@ async function deleteBook() {
     />
 
     <IosSheet v-model:open="memberOpen" :title="member ? `Peran ${member.display_name}` : ''">
-      <div v-if="member" class="overflow-hidden rounded-group bg-background">
+      <div v-if="member" class="overflow-hidden rounded-group bg-surface-2">
         <GroupRow
           v-for="r in ROLES"
           :key="r"

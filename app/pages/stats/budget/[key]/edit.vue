@@ -285,7 +285,7 @@ async function remove() {
           :aria-pressed="startYear === y"
           :class="[
             'h-12 rounded-xl text-label font-semibold active:opacity-60',
-            startYear === y ? 'bg-primary text-primary-foreground' : 'bg-fill',
+            startYear === y ? 'bg-foreground text-background' : 'bg-fill',
           ]"
           @click="pickStart(`${y}-01-01`)"
         >

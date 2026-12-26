@@ -199,7 +199,7 @@ async function remove() {
         </template>
       </GroupRow>
     </div>
-    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-exp" role="alert">
+    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-bad" role="alert">
       {{ error }}
     </p>
 
@@ -227,7 +227,7 @@ async function remove() {
                 :class="[
                   'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
                   chosen.includes(a.id)
-                    ? 'border-primary bg-primary text-primary-foreground'
+                    ? 'border-foreground bg-foreground text-background'
                     : 'border-chevron text-transparent',
                 ]"
                 aria-hidden="true"

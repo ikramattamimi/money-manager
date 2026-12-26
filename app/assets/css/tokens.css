@@ -1,92 +1,99 @@
 /*
- * Token desain Duitektif. Satu-satunya tempat nilai warna literal boleh
- * ditulis. Mode terang disalin dari mockup iOS (design/ios/ios.css, `.app`);
- * mode gelap diturunkan dari warna sistem iOS dark grouped, kontras teks
- * >= 4,5:1 (lihat .ai/plans/redesign-ios/fase-r1-fondasi.md).
+ * Token desain Duitektif ("Topi"). Satu-satunya tempat nilai warna literal boleh
+ * ditulis. Aturan: satu warna latar sepenuh layar (halaman = kartu), topi selalu
+ * kebalikan warna latar, merah hanya untuk tombol utama, hari libur, dan yang
+ * salah atau melewati budget. Nominal keluar berwarna tinta, nominal masuk hijau.
+ * Kontras teks >= 4,5:1.
  *
  * Tema aktif lewat atribut data-theme="light|dark" di <html>, diatur oleh
  * useTheme (pilihan "Sistem" diterjemahkan ke light/dark di sana).
  * Opasitas di Tailwind 4 memakai color-mix, jadi nilai cukup hex/rgba.
  */
 :root {
-  /* Permukaan (iOS: systemGroupedBackground, secondarySystemGroupedBackground) */
-  --background: #f2f2f7;
-  --foreground: #1c1c1e;
-  --card: #ffffff;
-  --surface-2: #f7f7fa;
-  --muted-foreground: #6c6c70;
-  --faint: #6e6e73; /* teks meta (4,5:1 di atas --background); --ter hanya untuk placeholder dan ikon */
-  --ter: #8e8e93;
-  --border: #e3e3e8;
-  --border-strong: #c7c7cc;
-  --sep: #e3e3e8;
+  /* Permukaan: halaman dan kartu sewarna, dipisah garis tipis; surface-2 = kotak di dalamnya */
+  --background: #fffdf9;
+  --foreground: #1d1c24;
+  --card: #fffdf9;
+  --surface-2: #f9f6f1;
+  --muted-foreground: #625d6b;
+  --faint: #6b6674;
+  --ter: #6f6a78;
+  --border: #ebe7e2;
+  --border-strong: #cfc9c2;
+  --sep: #ebe7e2;
 
   /* Isian kontrol: chip, segmented, tombol abu, tekan baris */
-  --fill: #eeeef0;
-  --fill-2: #e9e9ee;
-  --fill-press: #efeff4;
-  --seg-on: #ffffff;
-  --chevron: #c4c4c7;
-  --grabber: #d1d1d6;
-  --switch-off: #e3e3e8;
-  --switch-on: #34c759;
+  --fill: #f4f0eb;
+  --fill-2: #efeae4;
+  --fill-press: #f4f0eb;
+  --sidebar-press: #e9e4dd;
+  --seg-on: #1d1c24;
+  --seg-ink: #fffdf9;
+  --chevron: #b7b1ba;
+  --grabber: #d6d0c9;
+  --switch-off: #e2ddd6;
+  --switch-on: #2a8a57;
 
-  /* Aksen: isi tombol, teks/ikon, latar lembut */
-  --primary: #0064d6;
+  /* primary = isi tombol utama; primary-accent = teks, ikon, dan pilihan (tinta) */
+  --primary: #d9382f;
   --primary-foreground: #ffffff;
-  --primary-accent: #0064d6;
-  --primary-ink: #0052b0;
-  --primary-soft: #e5effd;
+  --primary-accent: #1d1c24;
+  --primary-ink: #1d1c24;
+  --primary-soft: #f4f0eb;
 
   /* Nominal */
-  --inc: #0064d6;
-  --exp: #d70015;
+  --inc: #1b7347;
+  --exp: #1d1c24;
+
+  /* Topi dan koin (tanda app); topi selalu kebalikan warna latar */
+  --hat: #1d1c24;
+  --coin: #d9382f;
 
   /* Status */
-  --ok: #1e7b34;
-  --ok-soft: #e1f4e6;
-  --warn: #8f5a06;
-  --warn-soft: #fdf3d3;
-  --bad: #d70015;
-  --bad-soft: #fde7e9;
-  --destructive: #d70015;
-  --memo: #fff8e6;
-  --memo-bar: #ff9500;
+  --ok: #1b7347;
+  --ok-soft: #e0f2e8;
+  --warn: #805300;
+  --warn-soft: #fbeecb;
+  --bad: #c92f26;
+  --bad-soft: #fce8e5;
+  --destructive: #c92f26;
+  --memo: #fdf5de;
+  --memo-bar: #f4c451;
 
   /*
    * Nada ikon (mockup Icon.dc.html): latar lembut, tinta, isi solid.
    * Kategori di database memakai r1–r6 + neutral, dipetakan di tone.ts.
    */
-  --tone-blue-soft: #e3ecfd;
-  --tone-blue-ink: #1d55cc;
-  --tone-blue: #007aff;
-  --tone-orange-soft: #ffeedd;
-  --tone-orange-ink: #b4500a;
-  --tone-orange: #ff9500;
-  --tone-green-soft: #e1f4e6;
-  --tone-green-ink: #1b7038;
-  --tone-green: #34c759;
-  --tone-amber-soft: #fdf3d3;
-  --tone-amber-ink: #8f5a06;
-  --tone-amber: #e0a100;
-  --tone-pink-soft: #fce6f0;
-  --tone-pink-ink: #b02a66;
-  --tone-pink: #ff2d55;
-  --tone-purple-soft: #eee8fd;
-  --tone-purple-ink: #6236c6;
-  --tone-purple: #af52de;
-  --tone-teal-soft: #ddf4f0;
-  --tone-teal-ink: #0e6f63;
-  --tone-teal: #30b0c7;
-  --tone-indigo-soft: #e9e8fc;
-  --tone-indigo-ink: #3f3cb8;
-  --tone-indigo: #5856d6;
-  --tone-red-soft: #fde7e9;
-  --tone-red-ink: #b4232e;
-  --tone-red: #ff3b30;
-  --tone-gray-soft: #eceff4;
-  --tone-gray-ink: #424b5c;
-  --tone-gray: #8e8e93;
+  --tone-blue-soft: #e6edf8;
+  --tone-blue-ink: #2b57a3;
+  --tone-blue: #3a6cc0;
+  --tone-orange-soft: #fcebd4;
+  --tone-orange-ink: #8f5206;
+  --tone-orange: #d17811;
+  --tone-green-soft: #e0f2e8;
+  --tone-green-ink: #1b7347;
+  --tone-green: #2a8a57;
+  --tone-amber-soft: #fbeecb;
+  --tone-amber-ink: #795800;
+  --tone-amber: #b98a00;
+  --tone-pink-soft: #fae5ed;
+  --tone-pink-ink: #a5305f;
+  --tone-pink: #cb4f82;
+  --tone-purple-soft: #eee6f8;
+  --tone-purple-ink: #65409a;
+  --tone-purple: #7b52b5;
+  --tone-teal-soft: #dcf0ed;
+  --tone-teal-ink: #17695f;
+  --tone-teal: #238a80;
+  --tone-indigo-soft: #e8e7f8;
+  --tone-indigo-ink: #4543a0;
+  --tone-indigo: #5755b8;
+  --tone-red-soft: #fce8e5;
+  --tone-red-ink: #b32a22;
+  --tone-red: #d9382f;
+  --tone-gray-soft: #f0ece7;
+  --tone-gray-ink: #4f4a58;
+  --tone-gray: #7d7886;
 
   /* Palet grafik & kategori: isi solid nada di atas */
   --r1: var(--tone-blue);
@@ -97,33 +104,34 @@
   --r6: var(--tone-purple);
 
   /* Papan angka dan grid pilihan di panel bawah (gaya keyboard iOS) */
-  --kb-bg: #d1d4db;
-  --kb-head: #f6f6f8;
-  --kb-head-line: #c6c6cc;
+  --kb-bg: #f4f0eb;
+  --kb-head: #fffdf9;
+  --kb-head-line: #e2ddd6;
   --kb-key: #ffffff;
-  --kb-key-press: #b8bcc6;
-  --kb-fn: #abb0ba;
-  --kb-shadow: #898a8d;
-  --kb-sub: #bfc3cc;
+  --kb-key-press: #e2dcd4;
+  --kb-fn: #e9e4dd;
+  --kb-shadow: #d6d0c8;
+  --kb-sub: #e9e4dd;
 
   /* Kaca: tab bar, menu tahan, toast, bar aksi bawah, dialog peringatan */
-  --glass-bar: rgba(255, 255, 255, 0.66);
-  --glass-bar-line: rgba(255, 255, 255, 0.8);
-  --glass-bar-shadow: 0 10px 30px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --glass-menu: rgba(249, 249, 251, 0.88);
-  --glass-menu-solid: #f9f9fb;
-  --glass-menu-line: rgba(60, 60, 67, 0.18);
-  --glass-press: rgba(0, 0, 0, 0.06);
-  --toast-bg: rgba(28, 28, 30, 0.9);
-  --toast-fg: #ffffff;
-  --alert-bg: rgba(242, 242, 247, 0.9);
-  --alert-link: #007aff;
-  --alert-danger: #ff3b30;
-  --edge-fade: rgba(242, 242, 247, 0.95);
-  --edge-fade-0: rgba(242, 242, 247, 0);
-  --fab-shadow: 0 8px 22px rgba(0, 100, 214, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  --tab-on: rgba(0, 100, 214, 0.12);
-  --tab-ink: #3c3c43;
+  --glass-bar: rgba(255, 255, 255, 0.9);
+  --glass-bar-line: #ebe7e2;
+  --glass-bar-shadow: 0 8px 22px rgba(29, 28, 36, 0.12);
+  --glass-menu: rgba(255, 255, 255, 0.94);
+  --glass-menu-solid: #ffffff;
+  --glass-menu-line: rgba(29, 28, 36, 0.1);
+  --glass-press: rgba(29, 28, 36, 0.06);
+  --toast-bg: rgba(29, 28, 36, 0.94);
+  --toast-fg: #fffdf9;
+  --alert-bg: rgba(255, 253, 249, 0.96);
+  --alert-link: #1d1c24;
+  --alert-danger: #c92f26;
+  --edge-fade: rgba(255, 253, 249, 0.97);
+  --edge-fade-0: rgba(255, 253, 249, 0);
+  --fab-shadow: 0 8px 22px rgba(29, 28, 36, 0.2);
+  --tab-on: #1d1c24;
+  --tab-on-ink: #fffdf9;
+  --tab-ink: #1d1c24;
 
   /* Bayangan & scrim */
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
@@ -133,114 +141,119 @@
   --shadow-knob: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
   --shadow-menu: 0 12px 40px rgba(0, 0, 0, 0.2);
   --knob: #ffffff;
-  --scrim: rgba(0, 0, 0, 0.3);
+  --scrim: rgba(29, 28, 36, 0.45);
   --nav-dim: rgba(0, 0, 0, 0.1);
 
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --background: #000000;
-  --foreground: #ffffff;
-  --card: #1c1c1e;
-  --surface-2: #2c2c2e;
-  --muted-foreground: #98989f;
-  --faint: #94949a;
-  --ter: #636366;
-  --border: #38383a;
-  --border-strong: #48484a;
-  --sep: #38383a;
+  --background: #1d1c24;
+  --foreground: #fffdf9;
+  --card: #1d1c24;
+  --surface-2: #24222c;
+  --muted-foreground: #b1acbd;
+  --faint: #a5a0b1;
+  --ter: #9a95a6;
+  --border: #34323e;
+  --border-strong: #4b4857;
+  --sep: #34323e;
 
-  --fill: #2c2c2e;
-  --fill-2: #2c2c2e;
-  --fill-press: #2c2c2e;
-  --seg-on: #636366;
-  --chevron: #5a5a5e;
-  --grabber: #5a5a5e;
-  --switch-off: #39393d;
-  --switch-on: #30d158;
+  --fill: #292731;
+  --fill-2: #312f3b;
+  --fill-press: #292731;
+  --sidebar-press: #373541;
+  --seg-on: #fffdf9;
+  --seg-ink: #1d1c24;
+  --chevron: #6d6879;
+  --grabber: #5a5666;
+  --switch-off: #3b3946;
+  --switch-on: #2f9a63;
 
-  --primary: #0071e3; /* isi tombol, teks putih 4,7:1 */
-  --primary-accent: #409cff; /* teks/ikon/aksen */
-  --primary-ink: #7ab8ff;
-  --primary-soft: rgba(64, 156, 255, 0.16);
+  --primary: #d9382f;
+  --primary-accent: #fffdf9;
+  --primary-ink: #fffdf9;
+  --primary-soft: #292731;
 
-  --inc: #409cff;
-  --exp: #ff6961;
+  --inc: #6ad49e;
+  --exp: #fffdf9;
+  --hat: #fffdf9;
+  --coin: #e8493f;
 
-  --ok: #30d158;
-  --ok-soft: rgba(48, 209, 88, 0.16);
-  --warn: #ffd60a;
-  --warn-soft: rgba(255, 214, 10, 0.14);
-  --bad: #ff6961;
-  --bad-soft: rgba(255, 105, 97, 0.16);
-  --destructive: #ff453a;
-  --memo: rgba(255, 159, 10, 0.14);
-  --memo-bar: #ff9f0a;
+  --ok: #6ad49e;
+  --ok-soft: rgba(106, 212, 158, 0.16);
+  --warn: #f0c25a;
+  --warn-soft: rgba(240, 194, 90, 0.16);
+  --bad: #ff7c72;
+  --bad-soft: rgba(255, 124, 114, 0.16);
+  --destructive: #ff7c72;
+  --memo: rgba(240, 194, 90, 0.14);
+  --memo-bar: #e6b54c;
 
-  --tone-blue-soft: rgba(10, 132, 255, 0.2);
-  --tone-blue-ink: #64aaff;
-  --tone-blue: #0a84ff;
-  --tone-orange-soft: rgba(255, 159, 10, 0.2);
-  --tone-orange-ink: #ffb340;
-  --tone-orange: #ff9f0a;
-  --tone-green-soft: rgba(48, 209, 88, 0.18);
-  --tone-green-ink: #4cd964;
-  --tone-green: #30d158;
-  --tone-amber-soft: rgba(255, 214, 10, 0.16);
-  --tone-amber-ink: #ffd60a;
-  --tone-amber: #d9a800;
-  --tone-pink-soft: rgba(255, 55, 95, 0.2);
-  --tone-pink-ink: #ff6b8a;
-  --tone-pink: #ff375f;
-  --tone-purple-soft: rgba(191, 90, 242, 0.2);
-  --tone-purple-ink: #d08cff;
-  --tone-purple: #bf5af2;
-  --tone-teal-soft: rgba(64, 200, 224, 0.18);
-  --tone-teal-ink: #5ed6ea;
-  --tone-teal: #40c8e0;
-  --tone-indigo-soft: rgba(94, 92, 230, 0.24);
-  --tone-indigo-ink: #9d9bff;
-  --tone-indigo: #5e5ce6;
-  --tone-red-soft: rgba(255, 69, 58, 0.2);
-  --tone-red-ink: #ff6961;
-  --tone-red: #ff453a;
-  --tone-gray-soft: rgba(142, 142, 147, 0.2);
-  --tone-gray-ink: #c7c7cc;
-  --tone-gray: #8e8e93;
+  --tone-blue-soft: rgba(58, 108, 192, 0.3);
+  --tone-blue-ink: #a3c1f5;
+  --tone-blue: #4a7dd4;
+  --tone-orange-soft: rgba(217, 128, 26, 0.26);
+  --tone-orange-ink: #f6b568;
+  --tone-orange: #e08a26;
+  --tone-green-soft: rgba(42, 138, 87, 0.3);
+  --tone-green-ink: #7fdcab;
+  --tone-green: #32a069;
+  --tone-amber-soft: rgba(185, 138, 0, 0.28);
+  --tone-amber-ink: #efc75c;
+  --tone-amber: #c99a1a;
+  --tone-pink-soft: rgba(203, 79, 130, 0.28);
+  --tone-pink-ink: #f3a3c3;
+  --tone-pink: #d65c8f;
+  --tone-purple-soft: rgba(123, 82, 181, 0.34);
+  --tone-purple-ink: #ceb1f5;
+  --tone-purple: #8f67c9;
+  --tone-teal-soft: rgba(35, 138, 128, 0.32);
+  --tone-teal-ink: #7fd8cd;
+  --tone-teal: #2a9c91;
+  --tone-indigo-soft: rgba(87, 85, 184, 0.36);
+  --tone-indigo-ink: #bcbafa;
+  --tone-indigo: #6b69cf;
+  --tone-red-soft: rgba(255, 124, 114, 0.18);
+  --tone-red-ink: #ff9b93;
+  --tone-red: #e8493f;
+  --tone-gray-soft: rgba(177, 172, 189, 0.18);
+  --tone-gray-ink: #cfcad9;
+  --tone-gray: #837e90;
 
-  --kb-bg: #2b2b2e;
-  --kb-head: #1c1c1e;
-  --kb-head-line: #38383a;
-  --kb-key: #5a5a5e;
-  --kb-key-press: #78787d;
-  --kb-fn: #3a3a3c;
-  --kb-shadow: #000000;
-  --kb-sub: #1f1f21;
+  --kb-bg: #292731;
+  --kb-head: #1d1c24;
+  --kb-head-line: #34323e;
+  --kb-key: #3b3946;
+  --kb-key-press: #524f60;
+  --kb-fn: #32303b;
+  --kb-shadow: #17161d;
+  --kb-sub: #211f28;
 
-  --glass-bar: rgba(44, 44, 46, 0.7);
-  --glass-bar-line: rgba(255, 255, 255, 0.1);
-  --glass-bar-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --glass-menu: rgba(44, 44, 46, 0.86);
-  --glass-menu-solid: #2c2c2e;
-  --glass-menu-line: rgba(84, 84, 88, 0.6);
-  --glass-press: rgba(255, 255, 255, 0.08);
-  --toast-bg: rgba(58, 58, 60, 0.92);
-  --alert-bg: rgba(44, 44, 46, 0.92);
-  --alert-link: #409cff;
-  --alert-danger: #ff6961;
-  --edge-fade: rgba(0, 0, 0, 0.92);
-  --edge-fade-0: rgba(0, 0, 0, 0);
-  --fab-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  --tab-on: rgba(64, 156, 255, 0.18);
-  --tab-ink: #ebebf5;
+  --glass-bar: rgba(48, 46, 57, 0.92);
+  --glass-bar-line: rgba(255, 253, 249, 0.06);
+  --glass-bar-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  --glass-menu: rgba(48, 46, 57, 0.94);
+  --glass-menu-solid: #302e39;
+  --glass-menu-line: rgba(255, 253, 249, 0.1);
+  --glass-press: rgba(255, 253, 249, 0.08);
+  --toast-bg: rgba(59, 57, 70, 0.96);
+  --alert-bg: rgba(48, 46, 57, 0.97);
+  --alert-link: #fffdf9;
+  --alert-danger: #ff7c72;
+  --edge-fade: rgba(29, 28, 36, 0.95);
+  --edge-fade-0: rgba(29, 28, 36, 0);
+  --fab-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  --tab-on: #fffdf9;
+  --tab-on-ink: #1d1c24;
+  --tab-ink: #fffdf9;
 
   --shadow-card: none;
   --shadow-float: 0 12px 30px rgba(0, 0, 0, 0.55);
   --shadow-sheet: 0 10px 40px rgba(0, 0, 0, 0.6);
   --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.3);
   --shadow-menu: 0 12px 40px rgba(0, 0, 0, 0.55);
-  --scrim: rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.6);
   --nav-dim: rgba(0, 0, 0, 0.35);
 
   color-scheme: dark;
@@ -277,6 +290,8 @@
   --color-accent: var(--fill);
   --color-accent-foreground: var(--foreground);
   --color-destructive: var(--destructive);
+  --color-hat: var(--hat);
+  --color-coin: var(--coin);
   --color-inc: var(--inc);
   --color-exp: var(--exp);
   --color-ok: var(--ok);
@@ -309,8 +324,8 @@
   --radius-xl: 12px;
   --radius-2xl: 14px;
 
-  /* Font sistem: SF di perangkat Apple, Inter (di-host sendiri) di tempat lain */
-  --font-sans: -apple-system, 'SF Pro Text', 'Inter', system-ui, 'Segoe UI', sans-serif;
+  /* Gabarito di-host sendiri; semua angkanya selebar tetap (tabular) */
+  --font-sans: 'Gabarito', -apple-system, system-ui, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
 
   /*

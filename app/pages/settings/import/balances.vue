@@ -122,7 +122,7 @@ async function save() {
               type="button"
               :class="[
                 'grid size-[38px] place-items-center rounded-[10px] text-bar font-bold active:opacity-60',
-                entry(a.id).negative ? 'bg-bad-soft text-exp' : 'bg-fill text-muted-foreground',
+                entry(a.id).negative ? 'bg-bad-soft text-bad' : 'bg-fill text-muted-foreground',
               ]"
               :aria-pressed="entry(a.id).negative"
               :aria-label="`Saldo ${a.name} negatif (utang)`"

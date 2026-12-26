@@ -1,14 +1,16 @@
 <script setup lang="ts" generic="T extends string">
-// Segmented control iOS (mockup .seg): wadah isian, pilihan aktif jadi
-// "pil" putih berbayang. `animated` = pil itu bergeser 250ms (dipakai di
-// kontrol yang jarang disentuh, mis. sumber impor); default tanpa animasi.
+// Segmented control: wadah isian, pilihan aktif jadi pil tinta. `quiet` = pil
+// sewarna kartu (pilihan sampingan, mis. tema di sidebar). `animated` = pil
+// bergeser 250ms (dipakai di kontrol yang jarang disentuh, mis. sumber impor);
+// default tanpa animasi.
 const props = withDefaults(
   defineProps<{
     options: readonly { value: T; label: string }[];
     label: string;
     animated?: boolean;
+    quiet?: boolean;
   }>(),
-  { animated: false },
+  { animated: false, quiet: false },
 );
 const model = defineModel<T>({ required: true });
 
@@ -56,13 +58,13 @@ watch(
     ref="track"
     role="group"
     :aria-label="label"
-    class="relative flex rounded-[9px] bg-fill p-0.5"
+    :class="['relative flex rounded-full p-0.5', quiet ? 'seg-quiet bg-fill-2' : 'bg-fill']"
   >
     <span
       v-if="animated"
       ref="pill"
       :class="[
-        'seg-pill pointer-events-none absolute left-0 top-0.5 z-0 h-[30px] rounded-[7px] bg-[var(--seg-on)] shadow-[var(--shadow-seg)]',
+        'seg-pill pointer-events-none absolute left-0 top-0.5 z-0 h-[34px] rounded-full bg-[var(--seg-on)]',
         ready && 'seg-anim',
       ]"
       aria-hidden="true"
@@ -73,10 +75,8 @@ watch(
       type="button"
       :aria-pressed="model === o.value"
       :class="[
-        'h-[30px] min-w-0 flex-1 truncate rounded-[7px] px-1 text-center text-label font-semibold',
-        animated
-          ? 'relative z-10'
-          : 'aria-pressed:bg-[var(--seg-on)] aria-pressed:shadow-[var(--shadow-seg)]',
+        'h-[34px] min-w-0 flex-1 truncate rounded-full px-1 text-center text-label font-medium text-muted-foreground aria-pressed:font-bold aria-pressed:text-[var(--seg-ink)]',
+        animated ? 'relative z-10' : 'aria-pressed:bg-[var(--seg-on)]',
       ]"
       @click="model = o.value"
     >
@@ -86,6 +86,10 @@ watch(
 </template>
 
 <style scoped>
+.seg-quiet {
+  --seg-on: var(--kb-key);
+  --seg-ink: var(--foreground);
+}
 .seg-pill {
   transition: none;
 }

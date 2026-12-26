@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
+import type { Tone } from '@/components/data/tone';
+import TxMark from './TxMark.vue';
 
-// Baris transaksi gaya Realbyte (mockup .ti): kategori induk + sub di kolom
-// kiri 86px, catatan + akun di tengah, nominal berwarna di kanan (masuk biru,
-// keluar merah, transfer abu). Ketuk = buka; tahan 450ms = mode pilih banyak
+// Baris transaksi: koin sewarna kategori (transfer = benang merah), catatan,
+// lalu "Kategori, Akun" di bawahnya, nominal di kanan (masuk hijau dengan +,
+// keluar tinta, transfer abu). Di daftar selebar 768px ke atas kategori dan
+// akun jadi kolom sendiri. Ketuk = buka; tahan 450ms = mode pilih banyak
 // (getar singkat, klik setelah tahan diabaikan). Tidak ada geser-hapus:
 // geser horizontal milik daftar (pindah bulan).
 const props = defineProps<{
@@ -11,11 +14,14 @@ const props = defineProps<{
   cat: string;
   sub: string;
   title: string;
-  /** Keterangan: tampil di samping catatan, lebih kecil dan abu */
+  /** Keterangan: di belakang akun; di baris tabel di samping catatan */
   desc?: string;
   acct: string;
   amount: string;
   tone: 'inc' | 'exp' | 'trf';
+  /** Warna kategori induk untuk koin */
+  mark?: Tone;
+  transfer?: boolean;
   /** Nominal asli dicoret kalau sebagian/seluruhnya diganti */
   was?: string;
   /** Saldo berjalan di bawah nominal (rincian akun) */
@@ -28,6 +34,14 @@ const props = defineProps<{
 const emit = defineEmits<{ open: []; longpress: [] }>();
 
 const TONE = { inc: 'text-inc', exp: 'text-exp', trf: 'text-muted-foreground' } as const;
+
+/** "Kopi, GoPay". Tanpa catatan judulnya sudah nama kategori, jadi tidak diulang */
+const place = computed(() => {
+  const leaf = props.sub || props.cat;
+  const category = props.transfer ? '' : props.title === leaf ? props.sub && props.cat : leaf;
+  return [category, props.acct].filter(Boolean).join(', ');
+});
+const category = computed(() => (props.sub ? `${props.cat} › ${props.sub}` : props.cat));
 
 const row = ref<HTMLElement>();
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,7 +96,7 @@ defineExpose({ flash });
     type="button"
     :data-tx="id"
     :aria-pressed="selecting ? selected : undefined"
-    class="tx-row grid w-full grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-2.5 px-4 py-2.5 text-left active:bg-fill-press"
+    class="tx-row flex min-h-[54px] w-full items-center gap-3 px-[18px] py-1.5 text-left active:bg-fill-press @3xl:grid @3xl:min-h-[52px] @3xl:grid-cols-[34px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(130px,auto)] @3xl:px-9 xl:@3xl:min-h-[46px]"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="cancel"
@@ -91,60 +105,55 @@ defineExpose({ flash });
     @contextmenu.prevent
     @click="click"
   >
-    <span class="flex min-w-0 items-center gap-2">
+    <span v-if="selecting" class="grid w-[34px] shrink-0 place-items-center" aria-hidden="true">
       <span
-        v-if="selecting"
         :class="[
-          'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
+          'grid size-[26px] place-items-center rounded-full border-2',
           selected
-            ? 'border-primary bg-primary text-primary-foreground'
+            ? 'border-foreground bg-foreground text-background'
             : 'border-chevron text-transparent',
         ]"
-        aria-hidden="true"
       >
-        <Check class="size-[13px]" stroke-width="3.4" />
-      </span>
-      <span class="flex min-w-0 flex-col text-2xs leading-tight text-muted-foreground">
-        <span class="truncate">{{ cat }}</span>
-        <i v-if="sub" class="truncate text-[10px] not-italic text-faint">{{ sub }}</i>
+        <Check class="size-[14px]" stroke-width="3.4" />
       </span>
     </span>
-    <span class="flex min-w-0 flex-col">
+    <TxMark v-else :tone="mark" :transfer="transfer" />
+    <span class="flex min-w-0 flex-1 flex-col">
       <span class="flex min-w-0 items-baseline gap-1.5">
-        <b class="max-w-[70%] shrink-0 truncate text-label font-semibold tracking-[-0.01em]">{{
-          title
-        }}</b>
-        <span v-if="desc" class="min-w-0 flex-1 truncate text-note font-medium text-faint">{{
-          desc
-        }}</span>
+        <b
+          :class="[
+            'max-w-full truncate text-bar font-semibold leading-snug',
+            desc && '@3xl:shrink-0',
+          ]"
+          >{{ title }}</b
+        >
+        <span
+          v-if="desc"
+          class="hidden min-w-0 flex-1 truncate text-label text-muted-foreground @3xl:block"
+          >{{ desc }}</span
+        >
       </span>
-      <span class="truncate text-2xs text-muted-foreground">{{ acct }}</span>
+      <span class="truncate text-label leading-snug text-muted-foreground @3xl:hidden"
+        >{{ place }}<template v-if="desc"> · {{ desc }}</template></span
+      >
     </span>
-    <span class="flex flex-col items-end whitespace-nowrap">
-      <!-- Ukuran sama dengan total per hari di DayGroup -->
-      <span :class="['text-amount font-semibold', TONE[tone]]">{{ amount }}</span>
-      <s v-if="was" class="text-2xs text-faint">{{ was }}</s>
-      <small v-if="balance" class="text-2xs font-medium text-muted-foreground">{{ balance }}</small>
+    <span class="hidden truncate text-body text-muted-foreground @3xl:block">{{ category }}</span>
+    <span class="hidden truncate text-body text-muted-foreground @3xl:block">{{ acct }}</span>
+    <span class="flex shrink-0 flex-col items-end whitespace-nowrap">
+      <span :class="['text-[19px] font-bold leading-snug tracking-[-0.01em]', TONE[tone]]">{{
+        amount
+      }}</span>
+      <s v-if="was" class="text-note text-muted-foreground">{{ was }}</s>
+      <small v-if="balance" class="text-note text-muted-foreground">{{ balance }}</small>
     </span>
   </button>
 </template>
 
 <style scoped>
 .tx-row {
-  position: relative;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   transition: background-color 120ms ease;
-}
-/* Garis pemisah mulai 16px dari kiri, kecuali baris terakhir */
-.tx-row + .tx-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 0;
-  height: 0.5px;
-  background: var(--sep);
 }
 </style>

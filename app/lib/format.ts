@@ -10,6 +10,13 @@ export function formatRupiah(amount: number): string {
   return rupiah.format(amount).replace(/\s/g, ' ');
 }
 
+const plain = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+/** Nominal tanpa "Rp" untuk daftar transaksi dan kepala layar: "24.000", "−5.000" */
+export function formatPlain(amount: number): string {
+  return `${amount < 0 ? '−' : ''}${plain.format(Math.abs(amount))}`;
+}
+
 /** Nominal bertanda untuk perubahan: "+Rp 5.000", "−Rp 5.000"; 0 tanpa tanda */
 export function formatChange(amount: number): string {
   const sign = amount > 0 ? '+' : amount < 0 ? '−' : '';

@@ -106,7 +106,7 @@ const height = TOP + H + FOOT;
             :class="[
               'line-label absolute inset-x-0 bottom-0 flex items-center justify-center text-note',
               c.current ? 'font-bold text-foreground' : 'font-medium',
-              c.now && !c.current ? 'text-exp' : !c.current && 'text-muted-foreground',
+              c.now && !c.current ? 'text-bad' : !c.current && 'text-muted-foreground',
             ]"
             :style="{ height: `${FOOT}px` }"
             aria-hidden="true"

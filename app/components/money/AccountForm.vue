@@ -210,7 +210,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
     </div>
     <p
       v-if="firstError"
-      class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-exp"
+      class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-bad"
       role="alert"
     >
       {{ firstError }}
@@ -238,7 +238,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
           </label>
         </GroupRow>
       </div>
-      <p :class="[FORM_NOTE, errors.dueDay && 'text-exp']">
+      <p :class="[FORM_NOTE, errors.dueDay && 'text-bad']">
         {{
           errors.dueDay ||
           'Transaksi setelah tanggal cetak masuk tagihan bulan berikutnya. Jatuh tempo yang lebih kecil dari tanggal cetak berarti bulan sesudahnya.'
@@ -283,7 +283,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
               :class="[
                 'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
                 form.totalIds.includes(t.id)
-                  ? 'border-primary bg-primary text-primary-foreground'
+                  ? 'border-foreground bg-foreground text-background'
                   : 'border-chevron text-transparent',
               ]"
               aria-hidden="true"

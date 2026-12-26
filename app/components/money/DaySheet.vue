@@ -39,7 +39,7 @@ const title = computed(() => {
     <p v-if="!items.length" class="mb-3.5 mt-0.5 text-body text-muted-foreground">
       Belum ada transaksi di tanggal ini.
     </p>
-    <div v-else class="mb-3.5 overflow-hidden rounded-[14px] bg-background">
+    <div v-else class="mb-3.5 overflow-hidden rounded-[14px] bg-surface-2">
       <TxRow
         v-for="t in items"
         :id="t.id"

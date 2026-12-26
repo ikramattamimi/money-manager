@@ -194,7 +194,7 @@ const TONE_NAME: Record<string, string> = {
     </template>
 
     <IosSheet v-model:open="parentOpen" title="Induk">
-      <div class="overflow-hidden rounded-group bg-background">
+      <div class="overflow-hidden rounded-group bg-surface-2">
         <GroupRow title="Kategori utama" subtitle="Tanpa induk" @click="pickParent('')">
           <template #end>
             <Check

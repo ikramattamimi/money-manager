@@ -287,6 +287,7 @@ const editor = useTxEditor();
           :day-key="d.key"
           :income="d.income"
           :expense="d.expense"
+          month
         >
           <TxRow
             v-for="t in d.items"

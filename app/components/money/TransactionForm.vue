@@ -851,7 +851,7 @@ const panelTitle = computed(() =>
               :aria-label="t.label"
               :class="[
                 'tx-pill-btn relative flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-[11px] text-label font-semibold active:scale-95',
-                form.type === t.value ? t.tone : 'text-ter',
+                form.type === t.value ? 'text-[var(--seg-ink)]' : 'text-muted-foreground',
               ]"
               @click="form.type = t.value"
             >
@@ -1331,7 +1331,7 @@ const panelTitle = computed(() =>
           <IosButton v-if="!isAdjustment" variant="gray" class="flex-1" @click="copyOpen = true"
             >Salin</IosButton
           >
-          <IosButton variant="gray" class="flex-1 !text-exp" @click="remove">Hapus</IosButton>
+          <IosButton variant="gray" class="flex-1 !text-bad" @click="remove">Hapus</IosButton>
         </div>
       </div>
     </div>
@@ -1539,9 +1539,6 @@ const panelTitle = computed(() =>
   50% {
     opacity: 0;
   }
-}
-.tx-pill-hl {
-  box-shadow: var(--shadow-seg);
 }
 .tx-pill[data-ready] .tx-pill-hl {
   /* Hanya transform yang meluncur; lebar pil langsung menyesuaikan */

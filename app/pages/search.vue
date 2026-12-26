@@ -271,6 +271,7 @@ const pages = computed(() => Math.ceil((results.data.value?.count ?? 0) / PAGE_S
           :day-key="d.key"
           :income="d.income"
           :expense="d.expense"
+          month
         >
           <TxRow
             v-for="t in d.items"

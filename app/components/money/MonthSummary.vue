@@ -138,7 +138,7 @@ function exportMonth() {
           <span
             :class="[
               'shrink-0 text-meta font-medium',
-              b.over ? 'text-exp' : 'text-muted-foreground',
+              b.over ? 'text-bad' : 'text-muted-foreground',
             ]"
             >{{ b.left }}</span
           >
@@ -154,7 +154,7 @@ function exportMonth() {
           <i
             :class="[
               'absolute inset-y-0 left-0 rounded-full',
-              b.over ? 'bg-exp' : 'bg-primary-accent',
+              b.over ? 'bg-bad' : 'bg-primary-accent',
             ]"
             :style="{ width: `${b.width}%` }"
           />

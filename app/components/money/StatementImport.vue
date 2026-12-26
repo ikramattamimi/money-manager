@@ -477,7 +477,7 @@ function finish() {
 
       <SectionHeader label="Akun sumber" :class="embedded && 'px-1!'">
         <template #aside>
-          <span v-if="needAccount && !accountId" class="shrink-0 normal-case font-semibold text-exp"
+          <span v-if="needAccount && !accountId" class="shrink-0 normal-case font-semibold text-bad"
             >belum dipilih</span
           >
         </template>
@@ -519,7 +519,7 @@ function finish() {
       </p>
       <p
         v-if="needAccount && !accountId"
-        :class="['mb-0 mt-2 text-meta font-medium text-exp', embedded ? 'mx-1' : 'mx-4']"
+        :class="['mb-0 mt-2 text-meta font-medium text-bad', embedded ? 'mx-1' : 'mx-4']"
         role="alert"
       >
         Pilih dulu akunnya.
@@ -622,7 +622,7 @@ function finish() {
       <p
         v-if="flow.preview.error.value"
         :class="[
-          'mt-3 flex items-start gap-1.5 rounded-xl bg-bad-soft px-3 py-2 text-meta text-exp',
+          'mt-3 flex items-start gap-1.5 rounded-xl bg-bad-soft px-3 py-2 text-meta text-bad',
           !embedded && 'mx-4',
         ]"
         role="alert"
@@ -749,7 +749,7 @@ function finish() {
       <p
         v-if="flow.commit.error.value"
         :class="[
-          'mt-3 flex items-start gap-1.5 rounded-xl bg-bad-soft px-3 py-2 text-meta text-exp',
+          'mt-3 flex items-start gap-1.5 rounded-xl bg-bad-soft px-3 py-2 text-meta text-bad',
           !embedded && 'mx-4',
         ]"
         role="alert"

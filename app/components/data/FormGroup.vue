@@ -15,7 +15,7 @@ withDefaults(defineProps<{ label?: string; foot?: string; page?: boolean }>(), {
 <template>
   <section>
     <SectionHeader v-if="label" :label="label" class="px-[var(--form-text,1rem)]! pt-1!" />
-    <div :class="['overflow-hidden', page ? '-mx-3.5 bg-card' : 'rounded-group bg-background']">
+    <div :class="['overflow-hidden', page ? '-mx-3.5 bg-card' : 'rounded-group bg-surface-2']">
       <slot />
     </div>
     <p

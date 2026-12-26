@@ -101,7 +101,7 @@ const label = (t: string) => t.replace(':', '.');
         :class="[
           'h-9 rounded-full text-center text-body',
           d.key === date
-            ? 'bg-primary font-semibold text-primary-foreground'
+            ? 'bg-foreground font-semibold text-background'
             : d.key === today
               ? 'font-bold text-primary-accent'
               : 'active:bg-fill-press',

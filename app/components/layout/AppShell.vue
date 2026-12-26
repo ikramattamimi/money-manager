@@ -113,7 +113,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
   <main
     data-page-stage
-    class="min-h-dvh bg-background px-3 pb-[calc(env(safe-area-inset-bottom,0px)+120px)] pt-[calc(env(safe-area-inset-top,0px)+8px)] md:px-6 md:pt-[calc(env(safe-area-inset-top,0px)+16px)] xl:pb-10 xl:pl-[calc(232px+28px)] xl:pr-7 xl:pt-5"
+    class="min-h-dvh bg-background px-3 pb-[calc(env(safe-area-inset-bottom,0px)+120px)] pt-[calc(env(safe-area-inset-top,0px)+8px)] md:px-6 md:pt-[calc(env(safe-area-inset-top,0px)+16px)] xl:overflow-x-clip xl:pb-10 xl:pl-[calc(232px+28px)] xl:pr-7 xl:pt-5"
   >
     <div class="mx-auto max-w-[1120px]">
       <slot />

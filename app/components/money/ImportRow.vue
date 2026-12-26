@@ -136,11 +136,11 @@ function click(event: MouseEvent) {
       >
         <span
           :class="[
-            'grid size-6 place-items-center rounded-full border-[1.6px] text-white',
+            'grid size-6 place-items-center rounded-full border-[1.6px] text-background',
             readonly
               ? 'border-transparent bg-[var(--chevron)]'
               : (selecting ? selected : included)
-                ? 'border-transparent bg-primary'
+                ? 'border-transparent bg-foreground'
                 : 'border-[var(--chevron)]',
           ]"
         >

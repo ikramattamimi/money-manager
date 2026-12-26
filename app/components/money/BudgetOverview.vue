@@ -11,6 +11,7 @@ import {
   slotQuery,
   type BudgetSlot,
 } from '@/features/budgets/period';
+import { budgetTotal } from '@/features/budgets/pace';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { formatRupiah } from '@/lib/format';
 
@@ -37,10 +38,8 @@ const { query, views } = useBudgetStatus(slot);
 const range = computed(() => slotLabel(slot.value, monthStartDay.value));
 const total = computed(() => views.value.find((v) => !v.category_id) ?? null);
 const perCategory = computed(() => views.value.filter((v) => v.category_id));
-const remaining = computed(() => {
-  if (total.value) return total.value.remaining;
-  return perCategory.value.reduce((s, v) => s + v.remaining, 0);
-});
+const sum = computed(() => budgetTotal(views.value));
+const remaining = computed(() => sum.value?.remaining ?? 0);
 const other = computed(() => {
   if (props.expenseTotal === null || !perCategory.value.length) return null;
   const covered = perCategory.value.reduce((s, v) => s + v.spent, 0);
@@ -87,15 +86,12 @@ const overTotal = computed(() => formatRupiah(overRows.value.reduce((s, o) => s 
  */
 const totalRow = computed(() => {
   if (total.value) return total.value;
-  if (!perCategory.value.length) return null;
-  const limit = perCategory.value.reduce((s, v) => s + v.limit, 0);
-  const spent = perCategory.value.reduce((s, v) => s + v.spent, 0);
+  if (!sum.value) return null;
+  const { limit, spent } = sum.value;
   return {
     category_id: null,
     label: 'Semua pengeluaran',
-    limit,
-    spent,
-    remaining: limit - spent,
+    ...sum.value,
     ratio: limit ? spent / limit : 0,
   };
 });
@@ -146,7 +142,7 @@ const rows = computed(() =>
           <b
             :class="[
               'text-[32px] font-bold leading-[1.1] tracking-[-0.035em]',
-              remaining < 0 && 'text-exp',
+              remaining < 0 && 'text-bad',
             ]"
             >{{ formatRupiah(remaining) }}</b
           >
@@ -173,7 +169,7 @@ const rows = computed(() =>
           <button
             type="button"
             :aria-expanded="overOpen"
-            class="over-head flex min-h-11 w-full items-center gap-1.5 px-4 py-2.5 text-left text-note font-semibold text-exp active:bg-fill-press"
+            class="over-head flex min-h-11 w-full items-center gap-1.5 px-4 py-2.5 text-left text-note font-semibold text-bad active:bg-fill-press"
             @click="overOpen = !overOpen"
           >
             <TriangleAlert class="size-3.5 shrink-0" stroke-width="2.6" aria-hidden="true" />
@@ -197,7 +193,7 @@ const rows = computed(() =>
               <b class="truncate text-label font-medium">{{ o.label }}</b>
               <span class="truncate text-meta text-muted-foreground">{{ o.detail }}</span>
             </span>
-            <b class="shrink-0 text-amount font-semibold text-exp">+{{ o.overText }}</b>
+            <b class="shrink-0 text-amount font-semibold text-bad">+{{ o.overText }}</b>
             <ChevronRight
               class="-ml-1 size-4 shrink-0 text-chevron"
               stroke-width="2.6"
@@ -270,7 +266,7 @@ const rows = computed(() =>
                 >
               </span>
               <span class="flex justify-between gap-2 whitespace-nowrap text-label font-medium">
-                <span :class="b.over ? 'text-exp' : 'text-inc'">{{ b.spent }}</span>
+                <span :class="b.over ? 'text-bad' : 'text-muted-foreground'">{{ b.spent }}</span>
                 <span>{{ b.left }}</span>
               </span>
             </span>

@@ -133,7 +133,7 @@ const height = TOP + H + FOOT;
               :class="[
                 'budget-label absolute inset-x-0 bottom-0 flex items-center justify-center text-note',
                 c.selected ? 'font-bold text-foreground' : 'font-medium',
-                c.now && !c.selected ? 'text-exp' : !c.selected && 'text-muted-foreground',
+                c.now && !c.selected ? 'text-bad' : !c.selected && 'text-muted-foreground',
               ]"
               :style="{ height: `${FOOT}px` }"
               aria-hidden="true"

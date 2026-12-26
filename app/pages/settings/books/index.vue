@@ -58,9 +58,7 @@ function newBook() {
               <span
                 :class="[
                   'grid size-10 shrink-0 place-items-center rounded-full text-body font-bold',
-                  b.id === bookId
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-fill text-foreground',
+                  b.id === bookId ? 'bg-foreground text-background' : 'bg-fill text-foreground',
                 ]"
                 aria-hidden="true"
                 >{{ b.name.slice(0, 2).toUpperCase() }}</span

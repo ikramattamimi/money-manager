@@ -46,7 +46,7 @@ const CLS = {
   num: 'bg-[var(--kb-key)] text-[23px]',
   fn: 'bg-[var(--kb-fn)] text-body font-semibold',
   op: 'bg-[var(--kb-fn)] text-[24px]',
-  eq: 'bg-primary text-body font-semibold text-primary-foreground',
+  eq: 'bg-foreground text-body font-semibold text-background',
 } as const;
 </script>
 

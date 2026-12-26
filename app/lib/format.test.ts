@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { formatChange, formatRupiah, formatShort } from './format';
+import { formatChange, formatPlain, formatRupiah, formatShort } from './format';
 
 describe('formatChange', () => {
   it('memberi tanda naik dan turun', () => {
     expect(formatChange(5000)).toBe('+Rp 5.000');
     expect(formatChange(-5000)).toBe('−Rp 5.000');
     expect(formatChange(0)).toBe('Rp 0');
+  });
+});
+
+describe('formatPlain', () => {
+  it('tanpa Rp, minus memakai karakter minus', () => {
+    expect(formatPlain(1234000)).toBe('1.234.000');
+    expect(formatPlain(-5000)).toBe('−5.000');
+    expect(formatPlain(0)).toBe('0');
   });
 });
 

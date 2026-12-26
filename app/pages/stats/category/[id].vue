@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/vue-query';
 import { ChevronRight } from '@lucide/vue';
 import LineTrend from '@/components/charts/LineTrend.vue';
-import { IOS_TONE } from '@/components/data/tone';
+import { IOS_TONE, TONE_CLASS } from '@/components/data/tone';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import MonthSwipe from '@/components/ios/MonthSwipe.vue';
@@ -58,10 +58,10 @@ useHead({ title: () => `${name.value} · Statistik` });
 const { period, bounds, monthStartDay } = useStatsPeriod();
 const { slices } = useBreakdown(kind);
 const slice = computed(() => slices.value.find((s) => s.id === rootId.value) ?? null);
-const color = computed(
-  () =>
-    `var(--tone-${IOS_TONE[slice.value?.tone ?? (isNone.value ? 'neutral' : categories.tone(rootId.value))]})`,
+const tone = computed(
+  () => slice.value?.tone ?? (isNone.value ? 'neutral' : categories.tone(rootId.value)),
 );
+const color = computed(() => `var(--tone-${IOS_TONE[tone.value]})`);
 const pct = (v: number) => (slice.value?.value ? Math.round((v / slice.value.value) * 100) : 0);
 
 // Chart digeser per tahun: tahun berjalan hanya sampai bulan ini, tahun lain
@@ -257,8 +257,10 @@ const NuxtLink = resolveComponent('NuxtLink');
           class="sub-row flex min-h-12 items-center gap-3 py-1.5 pl-4 pr-3.5"
         >
           <span
-            class="grid h-5 min-w-10 place-items-center rounded-[6px] text-2xs font-bold text-white"
-            :style="{ background: color }"
+            :class="[
+              'grid h-5 min-w-10 place-items-center rounded-full text-2xs font-bold',
+              TONE_CLASS[tone],
+            ]"
             >{{ pct(c.value) }}%</span
           >
           <b class="min-w-0 flex-1 truncate text-label font-medium">{{ c.label }}</b>
@@ -284,6 +286,7 @@ const NuxtLink = resolveComponent('NuxtLink');
           :day-key="d.key"
           :income="d.income"
           :expense="d.expense"
+          month
         >
           <TxRow
             v-for="t in d.items"

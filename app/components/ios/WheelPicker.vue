@@ -115,7 +115,7 @@ function onKeydown(event: KeyboardEvent) {
     aria-valuemin="0"
     :aria-valuemax="count - 1"
     :aria-valuetext="pad(model)"
-    class="wheel overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-primary/40"
+    class="wheel overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-primary-accent/40"
     :style="{
       height: `${visible * itemHeight}px`,
       paddingBlock: `${edge}px`,

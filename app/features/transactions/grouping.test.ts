@@ -65,8 +65,9 @@ describe('weeks', () => {
     expect(dayParts('2026-10-31')).toMatchObject({
       num: 31,
       weekday: 'Sab',
-      tone: 'sat',
-      monthYear: '10/2026',
+      weekdayLong: 'Sabtu',
+      monthYear: 'Okt 2026',
+      sunday: false,
     });
   });
 });

@@ -75,7 +75,7 @@ const left = computed(() => MAX_ATTEMPTS - lock.attempts.value);
       <LockKeyhole class="size-7 text-muted-foreground" stroke-width="2" aria-hidden="true" />
       <h1 id="lock-title" class="m-0 text-sheet font-semibold tracking-[-0.02em]">Masukkan PIN</h1>
       <p
-        :class="['m-0 min-h-5 text-meta', wrong ? 'text-exp' : 'text-muted-foreground']"
+        :class="['m-0 min-h-5 text-meta', wrong ? 'text-bad' : 'text-muted-foreground']"
         aria-live="polite"
       >
         <template v-if="lock.tooMany.value"
@@ -94,7 +94,7 @@ const left = computed(() => MAX_ATTEMPTS - lock.attempts.value);
           'size-[13px] rounded-full border-[1.5px]',
           i <= pin.length
             ? wrong
-              ? 'border-transparent bg-[var(--exp)]'
+              ? 'border-transparent bg-[var(--bad)]'
               : 'border-transparent bg-foreground'
             : 'border-[var(--chevron)]',
         ]"
