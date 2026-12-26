@@ -10,9 +10,12 @@ interface Row {
   spent: number;
 }
 
-export interface BudgetTotal {
+export interface BudgetAmounts {
   limit: number;
   spent: number;
+}
+
+export interface BudgetTotal extends BudgetAmounts {
   remaining: number;
 }
 
@@ -27,18 +30,39 @@ export function budgetTotal(views: readonly Row[]): BudgetTotal | null {
 }
 
 /**
+ * Hari ke berapa yang sudah dicapai uangnya kalau jatah dibagi rata per hari.
+ * Lewat budget = selalu setelah hari terakhir, walau lewatnya hanya sedikit.
+ */
+export function reachedDay({ limit, spent }: BudgetAmounts, days: number): number {
+  if (spent <= 0) return 0;
+  const n = limit > 0 ? Math.round((spent / limit) * days) : days + 1;
+  return spent > limit ? Math.max(days + 1, n) : n;
+}
+
+/**
  * Selisih laju belanja dari jatah harian, dalam hari: 4 = hemat 4 hari,
  * −3 = boros 3 hari. Uang yang terpakai dibaca sebagai "sudah sampai hari
  * ke berapa", lalu dibandingkan dengan hari ini (`day`, mulai 1).
  */
-export function paceDays(total: BudgetTotal, day: number, days: number): number | null {
+export function paceDays(total: BudgetAmounts, day: number, days: number): number | null {
   if (total.limit <= 0 || day < 1 || day > days) return null;
-  return day - Math.round((total.spent / total.limit) * days);
+  return day - reachedDay(total, days);
 }
 
-/** "hemat 4 hari", "boros 3 hari", "pas jatah harian" */
+const round100 = (n: number) => Math.round(n / 100) * 100;
+
+/** Jatah rata per hari satu periode, dibulatkan ke ratusan */
+export const dailyShare = (limit: number, days: number) => round100(limit / Math.max(1, days));
+
+/** Sisa budget dibagi hari yang masih tersisa sesudah hari ini; 0 kalau sudah habis */
+export function dailyLeft(remaining: number, day: number, days: number): number {
+  return remaining > 0 ? Math.floor(remaining / Math.max(1, days - day) / 100) * 100 : 0;
+}
+
+/** "hemat 4 hari", "boros 3 hari", "pas jatah harian"; lebih dari setahun ditulis "365+" */
 export function paceLabel(pace: number | null): string {
   if (pace === null) return '';
   if (pace === 0) return 'pas jatah harian';
-  return `${pace > 0 ? 'hemat' : 'boros'} ${Math.abs(pace)} hari`;
+  const n = Math.abs(pace);
+  return `${pace > 0 ? 'hemat' : 'boros'} ${n > 365 ? '365+' : n} hari`;
 }

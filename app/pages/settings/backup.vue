@@ -6,7 +6,8 @@ import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IosButton from '@/components/ios/IosButton.vue';
-import NavBar from '@/components/ios/NavBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import { backupApi } from '@/features/backup/api';
 import { countsOf, parseBackup, type BookBackup } from '@/features/backup/backup';
 import { bookKeys } from '@/features/books/keys';
@@ -99,37 +100,31 @@ async function restore() {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] pb-8 md:mx-0 md:mt-0 md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <NavBar title="Backup & pulihkan" back="Lainnya" back-to="/more" line />
-
+  <SettingsPage title="Backup & pulihkan">
     <GroupedList label="Backup">
       <GroupRow
         title="Unduh backup"
-        :subtitle="`Buku ${book?.name ?? ''} · semua akun, kategori, transaksi, budget`"
-        :inset="58"
+        :subtitle="`Buku ${book?.name ?? ''}, semua akun, kategori, transaksi, budget`"
         @click="download"
       >
-        <template #icon><ToneIcon :icon="Download" tone="green" size="sm" solid /></template>
+        <template #icon><ToneIcon :icon="Download" tone="green" size="sm" /></template>
         <template #end>
           <span v-if="exporting" class="text-meta text-muted-foreground">Menyiapkan…</span>
         </template>
       </GroupRow>
     </GroupedList>
-    <p class="mx-4 mt-2 text-meta text-muted-foreground">
+    <SettingsNote>
       File .json disimpan di perangkat ini (app File atau Unduhan). Simpan salinannya di tempat
       lain, misalnya iCloud Drive.
-    </p>
+    </SettingsNote>
 
     <GroupedList label="Pulihkan">
       <GroupRow
         title="Pilih file backup"
         :subtitle="picked ? picked.name : 'File .json dari Unduh backup'"
-        :inset="58"
         @click="fileInput?.click()"
       >
-        <template #icon><ToneIcon :icon="FileUp" tone="blue" size="sm" solid /></template>
+        <template #icon><ToneIcon :icon="FileUp" tone="blue" size="sm" /></template>
       </GroupRow>
     </GroupedList>
     <input
@@ -143,29 +138,29 @@ async function restore() {
     />
 
     <template v-if="picked && counts">
-      <GroupedList :label="`Isi backup · ${picked.data.exportedAt.slice(0, 10)}`">
+      <GroupedList label="Isi backup" :aside="picked.data.exportedAt.slice(0, 10)">
         <GroupRow title="Transaksi" :value="counts.transactions.toLocaleString('id-ID')" strong />
         <GroupRow title="Akun" :value="String(counts.accounts)" strong />
         <GroupRow title="Kategori" :value="String(counts.categories)" strong />
         <GroupRow
           title="Budget, bookmark, berulang"
-          :value="`${counts.budgets} · ${counts.templates} · ${counts.recurringRules}`"
+          :value="`${counts.budgets}, ${counts.templates}, ${counts.recurringRules}`"
           strong
         />
       </GroupedList>
       <GroupedList label="Nama buku baru">
-        <label class="flex min-h-12 items-center px-4">
+        <label class="flex min-h-[54px] items-center px-[18px]">
           <span class="sr-only">Nama buku baru</span>
           <input
             v-model="newName"
             type="text"
             maxlength="60"
             autocomplete="off"
-            class="h-12 w-full bg-transparent text-amount outline-none"
+            class="h-12 w-full bg-transparent text-bar outline-none"
           />
         </label>
       </GroupedList>
-      <div class="flex flex-col gap-2 px-4 pt-[18px]">
+      <div class="flex flex-col gap-2 px-[18px] pt-2.5">
         <div
           v-if="progress !== null"
           class="h-2 overflow-hidden rounded-full bg-fill-2"
@@ -184,12 +179,12 @@ async function restore() {
           progress !== null ? 'Memulihkan…' : 'Pulihkan ke buku baru'
         }}</IosButton>
       </div>
-      <p class="mx-4 mt-2 text-meta text-muted-foreground">
+      <SettingsNote>
         Buku yang sekarang dipakai tidak ditimpa. Setelah selesai, app pindah ke buku baru; buku
         lama tetap bisa dipilih dari Lainnya.
-      </p>
+      </SettingsNote>
     </template>
-  </div>
+  </SettingsPage>
 </template>
 
 <style scoped>

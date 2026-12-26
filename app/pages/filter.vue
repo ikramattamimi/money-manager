@@ -9,9 +9,9 @@ import { useCategories } from '@/features/categories/useCategories';
 import { useTxFilter, type TxFilter, type TxFilterKind } from '@/features/transactions/useTxFilter';
 import { useMonthTransactions } from '@/features/transactions/useTransactions';
 import { netAmount } from '@/features/transactions/effects';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 
-// Filter Transaksi (mockup filter): modal dari ikon filter. Pilih Masuk /
+// Filter Transaksi: halaman dari ikon filter. Pilih Masuk /
 // Keluar / Akun, centang kategori utama atau akun; nominal bulan terpilih di
 // kanan; jumlah hasil terlihat sebelum diterapkan.
 definePageMeta({ layout: false });
@@ -104,37 +104,38 @@ function applyFilter() {
 </script>
 
 <template>
-  <div data-page-stage class="flex min-h-dvh flex-col bg-background">
-    <header
-      class="sticky top-0 z-30 bg-card pt-[env(safe-area-inset-top,0px)] shadow-[0_0.5px_0_var(--sep)]"
-    >
-      <div class="grid h-11 grid-cols-[1fr_auto_1fr] items-center px-1">
+  <div data-page-stage class="flex min-h-dvh flex-col bg-background md:-mx-6 xl:-mx-7 xl:-mt-5">
+    <header class="sticky top-0 z-30 bg-background pt-[env(safe-area-inset-top,0px)]">
+      <div
+        class="grid h-[46px] grid-cols-[1fr_auto_1fr] items-center px-1 md:h-16 md:px-6 md:text-left"
+      >
         <button
           type="button"
-          class="h-11 justify-self-start px-3 text-bar text-primary-accent active:opacity-50"
+          class="h-11 justify-self-start px-3.5 text-bar font-semibold active:opacity-50"
           @click="close"
         >
           Batal
         </button>
-        <h1 class="m-0 text-bar font-semibold tracking-[-0.02em]">Filter</h1>
+        <h1 class="m-0 text-[19px] font-bold tracking-[-0.01em] md:text-[22px] md:font-extrabold">
+          Filter
+        </h1>
         <button
           type="button"
-          class="h-11 justify-self-end px-3 text-bar text-primary-accent active:opacity-50"
+          class="h-11 justify-self-end px-3.5 text-bar font-semibold active:opacity-50"
           @click="reset"
         >
           Reset
         </button>
       </div>
-      <div class="flex items-center gap-2 px-4 pb-2.5">
-        <span
-          class="inline-flex h-[30px] items-center rounded-full bg-fill px-2.5 text-label font-semibold"
-          >{{ selected.longLabel.value }}</span
-        >
-        <Segmented v-model="kind" :options="KINDS" label="Jenis filter" class="ml-auto w-[210px]" />
+      <div class="mx-auto flex max-w-[640px] items-center gap-3 px-[18px] pb-3">
+        <span class="min-w-0 flex-1 truncate text-bar font-bold">{{
+          selected.longLabel.value
+        }}</span>
+        <Segmented v-model="kind" :options="KINDS" label="Jenis filter" class="w-[220px]" />
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-[640px] flex-1 pb-[120px]">
+    <main class="mx-auto w-full max-w-[640px] flex-1">
       <SectionHeader
         :label="
           kind === 'account'
@@ -143,23 +144,27 @@ function applyFilter() {
         "
       >
         <template #aside>
-          <button type="button" class="normal-case text-primary-accent" @click="toggleAll">
+          <button
+            type="button"
+            class="relative font-bold text-foreground after:absolute after:-inset-3"
+            @click="toggleAll"
+          >
             {{ allOn ? 'Kosongkan' : 'Pilih semua' }}
           </button>
         </template>
       </SectionHeader>
-      <div class="overflow-hidden bg-card">
+      <div>
         <button
           v-for="r in rows"
           :key="r.id"
           type="button"
           :aria-pressed="isOn(r.id)"
-          class="filter-row flex min-h-12 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
+          class="filter-row flex min-h-[54px] w-full items-center gap-3 px-[18px] py-1.5 text-left active:bg-fill-press"
           @click="toggle(r.id)"
         >
           <span
             :class="[
-              'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
+              'grid size-[26px] shrink-0 place-items-center rounded-full border-2',
               isOn(r.id)
                 ? 'border-foreground bg-foreground text-background'
                 : 'border-chevron text-transparent',
@@ -169,22 +174,24 @@ function applyFilter() {
             <Check class="size-[13px]" stroke-width="3.4" />
           </span>
           <span class="flex min-w-0 flex-1 flex-col">
-            <b class="truncate text-row font-semibold">{{ r.label }}</b>
-            <span v-if="r.subs" class="truncate text-meta text-muted-foreground">{{ r.subs }}</span>
+            <b class="truncate text-bar font-semibold leading-snug">{{ r.label }}</b>
+            <span v-if="r.subs" class="truncate text-label leading-snug text-muted-foreground">{{
+              r.subs
+            }}</span>
           </span>
-          <span class="shrink-0 text-row text-muted-foreground">{{
-            r.amount ? formatRupiah(r.amount) : '–'
+          <span class="shrink-0 text-lg font-bold tracking-[-0.01em]">{{
+            r.amount ? formatPlain(r.amount) : '–'
           }}</span>
         </button>
       </div>
     </main>
 
     <div
-      class="filter-bar fixed inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] pt-3"
+      class="filter-bar sticky bottom-0 z-20 px-[18px] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] pt-6 md:pb-[calc(env(safe-area-inset-bottom,0px)+104px)] xl:pb-6"
     >
-      <IosButton block class="mx-auto max-w-[608px]" @click="applyFilter"
-        >Tampilkan {{ count }} transaksi</IosButton
-      >
+      <div class="mx-auto max-w-[604px]">
+        <IosButton block @click="applyFilter">Tampilkan {{ count }} transaksi</IosButton>
+      </div>
     </div>
     <Toaster />
   </div>
@@ -192,29 +199,10 @@ function applyFilter() {
 
 <style scoped>
 .filter-row {
-  position: relative;
+  border-top: 1px solid var(--sep);
   transition: background-color 120ms ease;
 }
-.filter-row + .filter-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 52px;
-  right: 0;
-  height: 0.5px;
-  background: var(--sep);
-}
 .filter-bar {
-  background: var(--glass-menu);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  box-shadow: 0 -0.5px 0 var(--glass-menu-line);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .filter-bar {
-    background: var(--glass-menu-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  background: linear-gradient(to top, var(--background) 65%, transparent);
 }
 </style>

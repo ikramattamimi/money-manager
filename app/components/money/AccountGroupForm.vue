@@ -113,7 +113,7 @@ function remove() {
 }
 
 const OPTION =
-  'grid place-items-center rounded-[10px] text-muted-foreground transition-transform duration-150 ease-out active:scale-95 peer-checked:bg-primary-soft peer-checked:text-primary-accent peer-focus-visible:ring-2 peer-focus-visible:ring-ring';
+  'flex items-center justify-center rounded-full bg-fill transition-transform duration-150 ease-out active:scale-95 peer-checked:bg-foreground peer-checked:text-background peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background';
 </script>
 
 <template>
@@ -129,15 +129,10 @@ const OPTION =
     <div :class="formGroup(page)">
       <GroupRow>
         <template #icon>
-          <ToneIcon
-            :icon="ACCOUNT_ICONS[form.icon] ?? ACCOUNT_ICONS.package!"
-            :tone="form.tone"
-            size="sm"
-            solid
-          />
+          <ToneIcon :icon="ACCOUNT_ICONS[form.icon] ?? ACCOUNT_ICONS.package!" />
         </template>
         <label class="flex items-center gap-3">
-          <b class="shrink-0 text-row font-medium">Nama</b>
+          <b class="shrink-0 text-bar font-semibold">Nama</b>
           <input
             v-model="form.name"
             type="text"
@@ -151,13 +146,13 @@ const OPTION =
         </label>
       </GroupRow>
     </div>
-    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-bad" role="alert">
+    <p v-if="error" class="m-0 px-[var(--form-text,0px)] pt-1.5 text-meta text-bad" role="alert">
       {{ error }}
     </p>
 
     <fieldset class="m-0 border-0 p-0">
       <legend :class="FORM_SH">Jenis</legend>
-      <div :class="[formGroup(page), 'grid grid-cols-3 gap-1 p-1.5']">
+      <div class="flex flex-wrap gap-2 px-[var(--form-text,0px)] pt-1">
         <label v-for="[kind, style] in KINDS" :key="kind" class="cursor-pointer">
           <input
             v-model="form.kind"
@@ -166,8 +161,8 @@ const OPTION =
             :value="kind"
             class="peer sr-only"
           />
-          <span :class="[OPTION, 'gap-1 px-1 py-2 text-center text-xs font-medium']">
-            <ToneIcon :icon="style.icon" :tone="style.tone" size="sm" solid />
+          <span :class="[OPTION, 'h-11 gap-1.5 px-3.5 text-body font-semibold']">
+            <component :is="style.icon" class="size-[18px]" stroke-width="2.1" aria-hidden="true" />
             {{ style.label }}
           </span>
         </label>
@@ -180,8 +175,8 @@ const OPTION =
 
     <fieldset class="m-0 border-0 p-0">
       <legend :class="FORM_SH">Warna</legend>
-      <div :class="[formGroup(page), 'flex flex-wrap gap-2.5 px-4 py-3']">
-        <label v-for="t in CATEGORY_TONES" :key="t" class="cursor-pointer">
+      <div class="-ml-1.5 flex flex-wrap px-[var(--form-text,0px)]">
+        <label v-for="t in CATEGORY_TONES" :key="t" class="cursor-pointer p-1.5">
           <input
             v-model="form.tone"
             type="radio"
@@ -193,7 +188,7 @@ const OPTION =
           />
           <span
             :class="[
-              'block size-8 rounded-full ring-offset-2 ring-offset-card peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
+              'block size-8 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
               TONE_FILL[t],
             ]"
           />
@@ -204,10 +199,7 @@ const OPTION =
     <fieldset class="m-0 border-0 p-0">
       <legend :class="FORM_SH">Ikon</legend>
       <div
-        :class="[
-          formGroup(page),
-          'grid grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1 p-1.5',
-        ]"
+        class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-2 px-[var(--form-text,0px)] pt-1"
       >
         <label v-for="(icon, key) in ACCOUNT_ICONS" :key="key" class="cursor-pointer">
           <input
@@ -219,8 +211,8 @@ const OPTION =
             :aria-label="String(key)"
             @change="markStyled"
           />
-          <span :class="[OPTION, 'size-10']">
-            <component :is="icon" class="size-[18px]" aria-hidden="true" />
+          <span :class="[OPTION, 'size-11']">
+            <component :is="icon" class="size-5" aria-hidden="true" />
           </span>
         </label>
       </div>

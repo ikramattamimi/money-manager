@@ -79,6 +79,14 @@ export function shortDate(key: string): string {
   return `${Number(key.slice(8))} ${MONTHS_SHORT[Number(key.slice(5, 7)) - 1]}`;
 }
 
+/** "21 – 27 Des", "30 Nov – 6 Des", atau satu tanggal saja */
+export function dayRange(from: string, to: string): string {
+  if (from === to) return shortDate(from);
+  const start =
+    from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8))) : shortDate(from);
+  return `${start} – ${shortDate(to)}`;
+}
+
 export interface WeekRow extends Sums {
   from: string;
   to: string;

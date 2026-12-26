@@ -4,13 +4,14 @@ import {
   Coffee,
   Download,
   Filter,
-  Gift,
   Plus,
   Search,
   Settings,
   Star,
   Wallet,
 } from '@lucide/vue';
+import BudgetLine from '@/components/charts/BudgetLine.vue';
+import CatCoin from '@/components/data/CatCoin.vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import type { Tone } from '@/components/data/tone';
 import Chip from '@/components/ios/Chip.vue';
@@ -29,9 +30,11 @@ import NavBar from '@/components/ios/NavBar.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import SubTabs from '@/components/ios/SubTabs.vue';
 import SummaryStrip from '@/components/ios/SummaryStrip.vue';
+import { slotTimeline } from '@/features/budgets/timeline';
+import { formatPlain } from '@/lib/format';
 
-// Katalog komponen iOS (redesign R1). Bandingkan dengan design/ios/ios.css
-// dan kanvas mockup, di tema terang dan gelap (ganti dari sidebar/Lainnya).
+// Katalog komponen. Bandingkan dengan kanvas "Desain Duitektif", di tema terang
+// dan gelap (ganti dari sidebar/Lainnya).
 definePageMeta({ layout: 'prototype' });
 
 const toast = useToast();
@@ -55,18 +58,9 @@ const KINDS = [
   { value: 'expense', label: 'Keluar' },
   { value: 'account', label: 'Akun' },
 ] as const;
-const TONES: Tone[] = [
-  'blue',
-  'orange',
-  'green',
-  'amber',
-  'pink',
-  'purple',
-  'teal',
-  'indigo',
-  'red',
-  'gray',
-];
+const CATEGORY_TONES: Tone[] = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'neutral'];
+const STATUS_TONES: Tone[] = ['ok', 'warn', 'bad'];
+const BUDGET_TIME = slotTimeline({ period: 'monthly', start: '2026-12-01' }, 1, '2026-12-26');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 // Contoh geser bulan dengan data tiruan (batas maju Desember 2026)
@@ -94,24 +88,24 @@ async function askDelete() {
 </script>
 
 <template>
-  <div class="-mx-3 flex flex-col pb-10 md:mx-0">
+  <div class="page-bleed flex flex-col pb-10">
     <NavBar title="Komponen" back="Lainnya" line>
       <template #right>
         <IconButton label="Cari"><Search aria-hidden="true" /></IconButton>
-        <IconButton label="Tambah" accent><Plus aria-hidden="true" /></IconButton>
+        <IconButton label="Tambah"><Plus aria-hidden="true" /></IconButton>
       </template>
       <SubTabs v-model="view" :options="VIEWS" label="Tampilan transaksi" />
     </NavBar>
     <SummaryStrip
       :items="[
-        { label: 'Pemasukan', value: 'Rp9.060.000', tone: 'inc' },
-        { label: 'Pengeluaran', value: 'Rp2.170.500', tone: 'exp' },
-        { label: 'Total', value: 'Rp6.889.500' },
+        { label: 'Pemasukan', value: '9.060.000', tone: 'inc' },
+        { label: 'Pengeluaran', value: '2.170.500', tone: 'exp' },
+        { label: 'Total', value: '6.889.500' },
       ]"
     />
 
     <!-- Geser daftar = pindah bulan, judul bulan membuka pemilih (R2) -->
-    <div class="mt-3 bg-card shadow-[0_0.5px_0_var(--sep)]">
+    <div class="mt-3 border-t border-sep">
       <MonthNav
         :label="`${MONTHS[demoMonth - 1]} ${demoYear}`"
         :can-next="demoIndex < demoMax"
@@ -135,7 +129,7 @@ async function askDelete() {
           v-for="n in 3"
           :key="n"
           :title="`Transaksi ${n} ${MONTHS[demoMonth - 1]}`"
-          :value="`Rp${(n * demoMonth * 12500).toLocaleString('id-ID')}`"
+          :value="formatPlain(n * demoMonth * 12500)"
           strong
           @click="toast.show(`Ketuk transaksi ${n}`)"
         />
@@ -151,14 +145,14 @@ async function askDelete() {
     />
 
     <GroupedList label="Baris grup" aside="3 akun">
-      <GroupRow title="BCA" subtitle="Tabungan · 1234" value="Rp4.250.000" strong chevron to="#">
-        <template #icon><ToneIcon :icon="Wallet" tone="blue" size="sm" solid /></template>
+      <GroupRow title="BCA" subtitle="Tabungan · 1234" value="4.250.000" strong chevron to="#">
+        <template #icon><ToneIcon :icon="Wallet" tone="blue" size="sm" /></template>
       </GroupRow>
-      <GroupRow title="GoPay" value="Rp182.300" strong chevron @click="toast.show('Ketuk baris')">
-        <template #icon><ToneIcon :icon="Wallet" tone="green" size="sm" solid /></template>
+      <GroupRow title="GoPay" value="182.300" strong chevron @click="toast.show('Ketuk baris')">
+        <template #icon><ToneIcon :icon="Wallet" tone="green" size="sm" /></template>
       </GroupRow>
-      <GroupRow title="Kartu kredit" value="−Rp1.200.000" value-tone="exp" chevron to="#">
-        <template #icon><ToneIcon :icon="Wallet" tone="red" size="sm" solid /></template>
+      <GroupRow title="Kartu kredit" value="−1.200.000" value-tone="exp" chevron to="#">
+        <template #icon><ToneIcon :icon="Wallet" tone="red" size="sm" /></template>
       </GroupRow>
     </GroupedList>
 
@@ -182,22 +176,37 @@ async function askDelete() {
 
     <GroupedList label="Lainnya">
       <GroupRow title="Pengaturan transaksi" chevron to="#">
-        <template #icon><ToneIcon :icon="Settings" tone="gray" size="sm" solid /></template>
+        <template #icon><ToneIcon :icon="Settings" tone="gray" size="sm" /></template>
       </GroupRow>
       <GroupRow title="Bookmark" value="5" chevron to="#">
-        <template #icon><ToneIcon :icon="Star" tone="orange" size="sm" solid /></template>
+        <template #icon><ToneIcon :icon="Star" tone="orange" size="sm" /></template>
       </GroupRow>
       <GroupRow title="Impor data" value="3 sumber" chevron to="#">
-        <template #icon><ToneIcon :icon="Download" tone="green" size="sm" solid /></template>
+        <template #icon><ToneIcon :icon="Download" tone="green" size="sm" /></template>
       </GroupRow>
     </GroupedList>
 
-    <GroupedList label="Nada ikon · lembut dan solid">
-      <div class="flex flex-wrap gap-2 p-4">
-        <ToneIcon v-for="t in TONES" :key="t" :icon="Coffee" :tone="t" size="sm" />
+    <GroupedList label="Koin kategori dan ikon">
+      <div class="flex flex-wrap gap-2.5 px-[18px] py-2">
+        <CatCoin v-for="t in CATEGORY_TONES" :key="t" :tone="t" />
       </div>
-      <div class="flex flex-wrap gap-2 px-4 pb-4">
-        <ToneIcon v-for="t in TONES" :key="t" :icon="Gift" :tone="t" size="sm" solid />
+      <div class="flex flex-wrap gap-2.5 px-[18px] pb-4 pt-1">
+        <ToneIcon :icon="Wallet" size="sm" />
+        <ToneIcon v-for="t in STATUS_TONES" :key="t" :icon="Coffee" :tone="t" size="sm" />
+      </div>
+    </GroupedList>
+
+    <GroupedList label="Garis budget" aside="hemat, boros, lewat">
+      <div class="flex flex-col gap-3 px-[18px] pb-4 pt-1">
+        <BudgetLine
+          :amounts="{ limit: 6_000_000, spent: 4_186_000 }"
+          :time="BUDGET_TIME"
+          :marker="40"
+          :bar="7"
+          labels
+        />
+        <BudgetLine :amounts="{ limit: 900_000, spent: 820_000 }" :time="BUDGET_TIME" />
+        <BudgetLine :amounts="{ limit: 300_000, spent: 410_000 }" :time="BUDGET_TIME" />
       </div>
     </GroupedList>
 
@@ -249,7 +258,7 @@ async function askDelete() {
           :key="m"
           type="button"
           :class="[
-            'press h-12 rounded-xl text-body font-semibold',
+            'press h-12 rounded-full text-body font-semibold',
             i === 9 ? 'bg-foreground text-background' : 'bg-fill',
           ]"
           @click="sheetOpen = false"

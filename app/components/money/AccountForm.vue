@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Archive, ArchiveRestore, Check } from '@lucide/vue';
+import CheckDot from '@/components/data/CheckDot.vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import IosButton from '@/components/ios/IosButton.vue';
@@ -188,7 +189,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
     <div :class="formGroup(page)">
       <GroupRow>
         <label class="flex items-center gap-3">
-          <b class="shrink-0 text-row font-medium">Nama</b>
+          <b class="shrink-0 text-bar font-semibold">Nama</b>
           <input
             v-model="form.name"
             type="text"
@@ -210,7 +211,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
     </div>
     <p
       v-if="firstError"
-      class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-bad"
+      class="m-0 px-[var(--form-text,0px)] pt-1.5 text-meta text-bad"
       role="alert"
     >
       {{ firstError }}
@@ -221,7 +222,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
       <div :class="formGroup(page)">
         <GroupRow>
           <label class="flex items-center gap-3">
-            <b class="flex-1 text-row font-medium">Tanggal cetak tagihan</b>
+            <b class="flex-1 text-bar font-semibold">Tanggal cetak tagihan</b>
             <select v-model.number="form.statementDay" :class="FORM_SELECT">
               <option :value="0">Belum diatur</option>
               <option v-for="d in 31" :key="d" :value="d">Tanggal {{ d }}</option>
@@ -230,7 +231,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
         </GroupRow>
         <GroupRow>
           <label class="flex items-center gap-3">
-            <b class="flex-1 text-row font-medium">Jatuh tempo</b>
+            <b class="flex-1 text-bar font-semibold">Jatuh tempo</b>
             <select v-model.number="form.dueDay" :class="FORM_SELECT">
               <option :value="0">Belum diatur</option>
               <option v-for="d in 31" :key="d" :value="d">Tanggal {{ d }}</option>
@@ -250,7 +251,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
     <div :class="formGroup(page)">
       <GroupRow>
         <label class="flex items-center gap-3">
-          <b class="shrink-0 text-row font-medium">Saldo sekarang</b>
+          <b class="shrink-0 text-bar font-semibold">Saldo sekarang</b>
           <span class="flex min-w-0 flex-1 items-center justify-end gap-1">
             <InlineAmount id="acc-balance" v-model="form.balance" label="Saldo sekarang" />
           </span>
@@ -279,17 +280,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
           @click="toggleTotal(t.id)"
         >
           <template #icon>
-            <span
-              :class="[
-                'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
-                form.totalIds.includes(t.id)
-                  ? 'border-foreground bg-foreground text-background'
-                  : 'border-chevron text-transparent',
-              ]"
-              aria-hidden="true"
-            >
-              <Check class="size-[13px]" stroke-width="3.4" />
-            </span>
+            <CheckDot :on="form.totalIds.includes(t.id)" />
           </template>
         </GroupRow>
       </template>
@@ -315,7 +306,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
           autocomplete="off"
           aria-label="Catatan"
           placeholder="Opsional"
-          class="h-[34px] w-full bg-transparent text-amount outline-none placeholder:text-ter"
+          class="h-9 w-full bg-transparent text-row outline-none placeholder:text-ter"
         />
       </GroupRow>
     </div>
@@ -329,7 +320,7 @@ const firstError = computed(() => errors.name || errors.groupId || '');
     </p>
 
     <IosSheet v-model:open="groupSheet" title="Grup akun">
-      <div class="overflow-hidden rounded-group bg-fill">
+      <div class="-mx-4">
         <GroupRow
           v-for="g in groups.data.value"
           :key="g.id"
@@ -337,11 +328,11 @@ const firstError = computed(() => errors.name || errors.groupId || '');
           :subtitle="groupStyle(g).label"
           @click="pickGroup(g.id)"
         >
-          <template #icon><ToneIcon v-bind="groupStyle(g)" size="sm" solid /></template>
+          <template #icon><ToneIcon :icon="groupStyle(g).icon" plain /></template>
           <template #end>
             <Check
               v-if="g.id === form.groupId"
-              class="size-5 text-primary-accent"
+              class="size-5"
               stroke-width="2.6"
               aria-label="Terpilih"
             />

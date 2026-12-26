@@ -1,21 +1,32 @@
 <script setup lang="ts">
-import { ChevronDown } from '@lucide/vue';
+import { X } from '@lucide/vue';
 
-// Panel bawah gaya keyboard iOS (mockup .dock/.dockh/.dockb) untuk papan
-// angka, grid kategori/akun, dan kalender. Hanya kemunculan pertama yang
-// meluncur (280ms kurva drawer); ganti isi tanpa animasi karena dipakai
-// puluhan kali sehari. `steps` = titik langkah alur Nominal → Kategori → Akun.
+// Panel bawah untuk papan angka, grid kategori/akun, dan kalender: satu bidang
+// isian bersudut 30px, judul 19px tebal, tombol tutup di kanan. Hanya
+// kemunculan pertama yang meluncur (280ms kurva drawer); ganti isi tanpa
+// animasi karena dipakai puluhan kali sehari. Tingginya sama untuk semua isi
+// supaya panel tidak melompat saat pindah langkah.
 withDefaults(
   defineProps<{
     title: string;
     hint?: string;
     steps?: { count: number; active: number };
-    /** Tinggi mengikuti isi, bukan setinggi papan angka (301px) */
+    /** Tinggi mengikuti isi (kalender), bukan setinggi papan angka */
     auto?: boolean;
-    /** Di dalam sheet iPad: ikut alur isi, bukan menempel di layar */
+    /** Bagian tetap dari lembar atau dialog: mengisi wadahnya, tidak menempel di layar */
     contained?: boolean;
+    /** Tanpa judul: isinya punya tombol sendiri di atas (Simpan) */
+    bare?: boolean;
+    closable?: boolean;
   }>(),
-  { hint: '', steps: undefined, auto: false, contained: false },
+  {
+    hint: '',
+    steps: undefined,
+    auto: false,
+    contained: false,
+    bare: false,
+    closable: true,
+  },
 );
 const emit = defineEmits<{ close: [] }>();
 </script>
@@ -23,57 +34,74 @@ const emit = defineEmits<{ close: [] }>();
 <template>
   <div
     :class="[
-      'ios-dock bg-[var(--kb-bg)] pb-[env(safe-area-inset-bottom,0px)]',
-      contained ? 'relative shrink-0' : 'fixed inset-x-0 bottom-0 z-[45]',
+      'ios-dock flex flex-col bg-[var(--kb-bg)]',
+      contained
+        ? 'min-h-0'
+        : 'is-fixed fixed inset-x-0 bottom-0 z-[45] rounded-t-[30px] px-3 pb-[max(16px,calc(env(safe-area-inset-bottom,0px)+14px))] pt-2.5',
     ]"
     role="group"
     :aria-label="title"
   >
     <div
-      class="flex h-11 items-center gap-1.5 bg-[var(--kb-head)] pl-4 pr-1 shadow-[inset_0_-0.5px_0_var(--kb-head-line)]"
-    >
-      <b class="text-body font-semibold">{{ title }}</b>
-      <span class="min-w-0 flex-1 truncate text-note font-medium text-muted-foreground">{{
-        hint
-      }}</span>
-      <span v-if="steps" class="flex items-center gap-1" aria-hidden="true">
-        <i
-          v-for="n in steps.count"
-          :key="n"
-          :class="[
-            'block h-1.5 rounded-full',
-            n - 1 === steps.active ? 'w-4 bg-primary-accent' : 'w-1.5 bg-[var(--kb-shadow)]/50',
-          ]"
-        />
-      </span>
-      <slot name="actions" />
-      <button
-        type="button"
-        aria-label="Tutup panel"
-        class="grid size-11 place-items-center rounded-xl active:bg-fill-press"
-        @click="emit('close')"
-      >
-        <ChevronDown class="size-5" stroke-width="2.2" aria-hidden="true" />
-      </button>
-    </div>
-    <div
       :class="[
-        'overflow-y-auto overscroll-contain [scrollbar-width:none]',
-        auto ? 'h-auto' : 'h-[301px]',
+        'mx-auto flex min-h-0 w-full flex-col',
+        contained ? 'flex-1' : 'max-w-[560px]',
+        !contained && (auto ? 'max-h-[82dvh]' : 'dock-h'),
       ]"
     >
-      <slot />
+      <div v-if="!bare" class="flex h-[46px] shrink-0 items-center gap-2 pl-2.5 pr-0.5">
+        <b class="shrink-0 text-[19px] font-extrabold leading-tight">{{ title }}</b>
+        <span class="min-w-0 flex-1 truncate text-right text-body text-muted-foreground">{{
+          hint
+        }}</span>
+        <span v-if="steps" class="flex items-center gap-1" aria-hidden="true">
+          <i
+            v-for="n in steps.count"
+            :key="n"
+            :class="[
+              'block h-1.5 rounded-full',
+              n - 1 === steps.active ? 'w-4 bg-foreground' : 'w-1.5 bg-track',
+            ]"
+          />
+        </span>
+        <slot name="actions" />
+        <button
+          v-if="closable"
+          type="button"
+          aria-label="Tutup panel"
+          class="grid h-11 w-10 shrink-0 place-items-center rounded-full active:bg-[var(--kb-key-press)]"
+          @click="emit('close')"
+        >
+          <X class="size-[22px]" stroke-width="2.2" aria-hidden="true" />
+        </button>
+      </div>
+      <div
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-[20px] [scrollbar-width:none]"
+      >
+        <slot />
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.ios-dock {
+.is-fixed {
+  /* 52px per baris tombol; di layar pendek mengecil sampai 44px */
+  --key-h: clamp(44px, calc((100dvh - 548px) / 5), 52px);
   animation: ios-up 280ms var(--ease-drawer);
+}
+/* Papan angka (5 baris + 4 jarak 7px) dengan tombol Simpan 52px dan jarak 12px di atasnya */
+.dock-h {
+  height: calc(5 * var(--key-h) + 28px + 52px + 12px + 4px);
 }
 @keyframes ios-up {
   from {
     transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-fixed {
+    animation: none;
   }
 }
 </style>

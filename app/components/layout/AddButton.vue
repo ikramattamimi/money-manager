@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
       role="menu"
       aria-label="Catat cepat"
       :class="[
-        'ios-qmenu fixed bottom-[calc(env(safe-area-inset-bottom,0px)+88px)] right-3.5 z-[41] min-w-[224px] overflow-hidden rounded-[14px] md:bottom-[calc(env(safe-area-inset-bottom,0px)+94px)] md:right-6',
+        'ios-qmenu fixed bottom-[calc(env(safe-area-inset-bottom,0px)+88px)] right-3.5 z-[41] min-w-[224px] overflow-hidden rounded-[24px] md:bottom-[calc(env(safe-area-inset-bottom,0px)+94px)] md:right-6',
         closing && 'is-closing',
       ]"
     >
@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
         :key="item.key"
         type="button"
         role="menuitem"
-        class="flex h-12 w-full items-center justify-between gap-3 px-4 text-bar active:bg-[var(--glass-press)]"
+        class="flex h-12 w-full items-center justify-between gap-3 px-[18px] text-bar font-semibold active:bg-[var(--glass-press)]"
         @click="pick(item.key)"
       >
         {{ item.label }}
@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
   transition-duration: 150ms;
 }
 .ios-qmenu button + button {
-  box-shadow: inset 0 0.5px 0 var(--glass-menu-line);
+  box-shadow: inset 0 1px 0 var(--glass-menu-line);
 }
 @media (prefers-reduced-motion: reduce) {
   .ios-fab {

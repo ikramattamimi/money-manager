@@ -2,7 +2,7 @@
 import FieldRow from '@/components/data/FieldRow.vue';
 import FormGroup from '@/components/data/FormGroup.vue';
 import InlineAmount from '@/components/data/InlineAmount.vue';
-import { FIELD_BUTTON, FIELD_INPUT } from '@/components/data/field';
+import { DATE_INPUT, FIELD_BUTTON, FIELD_INPUT } from '@/components/data/field';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
@@ -212,7 +212,6 @@ async function remove() {
   emit('close');
 }
 
-const DATE_INPUT = `${FIELD_INPUT} appearance-none [&::-webkit-date-and-time-value]:text-right`;
 const NUM_INPUT = `${FIELD_INPUT} max-w-[80px]`;
 </script>
 
@@ -396,17 +395,14 @@ const NUM_INPUT = `${FIELD_INPUT} max-w-[80px]`;
     <IosButton v-if="rule" variant="red" block class="mt-2" @click="remove">Hapus aturan</IosButton>
 
     <IosSheet v-model:open="pickerOpen" :title="picker ? PICKER_TITLE[picker] : ''">
-      <div class="overflow-hidden rounded-[14px] bg-[var(--kb-bg)]">
-        <ChoiceGrid
-          v-if="picker"
-          :key="picker + form.type"
-          :items="items"
-          :model-value="pickerValue"
-          :label="PICKER_TITLE[picker]"
-          class="pb-1.5!"
-          @select="choose"
-        />
-      </div>
+      <ChoiceGrid
+        v-if="picker"
+        :key="picker + form.type"
+        :items="items"
+        :model-value="pickerValue"
+        :label="PICKER_TITLE[picker]"
+        @select="choose"
+      />
     </IosSheet>
   </form>
 </template>

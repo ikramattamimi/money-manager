@@ -114,6 +114,15 @@ export function accountBill(
   return cardBill(rows, account.balance, today, account.statement_day, account.due_day);
 }
 
+/** Jatuh tempo berikutnya sejak `today` (hari ini ikut dihitung), "YYYY-MM-DD" */
+export function nextDue(today: string, dueDay: number): string {
+  const [y, m] = today.split('-').map(Number) as [number, number, number];
+  const due = ymd(y, m, clampDay(y, m, dueDay));
+  if (due >= today) return due;
+  const next = addMonths(y, m, 1);
+  return ymd(next.year, next.month, clampDay(next.year, next.month, dueDay));
+}
+
 /** Rekening pembayar: asal transfer terakhir ke kartu ini (riwayat terbaru dulu) */
 export function lastPayer(
   rows: { type: string; account_id: string; to_account_id: string | null }[],

@@ -78,6 +78,9 @@ function freeze(withChrome: boolean): HTMLElement | null {
   const src = stage.querySelectorAll<HTMLElement>('*');
   const dst = copy.querySelectorAll<HTMLElement>('*');
   src.forEach((el, i) => el.scrollTop && dst[i] && (dst[i]!.scrollTop = el.scrollTop));
+  // cloneNode tidak membawa pilihan <select>: tanpa ini salinannya kembali ke pilihan pertama
+  const selects = copy.querySelectorAll('select');
+  stage.querySelectorAll('select').forEach((el, i) => selects[i] && (selects[i]!.value = el.value));
   if (withChrome) for (const el of chromeEls()) ghost.appendChild(el.cloneNode(true));
   document.body.appendChild(ghost);
   return ghost;

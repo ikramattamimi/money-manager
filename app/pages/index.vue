@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { ChevronRight, Layers, ListFilter, Sigma } from '@lucide/vue';
+import { Check, Layers, ListFilter, Sigma } from '@lucide/vue';
+import ToneIcon from '@/components/data/ToneIcon.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
 import MonthPickerSheet from '@/components/ios/MonthPickerSheet.vue';
 import MonthSwipe from '@/components/ios/MonthSwipe.vue';
 import SectionHeader from '@/components/ios/SectionHeader.vue';
+import SplitPane from '@/components/layout/SplitPane.vue';
 import BulkTxBar from '@/components/money/BulkTxBar.vue';
 import DayGroup from '@/components/money/DayGroup.vue';
+import DayPanel from '@/components/money/DayPanel.vue';
 import DaySheet from '@/components/money/DaySheet.vue';
+import FlowRow from '@/components/money/FlowRow.vue';
 import MonthSummary from '@/components/money/MonthSummary.vue';
 import PendingRecurring from '@/components/money/PendingRecurring.vue';
 import TxCalendar from '@/components/money/TxCalendar.vue';
@@ -23,8 +27,9 @@ import { useCategories } from '@/features/categories/useCategories';
 import type { Transaction } from '@/features/transactions/api';
 import { summarize } from '@/features/transactions/effects';
 import {
+  dayParts,
+  dayRange,
   groupByDay,
-  shortDate,
   sumsByDay,
   weeksOf,
   type WeekRow,
@@ -39,7 +44,7 @@ import {
   useTxHighlight,
   useYearsOverview,
 } from '@/features/transactions/useTransactions';
-import { formatRupiah, formatShort } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 import { dayKey, jakartaParts, MONTHS_LONG, periodDays, periodRangeLabel } from '@/lib/time';
 
 // Tab Transaksi: kepala bertopi (TxHead: bulan, sisa budget, tiga jumlah),
@@ -51,6 +56,7 @@ definePageMeta({ layout: 'app' });
 useHead({ title: 'Transaksi' });
 
 const { canEdit, monthStartDay } = useActiveBook();
+const { md } = useBreakpoint();
 const editor = useTxEditor();
 const highlight = useTxHighlight();
 const categories = useCategories();
@@ -128,15 +134,41 @@ const days = computed(() => groupByDay(list.value));
 const sums = computed(() => sumsByDay(list.value));
 const periodKeys = computed(() => periodDays(year.value, month.value, monthStartDay.value));
 const weeks = computed(() => weeksOf(periodKeys.value, sums.value, todayKey));
-const weekLabel = (w: WeekRow) =>
-  w.from === w.to ? shortDate(w.from) : `${shortDate(w.from)} – ${shortDate(w.to)}`;
+const weekLabel = (w: WeekRow) => dayRange(w.from, w.to);
+const weekSub = (w: WeekRow) =>
+  w.current
+    ? 'Minggu ini'
+    : `${Math.round((Date.parse(w.to) - Date.parse(w.from)) / 864e5) + 1} hari`;
 
-/** Mingguan: ketuk minggu = Harian, gulir ke hari terbaru di minggu itu */
-function openWeek(w: WeekRow) {
+/** Buka Harian dan gulir ke satu hari */
+function openDaily(key: string) {
   view.value = 'daily';
-  const day = days.value.find((d) => d.key >= w.from && d.key <= w.to);
-  if (day) nextTick(() => document.getElementById(`day-${day.key}`)?.scrollIntoView());
+  nextTick(() => document.getElementById(`day-${key}`)?.scrollIntoView());
 }
+/** Mingguan di HP: ketuk minggu = Harian di hari terbaru minggu itu */
+function openWeek(w: WeekRow) {
+  const day = days.value.find((d) => d.key >= w.from && d.key <= w.to);
+  if (day) openDaily(day.key);
+  else view.value = 'daily';
+}
+// Layar lebar: minggu terpilih dan hari-harinya di kolom kanan
+const weekFrom = ref('');
+const weekOpen = computed(
+  () =>
+    weeks.value.find((w) => w.from === weekFrom.value) ??
+    weeks.value.find((w) => w.current) ??
+    weeks.value.find((w) => w.income || w.expense) ??
+    weeks.value[0],
+);
+const weekDays = computed(() => {
+  const w = weekOpen.value;
+  if (!w) return [];
+  return periodKeys.value
+    .filter((k) => k >= w.from && k <= w.to && (k <= todayKey || sums.value[k]))
+    .reverse()
+    .map((key) => ({ key, ...dayParts(key), ...(sums.value[key] ?? { income: 0, expense: 0 }) }));
+});
+const pickWeek = (w: WeekRow) => (md.value ? (weekFrom.value = w.from) : openWeek(w));
 
 // ---------- sisa budget di kepala ----------
 const budgetSlot = computed<BudgetSlot>(() => ({
@@ -207,10 +239,20 @@ function addOn(key: string) {
 // ---------- kalender: lembar hari ----------
 const sheetDay = ref(todayKey);
 const sheetOpen = ref(false);
+// Layar lebar menampilkan hari terpilih di samping kalender, jadi harus ada di bulan ini
+watch(
+  periodKeys,
+  (keys) => {
+    if (!keys.includes(sheetDay.value))
+      sheetDay.value = keys.includes(todayKey) ? todayKey : keys[0]!;
+  },
+  { immediate: true },
+);
 const sheetItems = computed(() => days.value.find((d) => d.key === sheetDay.value)?.items ?? []);
+const sheetSums = computed(() => sums.value[sheetDay.value] ?? { income: 0, expense: 0 });
 function openDay(key: string) {
   sheetDay.value = key;
-  sheetOpen.value = true;
+  sheetOpen.value = !md.value;
 }
 function addFromSheet() {
   sheetOpen.value = false;
@@ -244,9 +286,7 @@ watch([highlight, list], ([id]) => {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:-mx-6 md:mt-0 xl:-mx-7 xl:-mt-5"
-  >
+  <div class="page-bleed">
     <TxHead
       v-model:view="view"
       :views="VIEWS"
@@ -272,7 +312,7 @@ watch([highlight, list], ([id]) => {
     <!-- Total akun terpilih: ringkas dan bisa dilepas -->
     <div v-if="scope" class="flex items-center gap-2 bg-fill px-[18px] py-2.5 text-label md:px-9">
       <Sigma class="size-4 shrink-0" stroke-width="2.6" aria-hidden="true" />
-      <span class="min-w-0 flex-1 truncate">{{ scope.name }} · {{ formatRupiah(scope.sum) }}</span>
+      <span class="min-w-0 flex-1 truncate">{{ scope.name }} · {{ formatPlain(scope.sum) }}</span>
       <button type="button" class="font-semibold" @click="pickScope(null)">Semua akun</button>
     </div>
 
@@ -341,133 +381,138 @@ watch([highlight, list], ([id]) => {
       </template>
 
       <!-- Kalender -->
-      <template v-else-if="view === 'calendar'">
-        <TxCalendar :days="periodKeys" :sums="sums" :today="todayKey" @pick="openDay" />
-        <p class="mx-4 mt-3 text-center text-meta text-muted-foreground">
-          Ketuk tanggal untuk melihat transaksi atau mencatat di hari itu.
-        </p>
-      </template>
+      <SplitPane v-else-if="view === 'calendar'" left="minmax(0, 1fr)" right="340px" from="lg">
+        <TxCalendar
+          class="md:-mx-[18px]"
+          :days="periodKeys"
+          :sums="sums"
+          :today="todayKey"
+          :selected="md ? sheetDay : undefined"
+          @pick="openDay"
+        />
+        <template v-if="md" #side>
+          <DayPanel
+            :day-key="sheetDay"
+            :items="sheetItems"
+            :sums="sheetSums"
+            :can-add="canEdit"
+            @add="addOn(sheetDay)"
+            @open="editor.edit"
+          />
+        </template>
+      </SplitPane>
 
       <!-- Mingguan -->
-      <div v-else-if="view === 'weekly'" class="mt-2.5">
-        <button
+      <SplitPane v-else-if="view === 'weekly'" left="52%">
+        <FlowRow
           v-for="w in weeks"
           :key="w.from"
-          type="button"
-          :aria-current="w.current ? 'true' : undefined"
-          :class="[
-            'grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-[11px] text-left shadow-[inset_0_-0.5px_0_var(--sep)] active:bg-fill-press',
-            w.current ? 'bg-primary-soft' : 'bg-card',
-          ]"
-          @click="openWeek(w)"
-        >
-          <span class="text-body font-semibold">
-            {{ weekLabel(w) }}
-            <small class="mt-px block text-note font-medium text-muted-foreground">{{
-              w.current
-                ? 'Minggu ini'
-                : `${Math.round((Date.parse(w.to) - Date.parse(w.from)) / 864e5) + 1} hari`
-            }}</small>
-          </span>
-          <span class="flex flex-col items-end gap-px text-amount font-semibold">
-            <span class="text-inc">{{ formatRupiah(w.income) }}</span>
-            <span class="text-exp">{{ formatRupiah(w.expense) }}</span>
-            <span class="text-muted-foreground">{{ formatRupiah(w.income - w.expense) }}</span>
-          </span>
-        </button>
-      </div>
+          class="min-h-[78px]"
+          :title="weekLabel(w)"
+          :sub="weekSub(w)"
+          :income="w.income"
+          :expense="w.expense"
+          :on="md ? w === weekOpen : w.current"
+          :round="md"
+          :aria-pressed="md ? w === weekOpen : undefined"
+          @click="pickWeek(w)"
+        />
+        <template v-if="md && weekOpen" #side>
+          <SectionHeader :label="weekLabel(weekOpen)" :aside="formatPlain(weekOpen.expense)" />
+          <FlowRow
+            v-for="d in weekDays"
+            :key="d.key"
+            small
+            class="min-h-[58px]"
+            :title="`${d.weekdayLong} ${d.num}`"
+            :sunday="d.sunday"
+            :income="d.income"
+            :expense="d.expense"
+            @click="openDaily(d.key)"
+          />
+        </template>
+      </SplitPane>
 
-      <!-- Bulanan: bulan di tahun ini, bulan terpilih terbuka per minggu; lalu per tahun -->
+      <!-- Bulanan: bulan terpilih terbuka per minggu; di bawahnya jumlah per tahun -->
       <template v-else-if="view === 'monthly'">
         <EmptyCard
           v-if="!months.length"
           title="Belum ada transaksi"
           :description="`Belum ada catatan di tahun ${year}.`"
         />
-        <div v-else class="mt-2.5">
+        <SplitPane v-else left="52%">
           <template v-for="m in months" :key="m.month">
-            <button
-              type="button"
-              :aria-expanded="m.month === month"
-              :class="[
-                'grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-[11px] text-left shadow-[inset_0_-0.5px_0_var(--sep)] active:bg-fill-press',
-                m.month === month ? 'bg-primary-soft' : 'bg-card',
-              ]"
+            <FlowRow
+              class="min-h-[66px] md:min-h-[78px]"
+              :title="MONTHS_LONG[m.month - 1]!"
+              :sub="periodRangeLabel(year, m.month, monthStartDay) || `${m.tx_count} transaksi`"
+              :income="m.income"
+              :expense="m.expense"
+              :on="md && m.month === month"
+              round
+              :aria-expanded="md ? undefined : m.month === month"
+              :aria-pressed="md ? m.month === month : undefined"
               @click="pickMonth(m.month)"
-            >
-              <span class="text-body font-semibold">
-                {{ MONTHS_LONG[m.month - 1] }}
-                <small class="mt-px block text-note font-medium text-muted-foreground">{{
-                  periodRangeLabel(year, m.month, monthStartDay) || `${m.tx_count} transaksi`
-                }}</small>
-              </span>
-              <span class="flex flex-col items-end gap-px text-amount font-semibold">
-                <span class="text-inc">{{ formatRupiah(m.income) }}</span>
-                <span class="text-exp">{{ formatRupiah(m.expense) }}</span>
-                <span class="text-muted-foreground">{{ formatRupiah(m.net) }}</span>
-              </span>
-            </button>
-            <template v-if="m.month === month">
-              <div
-                v-for="w in weeks"
-                :key="w.from"
-                class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 bg-surface-2 py-[11px] pl-8 pr-4 shadow-[inset_0_-0.5px_0_var(--sep)]"
-              >
-                <span class="text-label font-medium">{{ weekLabel(w) }}</span>
-                <span class="flex flex-col items-end gap-px text-amount font-semibold">
-                  <span class="text-inc">{{ formatRupiah(w.income) }}</span>
-                  <span class="text-exp">{{ formatRupiah(w.expense) }}</span>
-                </span>
+            />
+            <div v-if="!md && m.month === month" class="border-b border-sep px-3 pb-3">
+              <div class="overflow-hidden rounded-[18px] bg-fill py-[3px]">
+                <button
+                  v-for="w in weeks"
+                  :key="w.from"
+                  type="button"
+                  class="week-row flex min-h-[42px] w-full items-center justify-between gap-3 px-3.5 py-1 text-row"
+                  @click="openWeek(w)"
+                >
+                  <span class="font-semibold">{{ weekLabel(w) }}</span>
+                  <span class="flex flex-wrap justify-end gap-x-3 font-bold">
+                    <span v-if="w.income" class="text-inc">+{{ formatPlain(w.income) }}</span>
+                    <span>{{ formatPlain(w.expense) }}</span>
+                  </span>
+                </button>
               </div>
-            </template>
+            </div>
           </template>
-        </div>
-        <template v-if="years.length > 1">
-          <SectionHeader label="Per tahun" />
-          <div class="overflow-hidden bg-card">
-            <button
+          <div v-if="years.length > 1" class="mt-2 border-t border-sep pb-2">
+            <SectionHeader label="Per tahun" />
+            <FlowRow
               v-for="y in years"
               :key="y.year"
-              type="button"
-              :class="[
-                'year-row flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-fill-press',
-                y.year === year && 'bg-primary-soft',
-              ]"
+              small
+              class="min-h-[58px]"
+              :title="String(y.year)"
+              :income="y.income"
+              :expense="y.expense"
+              :on="md && y.year === year"
+              round
               @click="
                 selected.set(
                   y.year,
                   y.year === selected.current.value.year ? selected.current.value.month : 12,
                 )
               "
-            >
-              <span class="flex min-w-0 flex-1 flex-col">
-                <b class="text-row font-medium">{{ y.year }}</b>
-                <span class="text-meta text-muted-foreground"
-                  >Masuk {{ formatShort(y.income) }} · Keluar {{ formatShort(y.expense) }}</span
-                >
-              </span>
-              <span :class="['text-amount font-semibold', y.net >= 0 ? 'text-inc' : 'text-exp']">{{
-                formatShort(y.net)
-              }}</span>
-              <ChevronRight
-                class="size-[18px] text-chevron"
-                stroke-width="2.6"
-                aria-hidden="true"
-              />
-            </button>
+            />
           </div>
-        </template>
+          <template v-if="md" #side>
+            <SectionHeader
+              :label="`${MONTHS_LONG[month - 1]} per minggu`"
+              :aside="formatPlain(summary.expense)"
+            />
+            <FlowRow
+              v-for="w in weeks"
+              :key="w.from"
+              small
+              class="min-h-[66px]"
+              :title="weekLabel(w)"
+              :income="w.income"
+              :expense="w.expense"
+              @click="openWeek(w)"
+            />
+          </template>
+        </SplitPane>
       </template>
 
       <!-- Ringkasan -->
-      <MonthSummary
-        v-else
-        :year="year"
-        :month="month"
-        :list="list"
-        :today="todayKey"
-        :prev="prev"
-      />
+      <MonthSummary v-else :year="year" :month="month" :list="list" :prev="prev" />
     </MonthSwipe>
 
     <IosSheet v-model:open="scopeOpen" title="Tampilkan akun">
@@ -484,31 +529,22 @@ watch([highlight, list], ([id]) => {
         :key="opt.id ?? 'all'"
         type="button"
         :aria-pressed="(scope?.id ?? null) === opt.id"
-        class="flex min-h-[54px] w-full items-center gap-2.5 px-1 py-1.5 text-left shadow-[inset_0_-0.5px_0_var(--sep)] last:shadow-none"
+        class="flex min-h-[54px] w-full items-center gap-3 border-b border-sep px-1 py-1.5 text-left last:border-0 active:bg-fill-press"
         @click="pickScope(opt.id)"
       >
-        <component
-          :is="opt.id ? Sigma : Layers"
-          :class="[
-            'size-5 shrink-0',
-            (scope?.id ?? null) === opt.id ? 'text-primary-accent' : 'text-ter',
-          ]"
-          stroke-width="2.4"
+        <ToneIcon :icon="opt.id ? Sigma : Layers" size="sm" />
+        <span class="flex min-w-0 flex-1 flex-col">
+          <b class="truncate text-bar font-semibold leading-snug">{{ opt.name }}</b>
+          <small class="text-label leading-snug text-muted-foreground">{{ opt.caption }}</small>
+        </span>
+        <span v-if="opt.sum !== null" class="shrink-0 text-bar font-bold">{{
+          formatPlain(opt.sum)
+        }}</span>
+        <Check
+          :class="['size-5 shrink-0', (scope?.id ?? null) !== opt.id && 'invisible']"
+          stroke-width="3"
           aria-hidden="true"
         />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate text-label font-medium">{{ opt.name }}</span>
-          <small class="text-note text-muted-foreground">{{ opt.caption }}</small>
-        </span>
-        <span v-if="opt.sum !== null" class="shrink-0 text-label text-muted-foreground">{{
-          formatRupiah(opt.sum)
-        }}</span>
-        <b
-          v-if="(scope?.id ?? null) === opt.id"
-          class="w-4 shrink-0 text-center text-primary-accent"
-          >✓</b
-        >
-        <span v-else class="w-4 shrink-0" aria-hidden="true" />
       </button>
     </IosSheet>
     <MonthPickerSheet
@@ -523,7 +559,7 @@ watch([highlight, list], ([id]) => {
       v-model:open="sheetOpen"
       :day-key="sheetDay"
       :items="sheetItems"
-      :sums="sums[sheetDay] ?? { income: 0, expense: 0 }"
+      :sums="sheetSums"
       :can-add="canEdit"
       @add="addFromSheet"
       @open="openFromSheet"
@@ -532,7 +568,7 @@ watch([highlight, list], ([id]) => {
 </template>
 
 <style scoped>
-.year-row + .year-row {
-  box-shadow: inset 0 0.5px 0 var(--sep);
+.week-row + .week-row {
+  border-top: 1px solid var(--sep);
 }
 </style>

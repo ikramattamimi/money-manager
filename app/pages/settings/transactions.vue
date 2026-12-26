@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
-import NavBar from '@/components/ios/NavBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import MonthStartSheet from '@/components/money/MonthStartSheet.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { monthStartCaption } from '@/features/books/monthStart';
@@ -18,53 +19,47 @@ const sheetOpen = ref(false);
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <NavBar title="Pengaturan transaksi" back="Lainnya" back-to="/more" line />
+  <SettingsPage title="Pengaturan transaksi">
+    <GroupedList label="Periode">
+      <GroupRow
+        v-if="isOwner && bookId"
+        title="Tanggal awal bulan"
+        :subtitle="monthStartCaption(monthStartDay)"
+        :value="String(monthStartDay)"
+        chevron
+        @click="sheetOpen = true"
+      />
+      <GroupRow
+        v-else
+        title="Tanggal awal bulan"
+        :subtitle="monthStartCaption(monthStartDay)"
+        :value="String(monthStartDay)"
+      />
+    </GroupedList>
+    <SettingsNote>
+      Berlaku untuk buku {{ book?.name ?? 'ini' }} dan semua anggotanya: daftar transaksi,
+      statistik, dan budget.
+      <template v-if="!isOwner">Hanya pemilik buku yang bisa mengubahnya.</template>
+    </SettingsNote>
 
-    <div class="pb-8">
-      <GroupedList label="Periode">
-        <GroupRow
-          v-if="isOwner && bookId"
-          title="Tanggal awal bulan"
-          :subtitle="monthStartCaption(monthStartDay)"
-          :value="String(monthStartDay)"
-          chevron
-          @click="sheetOpen = true"
-        />
-        <GroupRow
-          v-else
-          title="Tanggal awal bulan"
-          :subtitle="monthStartCaption(monthStartDay)"
-          :value="String(monthStartDay)"
-        />
-      </GroupedList>
-      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
-        Berlaku untuk buku {{ book?.name ?? 'ini' }} dan semua anggotanya: daftar transaksi,
-        statistik, dan budget.
-        <template v-if="!isOwner">Hanya pemilik buku yang bisa mengubahnya.</template>
-      </p>
-
-      <GroupedList label="Perhitungan">
-        <GroupRow
-          title="Bawa sisa ke bulan berikutnya"
-          subtitle="Diatur per budget di Atur budget"
-          to="/stats/budget"
-          chevron
-        />
-        <GroupRow
-          title="Ulangi & cicilan"
-          subtitle="Dicatat otomatis tiap pagi pukul 07.00 WIB"
-          to="/settings/recurring"
-          chevron
-        />
-      </GroupedList>
-      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
-        Sisa budget bulan lalu ditambahkan ke batas bulan ini hanya untuk budget yang saklarnya
-        dinyalakan.
-      </p>
-    </div>
+    <GroupedList label="Perhitungan">
+      <GroupRow
+        title="Bawa sisa ke bulan berikutnya"
+        subtitle="Diatur per budget di Atur budget"
+        to="/stats/budget"
+        chevron
+      />
+      <GroupRow
+        title="Ulangi & cicilan"
+        subtitle="Dicatat otomatis tiap pagi pukul 07.00 WIB"
+        to="/settings/recurring"
+        chevron
+      />
+    </GroupedList>
+    <SettingsNote>
+      Sisa budget bulan lalu ditambahkan ke batas bulan ini hanya untuk budget yang saklarnya
+      dinyalakan.
+    </SettingsNote>
 
     <MonthStartSheet
       v-if="bookId"
@@ -72,5 +67,5 @@ const sheetOpen = ref(false);
       :book-id="bookId"
       :current="monthStartDay"
     />
-  </div>
+  </SettingsPage>
 </template>

@@ -8,7 +8,7 @@ import FormDialogHeader from './FormDialogHeader.vue';
 
 // Buku baru: kategori dan akun bawaan dibuat otomatis, lalu langsung dibuka.
 // `page` = di dalam FormPage (Simpan di bar halaman, form id `${titleId}-form`);
-// selain itu kepala Batal · judul · Buat sendiri (dialog iPad/desktop).
+// selain itu kepala Batal, judul, dan Buat sendiri (dialog iPad/desktop).
 defineProps<{ titleId: string; page?: boolean }>();
 const emit = defineEmits<{ close: []; created: [id: string] }>();
 

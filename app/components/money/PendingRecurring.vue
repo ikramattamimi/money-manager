@@ -4,7 +4,7 @@ import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { usePendingRecurring, useRecurringMutations } from '@/features/recurring/useRecurring';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 import { dayLabel } from '@/lib/time';
 
 // Draf Ulangi "tanya dulu" yang sudah jatuh tempo, di atas daftar Transaksi.
@@ -27,7 +27,7 @@ const due = (date: string) => dayLabel(`${date}T07:00:00+07:00`);
       v-for="p in pending.data.value"
       :key="p.id"
       :title="p.rule.name"
-      :subtitle="`${due(p.due_on)} · ${formatRupiah(p.rule.amount)}`"
+      :subtitle="`${due(p.due_on)}, ${formatPlain(p.rule.amount)}`"
     >
       <template v-if="canEdit" #end>
         <div :class="['flex shrink-0 gap-1.5', busy && 'pointer-events-none opacity-50']">

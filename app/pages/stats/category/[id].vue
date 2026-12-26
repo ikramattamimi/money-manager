@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query';
-import { ChevronRight } from '@lucide/vue';
 import LineTrend from '@/components/charts/LineTrend.vue';
-import { IOS_TONE, TONE_CLASS } from '@/components/data/tone';
+import CatCoin from '@/components/data/CatCoin.vue';
+import { IOS_TONE } from '@/components/data/tone';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
+import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import MonthSwipe from '@/components/ios/MonthSwipe.vue';
 import NavBar from '@/components/ios/NavBar.vue';
+import StepNav from '@/components/ios/StepNav.vue';
+import SplitPane from '@/components/layout/SplitPane.vue';
 import DayGroup from '@/components/money/DayGroup.vue';
 import TxRow from '@/components/money/TxRow.vue';
 import { keepWithinBook, useActiveBook } from '@/features/books/useActiveBook';
@@ -20,12 +23,14 @@ import { netAmount } from '@/features/transactions/effects';
 import { groupByDay } from '@/features/transactions/grouping';
 import { useTxDisplay } from '@/features/transactions/useTxDisplay';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
-import { formatRupiah } from '@/lib/format';
+import { fitText } from '@/lib/fitText';
+import { formatPlain } from '@/lib/format';
 import { MONTHS_SHORT, periodOf, periodRange, periodStartDate } from '@/lib/time';
 
-// Rincian satu kategori (mockup stats-category): grafik garis per bulan setahun
-// dengan nominal di tiap titik (digeser per tahun, kolom diketuk = pindah bulan), sub-kategori dengan persen, lalu
-// transaksinya per hari di periode yang sama dengan Statistik.
+// Rincian satu kategori: nominal periode terpilih, garis setahun sewarna
+// kategorinya (ketuk bulan = pindah), sub-kategori dengan persen, lalu
+// transaksinya per hari di periode yang sama dengan Statistik. Dari 768px
+// transaksinya di kolom kanan.
 // Ketuk sub-kategori = rinciannya di halaman yang sama bentuknya.
 // Bentuk alamat (sub-kategori, umum, tanpa kategori) ada di categoryRef.ts.
 definePageMeta({ layout: 'app' });
@@ -64,7 +69,7 @@ const tone = computed(
 const color = computed(() => `var(--tone-${IOS_TONE[tone.value]})`);
 const pct = (v: number) => (slice.value?.value ? Math.round((v / slice.value.value) * 100) : 0);
 
-// Chart digeser per tahun: tahun berjalan hanya sampai bulan ini, tahun lain
+// Grafik per tahun: tahun berjalan hanya sampai bulan ini, tahun lain
 // penuh Jan–Des. Tahun yang tampil mengikuti bulan terpilih bila berpindah
 // tahun lewat panah/geser halaman.
 const MAX_YEARS_BACK = 11;
@@ -84,8 +89,8 @@ function shiftYear(delta: 1 | -1) {
   viewYear.value += delta;
 }
 
-// Geser isi = periode berikutnya/sebelumnya, sama dengan Statistik dan rincian budget:
-// grafik diam di tempat, hanya daftar di bawahnya yang bergeser
+// Geser daftar transaksi = periode berikutnya/sebelumnya, sama dengan Statistik dan rincian
+// budget; nominal dan grafiknya diam di tempat
 const canNext = computed(() => hasNext(period.value, new Date(), monthStartDay.value));
 const shift = (delta: number) =>
   (period.value = shiftPeriod(period.value, delta, monthStartDay.value));
@@ -145,7 +150,6 @@ const points = computed(() => {
         label: MONTHS_SHORT[m - 1]!,
         value: sums.get(`${y}-${m}`) ?? 0,
         current: isCurrent(y, m),
-        now: y === today.value.year && m === today.value.month,
       };
     });
   }
@@ -154,7 +158,6 @@ const points = computed(() => {
     label: MONTHS_SHORT[r.month - 1]!,
     value: kind.value === 'income' ? r.income : r.expense,
     current: isCurrent(r.year, r.month),
-    now: r.year === today.value.year && r.month === today.value.month,
   }));
 });
 /** Ketuk kolom: Statistik pindah ke bulan itu (periode jadi bulanan) */
@@ -196,127 +199,140 @@ const pending = computed(() =>
 const { rowView } = useTxDisplay();
 const editor = useTxEditor();
 const days = computed(() => groupByDay(rows.value));
-const NuxtLink = resolveComponent('NuxtLink');
+
+/** Jumlah kategori ini di periode terpilih */
+const amount = computed(() => {
+  if (isExact.value) return rows.value.reduce((s, t) => s + netAmount(t), 0);
+  if (!parentId.value) return slice.value?.value ?? 0;
+  return slice.value?.children.find((c) => c.id === id.value)?.value ?? 0;
+});
+const { md } = useBreakpoint();
+const head = ref<HTMLElement>();
+const headWidth = useElementWidth(head, 354);
+const amountSize = computed(() =>
+  fitText(formatPlain(amount.value), headWidth.value, md.value ? 56 : 44, 28),
+);
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-0 md:mt-0 md:flow-root md:overflow-clip md:rounded-2xl"
-  >
+  <div class="page-bleed">
     <NavBar
       :title="name"
       :back="parentId ? categories.label(parentId) || 'Kategori' : 'Statistik'"
       :back-to="parentId ? categoryPath(parentId) : '/stats'"
-      line
-    />
-
-    <MonthSwipe
-      :month-key="swipeKey"
-      :loading="isExact ? periodTx.isPlaceholderData.value : results.isPlaceholderData.value"
-      :prev-label="neighbor(-1)"
-      :next-label="neighbor(1)"
-      :can-next="canNext"
-      class="min-h-[60dvh]"
-      @shift="shift"
     >
-      <template #fixed>
-        <div class="bg-card px-4 pb-1.5 pt-3.5">
-          <b class="text-body">{{ bounds.label }}</b>
-          <LineTrend
-            class="mt-2"
-            :year="viewYear"
+      <template #title>
+        <CatCoin :tone="tone" :size="md ? 26 : 22" />
+        <span class="truncate">{{ name }}</span>
+      </template>
+      <template #right>
+        <StepNav
+          class="hidden md:flex"
+          :label="bounds.label"
+          unit="Periode"
+          :can-next="canNext"
+          @prev="shift(-1)"
+          @next="shift(1)"
+        />
+      </template>
+    </NavBar>
+
+    <SplitPane left="58%" :line="false" full>
+      <div class="px-[18px] pb-2 pt-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="truncate text-body text-muted-foreground md:text-row">{{
+            bounds.label
+          }}</span>
+          <StepNav
+            class="-mr-3"
+            :label="String(viewYear)"
+            unit="Tahun"
             :can-prev="canPrevYear"
             :can-next="canNextYear"
-            :points="points"
-            :color="color"
-            :loading="isExact ? yearTx.isPlaceholderData.value : trend.isPlaceholderData.value"
-            :label="`${name} per bulan, ${viewYear}`"
-            @pick="pickMonth"
-            @year="shiftYear"
+            @prev="shiftYear(-1)"
+            @next="shiftYear(1)"
           />
         </div>
-      </template>
-
-      <GroupedList
-        v-if="!isNone && !parentId"
-        :label="`Sub-kategori · ${bounds.label}`"
-        :aside="formatRupiah(slice?.value ?? 0)"
-      >
-        <p v-if="!slice?.children.length" class="m-0 px-4 py-3.5 text-note text-muted-foreground">
-          Tidak ada transaksi di periode ini.
+        <p
+          ref="head"
+          class="-mt-1.5 mb-2 font-extrabold leading-[1.15] tracking-[-0.03em]"
+          :style="{ fontSize: `${amountSize}px` }"
+          aria-live="polite"
+        >
+          {{ formatPlain(amount) }}
         </p>
-        <component
-          :is="canOpenSub(id, c.id, slice!.children) ? NuxtLink : 'div'"
-          v-for="c in slice?.children ?? []"
-          :key="c.id"
-          :to="
-            canOpenSub(id, c.id, slice!.children)
-              ? categoryPath(subCategoryParam(id, c.id))
-              : undefined
-          "
-          class="sub-row flex min-h-12 items-center gap-3 py-1.5 pl-4 pr-3.5"
-        >
-          <span
-            :class="[
-              'grid h-5 min-w-10 place-items-center rounded-full text-2xs font-bold',
-              TONE_CLASS[tone],
-            ]"
-            >{{ pct(c.value) }}%</span
-          >
-          <b class="min-w-0 flex-1 truncate text-label font-medium">{{ c.label }}</b>
-          <span class="shrink-0 text-amount font-semibold">{{ formatRupiah(c.value) }}</span>
-          <ChevronRight
-            v-if="canOpenSub(id, c.id, slice!.children)"
-            class="size-[18px] shrink-0 text-chevron"
-            stroke-width="2.6"
-            aria-hidden="true"
-          />
-        </component>
-      </GroupedList>
-
-      <EmptyCard
-        v-if="!pending && !rows.length"
-        title="Belum ada transaksi"
-        :description="`Tidak ada transaksi ${name} di ${bounds.label}.`"
-      />
-      <div v-else class="pb-4">
-        <DayGroup
-          v-for="d in days"
-          :key="d.key"
-          :day-key="d.key"
-          :income="d.income"
-          :expense="d.expense"
-          month
-        >
-          <TxRow
-            v-for="t in d.items"
-            :id="t.id"
-            :key="t.id"
-            v-bind="rowView(t)"
-            :selectable="false"
-            @open="editor.edit(t)"
-          />
-        </DayGroup>
+        <LineTrend
+          :year="viewYear"
+          :points="points"
+          :color="color"
+          :loading="isExact ? yearTx.isPlaceholderData.value : trend.isPlaceholderData.value"
+          :label="`${name} per bulan, ${viewYear}`"
+          @pick="pickMonth"
+        />
       </div>
-    </MonthSwipe>
+
+      <div v-if="!isNone && !parentId && slice?.children.length" class="border-t border-sep">
+        <GroupedList label="Sub-kategori" :aside="formatPlain(slice.value)">
+          <GroupRow
+            v-for="c in slice.children"
+            :key="c.id"
+            class="min-h-14! md:min-h-[62px]!"
+            :title="c.label"
+            :subtitle="`${pct(c.value)}%`"
+            :value="formatPlain(c.value)"
+            strong
+            :to="
+              canOpenSub(id, c.id, slice.children)
+                ? categoryPath(subCategoryParam(id, c.id))
+                : undefined
+            "
+            :chevron="canOpenSub(id, c.id, slice.children)"
+          />
+        </GroupedList>
+      </div>
+
+      <template #side>
+        <MonthSwipe
+          :month-key="swipeKey"
+          :loading="isExact ? periodTx.isPlaceholderData.value : results.isPlaceholderData.value"
+          :prev-label="neighbor(-1)"
+          :next-label="neighbor(1)"
+          :can-next="canNext"
+          class="min-h-[50dvh]"
+          @shift="shift"
+        >
+          <EmptyCard
+            v-if="!pending && !rows.length"
+            title="Belum ada transaksi"
+            :description="`Tidak ada transaksi ${name} di ${bounds.label}.`"
+          />
+          <div v-else class="tx-days pb-4">
+            <DayGroup
+              v-for="d in days"
+              :key="d.key"
+              :day-key="d.key"
+              :income="d.income"
+              :expense="d.expense"
+              :month="period.kind !== 'month' || monthStartDay > 1"
+            >
+              <TxRow
+                v-for="t in d.items"
+                :id="t.id"
+                :key="t.id"
+                v-bind="rowView(t)"
+                :selectable="false"
+                @open="editor.edit(t)"
+              />
+            </DayGroup>
+          </div>
+        </MonthSwipe>
+      </template>
+    </SplitPane>
   </div>
 </template>
 
 <style scoped>
-.sub-row {
-  position: relative;
-  transition: background-color 120ms ease;
-}
-a.sub-row:active {
-  background: var(--fill-press);
-}
-.sub-row + .sub-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 0;
-  height: 0.5px;
-  background: var(--sep);
+.tx-days > :first-child {
+  border-top: 0;
 }
 </style>

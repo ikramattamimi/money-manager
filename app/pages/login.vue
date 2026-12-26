@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { APP_NAME } from '#shared/brand';
-import { ChevronLeft, CircleAlert, Eye, EyeOff, FileUp, Users, Zap } from '@lucide/vue';
-import AppIcon from '@/components/base/AppIcon.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
+import { Camera, ChevronLeft, CircleAlert, Eye, EyeOff, Type, Users } from '@lucide/vue';
+import HatBrim from '@/components/base/HatBrim.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import { OTP_LENGTH, authApi } from '@/features/auth/api';
+import { loginStage } from '@/features/auth/loginStage';
 import { safeNext } from '@/features/auth/redirect';
 
 // Masuk dengan kode OTP email, atau email + kata sandi kalau sudah diatur di
 // Profil. Kode email selalu bisa dipakai (juga untuk lupa kata sandi).
-// Gaya iOS: ikon app dan judul besar di atas, isian dalam grup putih, tombol
-// besar. iPad/desktop: dua kolom, kiri keterangan fitur.
+// Topi besar dengan koin yang terlihat penuh, judul, lalu isian pil dan tombol.
+// Mendatar: dua sisi, topi dan keterangan fitur di kiri, isian di kanan.
 const FEATURES = [
-  { icon: Zap, tone: 'orange', text: 'Catat cepat: ketik "kopi 25rb gopay", langsung tersimpan' },
-  { icon: FileUp, tone: 'green', text: 'Impor mutasi bank dari PDF dan baca foto struk' },
-  { icon: Users, tone: 'blue', text: 'Buku bersama keluarga atau pasangan' },
-] as const;
+  { icon: Type, text: 'Catat cepat: ketik "kopi 25rb gopay", langsung tersimpan' },
+  { icon: Camera, text: 'Impor mutasi bank dari PDF dan baca foto struk' },
+  { icon: Users, text: 'Buku bersama keluarga atau pasangan' },
+];
 useHead({ title: 'Masuk' });
 
 const route = useRoute();
@@ -119,42 +119,133 @@ async function signInPassword() {
   }
 }
 
+// ---------- ukuran topi ----------
+const { md, lg } = useBreakpoint();
+const screen = ref({ width: window.innerWidth, height: window.innerHeight });
+function measure() {
+  // Layar sentuh: keyboard dan bar alamat mengubah tinggi saja, topi diam
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && window.innerWidth === screen.value.width) return;
+  screen.value = { width: window.innerWidth, height: window.innerHeight };
+}
+onMounted(() => window.addEventListener('resize', measure));
+onBeforeUnmount(() => window.removeEventListener('resize', measure));
+const stage = computed(() =>
+  loginStage(
+    lg.value ? 'landscape' : md.value ? 'portrait' : 'phone',
+    screen.value.width,
+    screen.value.height,
+  ),
+);
+
 /** Sel kode yang sedang diisi (untuk kursor) */
 const activeCell = computed(() => Math.min(code.value.length, OTP_LENGTH - 1));
 </script>
 
 <template>
   <main
-    class="min-h-dvh bg-background px-4 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] pt-[calc(env(safe-area-inset-top,0px)+48px)] md:grid md:grid-cols-2 md:items-center md:gap-10 md:px-10 md:py-10 lg:px-20"
+    class="relative min-h-dvh overflow-x-clip bg-background pb-[calc(env(safe-area-inset-bottom,0px)+24px)] lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-12"
+    :style="lg ? { paddingLeft: `${stage.left}px`, paddingRight: `${stage.side}px` } : undefined"
   >
-    <section class="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
-      <AppIcon class="size-[72px]" />
-      <div class="flex flex-col gap-1">
-        <h1 class="m-0 text-large font-bold tracking-[-0.03em]">{{ APP_NAME }}</h1>
-        <p class="m-0 text-body text-muted-foreground">Catat keuangan tanpa ribet input manual.</p>
-      </div>
-      <ul class="m-0 mt-6 hidden list-none flex-col gap-3.5 p-0 md:flex">
-        <li v-for="f in FEATURES" :key="f.text" class="flex items-center gap-3 text-body">
-          <ToneIcon :icon="f.icon" :tone="f.tone" size="sm" solid />
+    <HatBrim
+      :width="screen.width"
+      :height="stage.titleTop"
+      :right="stage.hat.right"
+      :y="stage.hat.y"
+      :size="stage.hat.size"
+      :brim="stage.hat.brim"
+      :visible="1"
+    />
+    <section
+      class="relative px-4 text-center lg:px-0 lg:text-left"
+      :style="{ paddingTop: `${stage.titleTop}px` }"
+    >
+      <h1
+        class="m-0 text-[46px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[72px] md:leading-[1.05] md:tracking-[-0.035em]"
+      >
+        {{ APP_NAME }}
+      </h1>
+      <p class="m-0 mt-[3px] text-bar text-muted-foreground md:mt-1.5 md:text-xl">
+        Catat keuangan tanpa ribet input manual.
+      </p>
+      <ul class="m-0 mt-[22px] hidden list-none flex-col p-0 lg:flex">
+        <li
+          v-for="f in FEATURES"
+          :key="f.text"
+          class="flex min-h-[46px] items-center gap-3.5 py-1 text-lg font-medium leading-snug"
+        >
+          <component
+            :is="f.icon"
+            class="size-[22px] shrink-0"
+            stroke-width="2.1"
+            aria-hidden="true"
+          />
           {{ f.text }}
         </li>
       </ul>
-      <p class="m-0 mt-4 hidden text-meta text-muted-foreground md:block">
-        Data tersimpan aman di akunmu. Masuk dengan kode email atau kata sandi.
-      </p>
     </section>
 
-    <section class="mx-auto mt-8 w-full max-w-[400px] md:mt-0">
+    <section
+      class="relative mx-auto mt-6 w-full max-w-[440px] px-6 md:mt-10 md:px-0 lg:mt-0 lg:max-w-none"
+      :style="lg ? { paddingTop: `${stage.formTop}px` } : undefined"
+    >
       <Transition name="step" mode="out-in">
         <!-- Langkah 1: email -->
         <form
           v-if="step === 'email'"
           key="email"
-          class="flex flex-col gap-3.5"
+          class="flex flex-col"
           @submit.prevent="mode === 'code' ? sendCode() : signInPassword()"
         >
           <Segmented v-model="mode" :options="MODES" label="Cara masuk" />
-          <p class="m-0 px-4 text-meta leading-[1.45] text-muted-foreground">
+          <label class="mt-3.5 block md:mt-4">
+            <span class="sr-only">Email</span>
+            <input
+              ref="emailInput"
+              v-model="email"
+              type="email"
+              name="email"
+              inputmode="email"
+              autocomplete="email"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+              placeholder="nama@email.com"
+              class="h-[54px] w-full rounded-full border-2 border-muted-foreground bg-transparent px-[22px] text-lg outline-none placeholder:text-muted-foreground focus:border-foreground md:h-14"
+            />
+          </label>
+          <label v-if="mode === 'password'" class="relative mt-3 block">
+            <span class="sr-only">Kata sandi</span>
+            <input
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              name="password"
+              autocomplete="current-password"
+              required
+              placeholder="Kata sandi"
+              class="h-[54px] w-full rounded-full border-2 border-muted-foreground bg-transparent px-[22px] text-lg outline-none placeholder:text-muted-foreground focus:border-foreground md:h-14 pr-14!"
+            />
+            <button
+              type="button"
+              class="absolute right-1.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-muted-foreground active:opacity-50"
+              :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+              @click="showPassword = !showPassword"
+            >
+              <component :is="showPassword ? EyeOff : Eye" class="size-5" aria-hidden="true" />
+            </button>
+          </label>
+          <IosButton
+            type="submit"
+            block
+            class="mt-3 h-[54px]! text-lg! md:h-14!"
+            :disabled="pending || !email || (mode === 'password' && !password)"
+          >
+            <template v-if="mode === 'code'">{{
+              pending ? 'Mengirim kode…' : 'Kirim kode'
+            }}</template>
+            <template v-else>{{ pending ? 'Memeriksa…' : 'Masuk' }}</template>
+          </IosButton>
+          <p class="m-0 mt-4 text-center text-body leading-[1.4] text-muted-foreground md:text-row">
             <template v-if="mode === 'password'"
               >Kata sandi diatur di Profil setelah masuk dengan kode email. Lupa kata sandi? Pakai
               Kode email.</template
@@ -164,75 +255,17 @@ const activeCell = computed(() => Math.min(code.value.length, OTP_LENGTH - 1));
               akun baru.</template
             >
           </p>
-          <div class="login-grp overflow-hidden rounded-group bg-card">
-            <label class="flex min-h-[50px] items-center gap-3 px-4">
-              <span class="w-[86px] shrink-0 text-row font-medium">Email</span>
-              <input
-                ref="emailInput"
-                v-model="email"
-                type="email"
-                name="email"
-                inputmode="email"
-                autocomplete="email"
-                autocapitalize="off"
-                spellcheck="false"
-                required
-                placeholder="nama@email.com"
-                class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
-              />
-            </label>
-            <label v-if="mode === 'password'" class="flex min-h-[50px] items-center gap-3 px-4">
-              <span class="w-[86px] shrink-0 text-row font-medium">Kata sandi</span>
-              <input
-                v-model="password"
-                :type="showPassword ? 'text' : 'password'"
-                name="password"
-                autocomplete="current-password"
-                required
-                class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
-              />
-              <button
-                type="button"
-                class="-mr-3 grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground active:opacity-50"
-                :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                @click="showPassword = !showPassword"
-              >
-                <component
-                  :is="showPassword ? EyeOff : Eye"
-                  class="size-[18px]"
-                  aria-hidden="true"
-                />
-              </button>
-            </label>
-          </div>
-          <IosButton
-            type="submit"
-            block
-            :disabled="pending || !email || (mode === 'password' && !password)"
-          >
-            <template v-if="mode === 'code'">{{
-              pending ? 'Mengirim kode…' : 'Kirim kode'
-            }}</template>
-            <template v-else>{{ pending ? 'Memeriksa…' : 'Masuk' }}</template>
-          </IosButton>
         </form>
 
         <!-- Langkah 2: kode -->
-        <form v-else key="code" class="flex flex-col gap-3.5" @submit.prevent="verify">
-          <button
-            type="button"
-            class="-ml-1 flex items-center gap-0.5 self-start text-bar text-primary-accent active:opacity-50"
-            @click="changeEmail"
+        <form v-else key="code" class="flex flex-col" @submit.prevent="verify">
+          <h2 class="m-0 text-center text-[21px] font-extrabold">Masukkan kode</h2>
+          <p
+            class="m-0 mb-4 mt-1 text-center text-body leading-[1.4] text-muted-foreground md:text-row"
           >
-            <ChevronLeft class="size-[22px]" stroke-width="2.4" aria-hidden="true" />Ganti email
-          </button>
-          <div class="flex flex-col gap-1 px-1">
-            <h2 class="m-0 text-sheet font-bold tracking-[-0.02em]">Masukkan kode</h2>
-            <p class="m-0 text-meta leading-[1.45] text-muted-foreground">
-              Dikirim ke <b class="break-all text-foreground">{{ email }}</b
-              >. Cek juga folder spam.
-            </p>
-          </div>
+            Dikirim ke <b class="break-all text-foreground">{{ email }}</b
+            >. Cek juga folder spam.
+          </p>
 
           <!-- Satu input asli (autofill kode iOS tetap jalan), digambar sebagai sel -->
           <label class="relative block" @click="codeInput?.focus()">
@@ -246,10 +279,10 @@ const activeCell = computed(() => Math.min(code.value.length, OTP_LENGTH - 1));
                 v-for="i in OTP_LENGTH"
                 :key="i"
                 :class="[
-                  'grid h-[54px] place-items-center rounded-[12px] bg-card text-[24px] font-semibold',
+                  'grid h-[54px] place-items-center rounded-[16px] border-2 bg-fill text-2xl font-bold',
                   codeFocused && i - 1 === activeCell && !pending
-                    ? 'shadow-[0_0_0_2px_var(--primary-accent)]'
-                    : '',
+                    ? 'border-foreground'
+                    : 'border-transparent',
                 ]"
               >
                 {{ code[i - 1] ?? '' }}
@@ -271,29 +304,40 @@ const activeCell = computed(() => Math.min(code.value.length, OTP_LENGTH - 1));
             />
           </label>
 
-          <IosButton type="submit" block :disabled="pending || code.length !== OTP_LENGTH">
+          <IosButton
+            type="submit"
+            block
+            class="mt-3 h-[54px]! text-lg! md:h-14!"
+            :disabled="pending || code.length !== OTP_LENGTH"
+          >
             {{ pending ? 'Memeriksa…' : 'Masuk' }}
           </IosButton>
-          <p class="m-0 text-center text-meta text-muted-foreground">
-            Tidak menerima kode?
+          <div class="mt-1.5 flex items-center justify-between gap-2 text-body font-semibold">
             <button
               type="button"
-              class="font-semibold text-primary-accent active:opacity-50 disabled:font-normal disabled:text-muted-foreground"
+              class="-ml-1.5 flex h-11 items-center gap-0.5 pr-2 active:opacity-50"
+              @click="changeEmail"
+            >
+              <ChevronLeft class="size-5" stroke-width="2.4" aria-hidden="true" />Ganti email
+            </button>
+            <button
+              type="button"
+              class="h-11 active:opacity-50 disabled:text-muted-foreground"
               :disabled="resendIn > 0 || pending"
               @click="sendCode"
             >
               {{ resendIn > 0 ? `Kirim ulang dalam ${resendIn} dtk` : 'Kirim ulang' }}
             </button>
-          </p>
+          </div>
         </form>
       </Transition>
 
       <p
         v-if="error"
         role="alert"
-        class="mt-4 flex items-start gap-1.5 rounded-group bg-bad-soft px-3 py-2.5 text-meta text-bad"
+        class="m-0 mt-3 flex items-start justify-center gap-1.5 text-body font-semibold leading-[1.4] text-bad"
       >
-        <CircleAlert class="mt-px size-4 shrink-0" aria-hidden="true" />
+        <CircleAlert class="mt-0.5 size-[17px] shrink-0" aria-hidden="true" />
         {{ error }}
       </p>
     </section>
@@ -301,9 +345,6 @@ const activeCell = computed(() => Math.min(code.value.length, OTP_LENGTH - 1));
 </template>
 
 <style scoped>
-.login-grp > label + label {
-  box-shadow: inset 0 0.5px 0 var(--sep);
-}
 /* Ganti langkah: geser sedikit + pudar, keluar lebih cepat dari masuk */
 .step-enter-active {
   transition:

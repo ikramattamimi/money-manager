@@ -57,15 +57,17 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
       aria-modal="true"
       aria-labelledby="ios-alert-title"
       :aria-describedby="alert.current.value.body ? 'ios-alert-body' : undefined"
-      class="ios-alert fixed left-1/2 top-1/2 z-[91] w-[272px] overflow-hidden rounded-2xl text-center"
+      class="ios-alert fixed left-1/2 top-1/2 z-[91] w-[min(300px,calc(100%-32px))] overflow-hidden rounded-[24px] text-center"
     >
-      <b id="ios-alert-title" class="block px-4 pb-[3px] pt-[19px] text-bar font-semibold">{{
-        alert.current.value.title
-      }}</b>
+      <b
+        id="ios-alert-title"
+        class="block px-4 pb-1 pt-5 text-sheet font-extrabold leading-tight"
+        >{{ alert.current.value.title }}</b
+      >
       <p
         v-if="alert.current.value.body"
         id="ios-alert-body"
-        class="m-0 px-4 pb-[18px] pt-0.5 text-meta leading-[1.4]"
+        class="m-0 px-4 pb-4 pt-0.5 text-body text-muted-foreground"
       >
         {{ alert.current.value.body }}
       </p>
@@ -74,7 +76,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         <button
           ref="cancelBtn"
           type="button"
-          class="h-11 text-bar text-[var(--alert-link)] active:bg-[var(--glass-press)]"
+          class="h-12 text-bar font-semibold text-[var(--alert-link)] active:bg-[var(--glass-press)]"
           @click="alert.answer(false)"
         >
           Batal
@@ -82,10 +84,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         <button
           type="button"
           :class="[
-            'h-11 text-bar active:bg-[var(--glass-press)]',
+            'h-12 text-bar active:bg-[var(--glass-press)]',
             alert.current.value.danger
-              ? 'font-semibold text-[var(--alert-danger)]'
-              : 'font-semibold text-[var(--alert-link)]',
+              ? 'font-bold text-[var(--alert-danger)]'
+              : 'font-bold text-[var(--alert-link)]',
           ]"
           @click="alert.answer(true)"
         >
@@ -108,10 +110,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   animation: ios-fade 200ms ease-out;
 }
 .ios-alert-btns {
-  box-shadow: inset 0 0.5px 0 var(--glass-menu-line);
+  box-shadow: inset 0 1px 0 var(--glass-menu-line);
 }
 .ios-alert-btns > button + button {
-  box-shadow: inset 0.5px 0 0 var(--glass-menu-line);
+  box-shadow: inset 1px 0 0 var(--glass-menu-line);
 }
 @keyframes ios-alert-in {
   from {

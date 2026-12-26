@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Check } from '@lucide/vue';
+import CheckDot from '@/components/data/CheckDot.vue';
 import { createVelocityTracker, project, rubber } from '@/lib/gesture';
 
-// Baris mutasi di pratinjau impor (mockup .swrow/.rrow): ketuk = lembar
+// Baris hasil baca (mutasi atau struk): ketuk = lembar
 // kategori, geser kiri = lewati (geser lagi = pakai). Lingkaran centang di
 // kiri = ikut disimpan, bisa diketuk (untuk keyboard/pembaca layar). Di sini
 // baris boleh digeser karena layar impor tidak punya geser-bulan.
@@ -17,6 +17,8 @@ const props = defineProps<{
   selecting?: boolean;
   selected?: boolean;
   warn?: boolean;
+  /** Mungkin sama dengan catatan di bawahnya: centangnya jadi ujung benang merah */
+  linked?: boolean;
   /** Baris tercatat: hanya dibaca */
   readonly?: boolean;
 }>();
@@ -102,19 +104,16 @@ function click(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="imp-row relative overflow-hidden">
+  <div class="relative overflow-hidden">
     <span
       ref="bg"
-      class="absolute inset-0 flex items-center justify-end bg-[var(--tone-gray)] pr-5 text-label font-semibold text-white opacity-0"
+      class="absolute inset-0 flex items-center justify-end bg-fill-2 pr-[18px] text-body font-bold opacity-0"
       aria-hidden="true"
       >{{ included ? 'Lewati' : 'Pakai' }}</span
     >
     <div
       ref="row"
-      :class="[
-        'relative flex min-h-14 touch-pan-y items-center gap-3 bg-card py-2 pl-3 pr-4',
-        readonly && 'imp-ro',
-      ]"
+      class="relative flex h-[60px] touch-pan-y md:h-[66px] items-center gap-3 bg-background px-[18px]"
       @pointerdown="down"
       @pointermove="move"
       @pointerup="up"
@@ -131,60 +130,42 @@ function click(event: MouseEvent) {
               ? `Lewati ${title}, tidak disimpan`
               : `Pakai ${title}, ikut disimpan`
         "
-        class="grid size-11 shrink-0 place-items-center -my-1.5 -ml-1.5 -mr-2"
+        class="-m-[9px] grid size-11 shrink-0 place-items-center"
         @click="selecting ? emit('open') : emit('toggle')"
       >
-        <span
-          :class="[
-            'grid size-6 place-items-center rounded-full border-[1.6px] text-background',
-            readonly
-              ? 'border-transparent bg-[var(--chevron)]'
-              : (selecting ? selected : included)
-                ? 'border-transparent bg-foreground'
-                : 'border-[var(--chevron)]',
-          ]"
-        >
-          <Check
-            v-if="readonly || (selecting ? selected : included)"
-            class="size-[13px]"
-            stroke-width="3.4"
-            aria-hidden="true"
-          />
-        </span>
+        <CheckDot
+          :on="selecting ? selected : included"
+          :linked="linked && !selecting"
+          :done="readonly"
+        />
       </button>
       <button
         type="button"
         :disabled="readonly"
-        class="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
+        :class="[
+          'flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default',
+          !included && !selecting && !linked && 'opacity-55',
+        ]"
         @click="click"
       >
-        <span :class="['flex min-w-0 flex-1 flex-col', !included && !selecting && 'opacity-45']">
-          <b class="truncate text-row font-medium tracking-[-0.01em]">{{ title }}</b>
-          <span :class="['truncate text-meta', warn ? 'text-warn' : 'text-muted-foreground']">{{
-            subtitle
-          }}</span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <b class="truncate text-bar font-semibold leading-snug">{{ title }}</b>
+          <span
+            :class="[
+              'truncate text-label leading-snug',
+              warn ? 'text-warn' : 'text-muted-foreground',
+            ]"
+            >{{ subtitle }}</span
+          >
         </span>
         <b
           :class="[
-            'shrink-0 whitespace-nowrap text-amount font-semibold',
-            direction === 'in' ? 'text-inc' : 'text-exp',
-            !included && !selecting && 'line-through opacity-45',
+            'shrink-0 whitespace-nowrap text-[19px] font-bold tracking-[-0.01em]',
+            direction === 'in' && 'text-inc',
           ]"
-          >{{ direction === 'in' ? '+' : '−' }}{{ amount }}</b
+          >{{ direction === 'in' ? '+' : '' }}{{ amount }}</b
         >
       </button>
     </div>
   </div>
 </template>
-
-<style scoped>
-.imp-row + .imp-row {
-  box-shadow: inset 0 0.5px 0 var(--sep);
-}
-.imp-row + .imp-row > div {
-  box-shadow: inset 0 0.5px 0 var(--sep);
-}
-.imp-ro {
-  background: var(--surface-2);
-}
-</style>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { BookOpen, CircleAlert } from '@lucide/vue';
+import AppIcon from '@/components/base/AppIcon.vue';
 import Toaster from '@/components/base/Toaster.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useAuth } from '@/features/auth/useAuth';
@@ -57,18 +56,16 @@ async function switchAccount() {
   <main
     class="grid min-h-dvh place-items-center bg-background px-4 pb-[calc(env(safe-area-inset-bottom,0px)+24px)] pt-[calc(env(safe-area-inset-top,0px)+24px)]"
   >
-    <section
-      class="flex w-full max-w-[400px] flex-col items-center gap-2.5 rounded-[20px] bg-card px-5 pb-6 pt-7 text-center"
-    >
+    <section class="flex w-full max-w-[400px] flex-col items-center gap-2.5 px-2 text-center">
       <template v-if="preview.isPending.value">
         <span class="inv-spin mb-1.5" aria-hidden="true" />
         <p class="m-0 text-body text-muted-foreground" aria-live="polite">Membuka undangan…</p>
       </template>
 
       <template v-else-if="!invite">
-        <ToneIcon :icon="CircleAlert" tone="amber" size="lg" solid class="mb-1" />
-        <b class="text-sheet font-bold tracking-[-0.02em]">Undangan tidak ditemukan</b>
-        <p class="m-0 max-w-[320px] text-label leading-[1.45] text-muted-foreground">
+        <AppIcon class="mb-3 size-[84px]" />
+        <b class="text-[28px] font-extrabold leading-tight">Undangan tidak ditemukan</b>
+        <p class="m-0 max-w-[330px] text-bar leading-[1.4] text-muted-foreground">
           Link-nya mungkin salah atau undangannya sudah dibatalkan. Minta pemilik buku mengirim
           ulang.
         </p>
@@ -76,53 +73,45 @@ async function switchAccount() {
       </template>
 
       <template v-else>
-        <span
-          class="mb-1 grid size-16 place-items-center rounded-[18px] bg-foreground text-background"
-          aria-hidden="true"
-        >
-          <BookOpen class="size-[30px]" stroke-width="1.9" />
-        </span>
-        <span class="text-meta text-muted-foreground"
+        <AppIcon class="mb-3 size-[84px]" />
+        <span class="text-bar text-muted-foreground"
           >{{ invite.invited_by_name }} mengundangmu ke buku</span
         >
-        <b class="text-[24px] font-bold leading-[1.15] tracking-[-0.025em]">{{
+        <b class="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{{
           invite.book_name
         }}</b>
-        <span class="text-label leading-[1.45]">
+        <span class="text-bar leading-[1.4]">
           sebagai <b>{{ ROLE_LABEL[invite.role] }}</b
           >: {{ ROLE_HINT[invite.role].toLowerCase() }}.
         </span>
 
         <p
           v-if="invite.status === 'accepted'"
-          class="m-0 mt-1 self-stretch rounded-group bg-fill px-3 py-2.5 text-meta"
+          class="m-0 mt-2 text-body font-semibold text-muted-foreground"
         >
           Undangan ini sudah diterima.
         </p>
         <p
           v-else-if="invite.status === 'expired'"
-          class="m-0 mt-1 self-stretch rounded-group bg-warn-soft px-3 py-2.5 text-left text-meta leading-[1.45]"
+          class="m-0 mt-2 text-body leading-[1.4] text-warn"
         >
           Undangan sudah kedaluwarsa. Minta {{ invite.invited_by_name }} mengirim ulang.
         </p>
         <template v-else-if="!invite.for_me">
-          <p
-            class="m-0 mt-1 self-stretch rounded-group bg-warn-soft px-3 py-2.5 text-left text-meta leading-[1.45]"
-            role="alert"
-          >
+          <p class="m-0 mt-2 text-body leading-[1.4] text-warn" role="alert">
             Undangan ini untuk <b>{{ invite.email_hint }}</b
             >, sedangkan kamu masuk sebagai <b>{{ auth.user.value?.email }}</b
             >. Masuk dengan email yang diundang untuk menerimanya.
           </p>
-          <IosButton block variant="soft" class="mt-1" @click="switchAccount"
-            >Masuk dengan email lain</IosButton
-          >
+          <IosButton block class="mt-2" @click="switchAccount">Masuk dengan email lain</IosButton>
         </template>
         <template v-else>
           <IosButton block class="mt-2" :disabled="accepting" @click="accept">
             {{ accepting ? 'Menerima…' : 'Terima undangan' }}
           </IosButton>
-          <p v-if="acceptError" class="m-0 text-meta text-bad" role="alert">{{ acceptError }}</p>
+          <p v-if="acceptError" class="m-0 text-body font-semibold text-bad" role="alert">
+            {{ acceptError }}
+          </p>
         </template>
 
         <IosButton v-if="invite.status !== 'open'" block variant="gray" to="/">Buka app</IosButton>
@@ -138,7 +127,7 @@ async function switchAccount() {
   height: 34px;
   border-radius: 999px;
   border: 3px solid var(--fill-2);
-  border-top-color: var(--primary-accent);
+  border-top-color: var(--foreground);
   animation: inv-spin 650ms linear infinite;
 }
 @keyframes inv-spin {

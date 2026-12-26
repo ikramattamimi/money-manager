@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue';
 
-// Baris grup iOS (mockup .row): ikon opsional, judul + keterangan, nilai
-// kanan, chevron. Jadi tautan kalau ada `to`, tombol kalau ada @click,
-// selain itu div (mis. berisi saklar). Garis pemisah mulai dari `inset`
-// (16px, atau 58px kalau ada ikon). Tekan = latar isian, tanpa skala.
+// Baris di dalam GroupedList: ikon opsional, judul + keterangan, nilai kanan,
+// chevron. Jadi tautan kalau ada `to`, tombol kalau ada @click, selain itu div
+// (mis. berisi saklar). Garis antarbaris selebar layar; `bare` = tanpa garis
+// (daftar beranggota bulat seperti akun). Tekan = latar isian, tanpa skala.
 const props = withDefaults(
   defineProps<{
     title?: string;
@@ -15,7 +15,7 @@ const props = withDefaults(
     valueTone?: 'inc' | 'exp';
     chevron?: boolean;
     to?: string;
-    inset?: number;
+    bare?: boolean;
   }>(),
   {
     title: '',
@@ -25,16 +25,14 @@ const props = withDefaults(
     valueTone: undefined,
     chevron: false,
     to: undefined,
-    inset: undefined,
+    bare: false,
   },
 );
 const attrs = useAttrs();
-const slots = useSlots();
 const NuxtLink = resolveComponent('NuxtLink');
 
 const tag = computed(() => (props.to ? NuxtLink : attrs.onClick ? 'button' : 'div'));
 const interactive = computed(() => !!props.to || !!attrs.onClick);
-const insetPx = computed(() => props.inset ?? (slots.icon ? 58 : 16));
 </script>
 
 <template>
@@ -42,25 +40,30 @@ const insetPx = computed(() => props.inset ?? (slots.icon ? 58 : 16));
     :is="tag"
     :to="to"
     :type="tag === 'button' ? 'button' : undefined"
-    :style="{ '--inset': `${insetPx}px` }"
     :class="[
-      'ios-row relative flex min-h-12 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left',
+      'ios-row flex min-h-[54px] w-full items-center gap-3 py-1.5 pl-[18px] text-left',
+      chevron ? 'pr-3' : 'pr-[18px]',
+      !bare && 'ios-row-line',
       interactive && 'ios-row-press',
     ]"
   >
     <slot name="icon" />
     <span class="flex min-w-0 flex-1 flex-col">
       <slot>
-        <b class="truncate text-label font-medium tracking-[-0.01em]">{{ title }}</b>
-        <span v-if="subtitle" class="truncate text-note text-muted-foreground">{{ subtitle }}</span>
+        <b class="truncate text-bar font-semibold leading-snug">{{ title }}</b>
+        <span v-if="subtitle" class="truncate text-label leading-snug text-muted-foreground">{{
+          subtitle
+        }}</span>
       </slot>
     </span>
     <slot name="value">
       <span
         v-if="value"
         :class="[
-          'shrink-0 whitespace-nowrap text-label',
-          strong || valueTone ? 'font-semibold' : 'text-muted-foreground',
+          'shrink-0 whitespace-nowrap',
+          strong || valueTone
+            ? 'text-lg font-bold tracking-[-0.01em]'
+            : 'text-body text-muted-foreground',
           valueTone === 'inc' && 'text-inc',
           valueTone === 'exp' && 'text-exp',
         ]"
@@ -70,22 +73,16 @@ const insetPx = computed(() => props.inset ?? (slots.icon ? 58 : 16));
     <slot name="end" />
     <ChevronRight
       v-if="chevron"
-      class="size-[18px] shrink-0 text-chevron -mr-1"
-      stroke-width="2.6"
+      class="size-[18px] shrink-0 text-muted-foreground"
+      stroke-width="2.4"
       aria-hidden="true"
     />
   </component>
 </template>
 
 <style scoped>
-.ios-row + .ios-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: var(--inset);
-  height: 0.5px;
-  background: var(--sep);
+.ios-row + .ios-row-line {
+  border-top: 1px solid var(--sep);
 }
 .ios-row-press {
   transition: background-color 120ms ease;

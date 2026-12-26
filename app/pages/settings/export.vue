@@ -2,12 +2,13 @@
 import { FILE_PREFIX } from '#shared/brand';
 import { Download, FileSpreadsheet } from '@lucide/vue';
 import FieldRow from '@/components/data/FieldRow.vue';
-import { FIELD_INPUT } from '@/components/data/field';
+import { DATE_INPUT } from '@/components/data/field';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IosButton from '@/components/ios/IosButton.vue';
-import NavBar from '@/components/ios/NavBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useExportExcel } from '@/features/export/useExport';
@@ -84,70 +85,59 @@ function download() {
     },
   );
 }
-
-const DATE_INPUT = `${FIELD_INPUT} appearance-none [&::-webkit-date-and-time-value]:text-right`;
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <NavBar title="Ekspor Excel" back="Lainnya" back-to="/more" line />
+  <SettingsPage title="Ekspor Excel">
+    <GroupedList>
+      <GroupRow
+        title="File .xlsx gaya Realbyte"
+        subtitle="Tanggal & jam, akun, kategori, catatan, nominal"
+      >
+        <template #icon><ToneIcon :icon="FileSpreadsheet" tone="green" size="sm" /></template>
+      </GroupRow>
+    </GroupedList>
+    <SettingsNote>
+      Transfer ditulis dua baris (keluar dan masuk). Bisa dibuka di Excel atau Numbers, dan diimpor
+      balik lewat Impor Realbyte.
+    </SettingsNote>
 
-    <div class="pb-8">
-      <GroupedList class="mt-3.5">
-        <GroupRow
-          title="File .xlsx gaya Realbyte"
-          subtitle="Tanggal & jam, akun, kategori, catatan, nominal"
-          :inset="58"
+    <GroupedList label="Rentang">
+      <GroupRow>
+        <Segmented v-model="range" :options="RANGES" label="Rentang" />
+      </GroupRow>
+      <template v-if="range === 'custom'">
+        <FieldRow label="Dari" for="export-from" :label-width="64">
+          <input id="export-from" v-model="from" type="date" :max="to" :class="DATE_INPUT" />
+        </FieldRow>
+        <FieldRow
+          label="Sampai"
+          for="export-to"
+          :label-width="64"
+          :error="bounds ? '' : 'Tanggal akhir harus setelah tanggal awal.'"
         >
-          <template #icon
-            ><ToneIcon :icon="FileSpreadsheet" tone="green" size="sm" solid
-          /></template>
-        </GroupRow>
-      </GroupedList>
-      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
-        Transfer ditulis dua baris (keluar dan masuk). Bisa dibuka di Excel atau Numbers, dan
-        diimpor balik lewat Impor Realbyte.
-      </p>
+          <input
+            id="export-to"
+            v-model="to"
+            type="date"
+            :min="from"
+            :max="todayInput"
+            :class="DATE_INPUT"
+          />
+        </FieldRow>
+      </template>
+      <GroupRow
+        v-else-if="bounds"
+        title="Periode"
+        :value="range === 'all' ? 'Semua transaksi' : bounds.label"
+      />
+    </GroupedList>
 
-      <GroupedList label="Rentang">
-        <GroupRow>
-          <Segmented v-model="range" :options="RANGES" label="Rentang" />
-        </GroupRow>
-        <template v-if="range === 'custom'">
-          <FieldRow label="Dari" for="export-from" :label-width="64">
-            <input id="export-from" v-model="from" type="date" :max="to" :class="DATE_INPUT" />
-          </FieldRow>
-          <FieldRow
-            label="Sampai"
-            for="export-to"
-            :label-width="64"
-            :error="bounds ? '' : 'Tanggal akhir harus setelah tanggal awal.'"
-          >
-            <input
-              id="export-to"
-              v-model="to"
-              type="date"
-              :min="from"
-              :max="todayInput"
-              :class="DATE_INPUT"
-            />
-          </FieldRow>
-        </template>
-        <GroupRow
-          v-else-if="bounds"
-          title="Periode"
-          :value="range === 'all' ? 'Semua transaksi' : bounds.label"
-        />
-      </GroupedList>
-
-      <div class="px-4 pt-4">
-        <IosButton block :disabled="!bounds || exporter.isPending.value" @click="download">
-          <Download aria-hidden="true" />
-          {{ exporter.isPending.value ? 'Menyiapkan file…' : 'Unduh Excel' }}
-        </IosButton>
-      </div>
+    <div class="px-[18px] pb-4 pt-2.5">
+      <IosButton block :disabled="!bounds || exporter.isPending.value" @click="download">
+        <Download aria-hidden="true" />
+        {{ exporter.isPending.value ? 'Menyiapkan file…' : 'Unduh Excel' }}
+      </IosButton>
     </div>
-  </div>
+  </SettingsPage>
 </template>

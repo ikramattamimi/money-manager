@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
 import type { Tone } from '@/components/data/tone';
+import { splitMatch } from '@/lib/highlight';
 import TxMark from './TxMark.vue';
 
 // Baris transaksi: koin sewarna kategori (transfer = benang merah), catatan,
@@ -26,6 +27,9 @@ const props = defineProps<{
   was?: string;
   /** Saldo berjalan di bawah nominal (rincian akun) */
   balance?: string;
+  /** Hasil pencarian: kata yang disorot, dan tanggal di kolom sendiri di layar lebar */
+  find?: string;
+  date?: string;
   selecting?: boolean;
   selected?: boolean;
   /** false = tahan lama tidak memulai mode pilih (mis. viewer) */
@@ -96,7 +100,12 @@ defineExpose({ flash });
     type="button"
     :data-tx="id"
     :aria-pressed="selecting ? selected : undefined"
-    class="tx-row flex min-h-[54px] w-full items-center gap-3 px-[18px] py-1.5 text-left active:bg-fill-press @3xl:grid @3xl:min-h-[52px] @3xl:grid-cols-[34px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(130px,auto)] @3xl:px-9 xl:@3xl:min-h-[46px]"
+    class="tx-row flex min-h-[54px] w-full items-center gap-3 px-[18px] py-1.5 text-left active:bg-fill-press @3xl:grid @3xl:min-h-[52px] @3xl:px-9 xl:@3xl:min-h-[46px]"
+    :class="
+      date
+        ? '@3xl:grid-cols-[34px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_110px_minmax(130px,auto)]'
+        : '@3xl:grid-cols-[34px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(130px,auto)]'
+    "
     @pointerdown="down"
     @pointermove="move"
     @pointerup="cancel"
@@ -125,20 +134,42 @@ defineExpose({ flash });
             'max-w-full truncate text-bar font-semibold leading-snug',
             desc && '@3xl:shrink-0',
           ]"
-          >{{ title }}</b
+          ><component
+            :is="p.hit ? 'mark' : 'span'"
+            v-for="(p, i) in splitMatch(title, find ?? '')"
+            :key="i"
+            >{{ p.text }}</component
+          ></b
         >
         <span
           v-if="desc"
           class="hidden min-w-0 flex-1 truncate text-label text-muted-foreground @3xl:block"
-          >{{ desc }}</span
+          ><component
+            :is="p.hit ? 'mark' : 'span'"
+            v-for="(p, i) in splitMatch(desc, find ?? '')"
+            :key="i"
+            >{{ p.text }}</component
+          ></span
         >
       </span>
       <span class="truncate text-label leading-snug text-muted-foreground @3xl:hidden"
-        >{{ place }}<template v-if="desc"> · {{ desc }}</template></span
+        >{{ place
+        }}<template v-if="desc">
+          ·
+          <component
+            :is="p.hit ? 'mark' : 'span'"
+            v-for="(p, i) in splitMatch(desc, find ?? '')"
+            :key="i"
+            >{{ p.text }}</component
+          ></template
+        ></span
       >
     </span>
     <span class="hidden truncate text-body text-muted-foreground @3xl:block">{{ category }}</span>
     <span class="hidden truncate text-body text-muted-foreground @3xl:block">{{ acct }}</span>
+    <span v-if="date" class="hidden truncate text-body text-muted-foreground @3xl:block">{{
+      date
+    }}</span>
     <span class="flex shrink-0 flex-col items-end whitespace-nowrap">
       <span :class="['text-[19px] font-bold leading-snug tracking-[-0.01em]', TONE[tone]]">{{
         amount
@@ -150,6 +181,13 @@ defineExpose({ flash });
 </template>
 
 <style scoped>
+mark {
+  margin: 0 -2px;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--highlight);
+  color: inherit;
+}
 .tx-row {
   -webkit-touch-callout: none;
   -webkit-user-select: none;

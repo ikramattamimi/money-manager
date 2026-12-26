@@ -1,178 +1,129 @@
 <script setup lang="ts">
 import YearScroller from '@/components/charts/YearScroller.vue';
-import { formatShort } from '@/lib/format';
+import type { BudgetPeriod } from '@/features/budgets/period';
+import { formatPlain } from '@/lib/format';
 
-// Grafik rincian budget, gerak dan gestur sama dengan grafik kategori
-// (LineTrend): kolom lebar tetap yang bisa digeser dan diketuk, menarik
-// melewati ujung pindah tahun (YearScroller), titik terpilih berlubang yang
-// meluncur ke kolom baru, tinggi batang dan posisi garis meluncur saat data
-// berganti (useTweened), tekan/hover kolom berupa latar translusen.
-// Batang pengeluaran per minggu/bulan/tahun (merah) dan garis budget (oranye) (yang melewati budget berwarna penuh, yang
-// masih aman lebih pudar) dan garis budget tebal dengan titik. Bulan
-// berjalan labelnya merah.
+// Batang pengeluaran satu budget sepanjang tahun, garis putus-putus = batasnya.
+// Periode terpilih tinta, sisanya abu; bagian yang melewati batas merah. Ketuk
+// batang = pindah periode. Bulanan 12 batang selebar layar (yang belum datang
+// kosong), tahunan 6 batang, mingguan digeser karena sampai 53 batang.
 const props = defineProps<{
   year: number;
-  canPrev: boolean;
-  canNext: boolean;
-  points: {
-    key: string;
-    label: string;
-    spent: number;
-    budget: number;
-    selected?: boolean;
-    now?: boolean;
-  }[];
+  period: BudgetPeriod;
+  points: { key: string; label: string; spent: number; budget: number; selected?: boolean }[];
   label: string;
   loading?: boolean;
-  /** Satu kolom = satu tahun (budget tahunan) */
-  hideYear?: boolean;
+  /** Mingguan: menarik melewati ujung = pindah tahun */
+  canPrev: boolean;
+  canNext: boolean;
 }>();
 const emit = defineEmits<{ pick: [key: string]; year: [delta: 1 | -1] }>();
 
-const COL = 64;
-const H = 100; // tinggi area batang dan garis
-const TOP = 12; // ruang di atas titik tertinggi
-const FOOT = 26; // baris label bulan
+const WEEK_COL = 52;
+const weekly = computed(() => props.period === 'weekly');
 const tween = useTweened(() => props.points.flatMap((p) => [p.spent, p.budget]));
 const max = computed(() => Math.max(1, ...tween.value));
-const y = (v: number) => TOP + H - (v / max.value) * H;
+const pct = (n: number) => `${Math.round((n / max.value) * 1e4) / 100}%`;
 const cols = computed(() =>
   props.points.map((p, i) => {
     const spent = tween.value[i * 2] ?? 0;
     const budget = tween.value[i * 2 + 1] ?? 0;
-    const h = spent > 0.5 ? Math.max(3, (spent / max.value) * H) : 0;
+    const over = p.budget > 0 && p.spent > p.budget;
     return {
       ...p,
-      x: i * COL + (COL - 18) / 2,
-      h,
-      by: TOP + H - h,
-      cx: i * COL + COL / 2,
-      cy: y(budget),
-      over: p.budget > 0 && p.spent > p.budget,
+      short: props.period === 'monthly' ? p.label.charAt(0) : p.label,
+      over,
+      bar: spent > 0.5 ? `max(4px, ${pct(spent)})` : '0px',
+      limit: pct(budget),
+      excess: `${spent > budget && budget > 0 ? Math.round(((spent - budget) / spent) * 1e4) / 100 : 0}%`,
+      aria: [
+        `${p.label}${props.period === 'monthly' ? ` ${props.year}` : ''}: terpakai ${formatPlain(p.spent)}`,
+        p.budget && `batas ${formatPlain(p.budget)}`,
+        over && 'melebihi budget',
+      ]
+        .filter(Boolean)
+        .join(', '),
     };
   }),
 );
-const line = computed(() =>
-  cols.value
-    .filter((c) => c.budget > 0)
-    .map((c) => `${c.cx},${c.cy}`)
-    .join(' '),
+/** Bulan yang belum datang tetap mendapat tempat supaya lebar batang tidak berubah */
+const blanks = computed(() =>
+  props.period === 'monthly' ? [...'JFMAMJJASOND'].slice(props.points.length) : [],
 );
-const active = computed(() => cols.value.find((c) => c.selected && c.budget > 0));
-const activeIndex = computed(() => props.points.findIndex((p) => p.selected));
-const width = computed(() => props.points.length * COL);
-const height = TOP + H + FOOT;
+const active = computed(() => props.points.findIndex((p) => p.selected));
 </script>
 
 <template>
-  <div>
-    <YearScroller
-      :year="year"
-      :count="points.length"
-      :active="activeIndex"
-      :col="COL"
-      :can-prev="canPrev"
-      :can-next="canNext"
-      :hide-year="hideYear"
-      @year="(d) => emit('year', d)"
+  <component
+    :is="weekly ? YearScroller : 'div'"
+    v-bind="
+      weekly
+        ? {
+            year,
+            count: points.length,
+            active,
+            col: WEEK_COL,
+            canPrev,
+            canNext,
+            hideYear: true,
+            onYear: (d: 1 | -1) => emit('year', d),
+          }
+        : {}
+    "
+  >
+    <div
+      :class="[
+        'flex h-[112px] items-stretch transition-opacity duration-200 md:h-[210px]',
+        loading && 'opacity-60',
+      ]"
+      :style="weekly ? { width: `${points.length * WEEK_COL}px` } : undefined"
+      role="group"
+      :aria-label="label"
     >
-      <div
-        :class="['relative transition-opacity duration-200', loading && 'opacity-60']"
-        :style="{ width: `${width}px`, height: `${height}px` }"
-        role="group"
-        :aria-label="label"
+      <button
+        v-for="c in cols"
+        :key="c.key"
+        type="button"
+        :aria-label="c.aria"
+        :aria-pressed="!!c.selected"
+        class="group flex min-w-0 flex-1 flex-col gap-[3px] rounded-lg pt-1 active:bg-fill-press md:gap-[5px]"
+        @click="emit('pick', c.key)"
       >
-        <svg :width="width" :height="TOP + H" class="absolute left-0 top-0" aria-hidden="true">
-          <line :x1="0" :x2="width" :y1="TOP + H" :y2="TOP + H" stroke="var(--sep)" />
-          <rect
-            v-for="c in cols"
-            :key="`bar-${c.key}`"
-            class="budget-bar"
-            :x="c.x"
-            :y="c.by"
-            width="18"
-            :height="c.h"
-            rx="2"
-            fill="var(--tone-red)"
-            :fill-opacity="c.over ? 0.95 : 0.55"
-          />
-          <polyline
-            v-if="line"
-            :points="line"
-            fill="none"
-            stroke="var(--tone-orange)"
-            stroke-width="4"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <template v-for="c in cols" :key="`dot-${c.key}`">
-            <circle v-if="c.budget > 0" :cx="c.cx" :cy="c.cy" r="5.5" fill="var(--tone-orange)" />
-          </template>
-        </svg>
-        <!-- Titik terpilih: berlubang, meluncur ke titik baru. Titik penuh tidak
-             disembunyikan (menutupi kekosongan saat meluncur); titik berlubang yang
-             berlatar kartu menutupinya begitu tiba. -->
-        <i
-          v-if="active"
-          class="budget-sel pointer-events-none absolute left-0 top-0 size-[14px] rounded-full border-[3.5px] border-[var(--tone-orange)] bg-card"
-          :style="{ transform: `translate(${active.cx - 7}px, ${active.cy - 7}px)` }"
-          aria-hidden="true"
-        />
-        <div class="absolute inset-0 flex">
-          <button
-            v-for="c in cols"
-            :key="c.key"
-            type="button"
-            :aria-label="`${c.label}${hideYear ? '' : ` ${year}`}: terpakai ${formatShort(c.spent)}${c.budget ? `, budget ${formatShort(c.budget)}` : ''}${c.over ? ', melebihi budget' : ''}`"
-            :aria-pressed="!!c.selected"
-            class="relative shrink-0 rounded-[10px] transition-colors duration-150 hover:bg-[var(--glass-press)] active:bg-[var(--glass-press)]"
-            :style="{ width: `${COL}px` }"
-            @click="emit('pick', c.key)"
+        <span class="relative block w-full flex-1">
+          <i
+            :class="[
+              'absolute inset-x-1 bottom-0 overflow-hidden rounded-[7px] md:inset-x-1.5 md:rounded-[10px]',
+              c.selected ? 'bg-foreground' : 'bg-track',
+            ]"
+            :style="{ height: c.bar }"
           >
-            <span
-              :class="[
-                'budget-label absolute inset-x-0 bottom-0 flex items-center justify-center text-note',
-                c.selected ? 'font-bold text-foreground' : 'font-medium',
-                c.now && !c.selected ? 'text-bad' : !c.selected && 'text-muted-foreground',
-              ]"
-              :style="{ height: `${FOOT}px` }"
-              aria-hidden="true"
-              >{{ c.label }}</span
-            >
-          </button>
-        </div>
-      </div>
-    </YearScroller>
-    <div class="flex justify-center gap-3.5 pt-1.5 text-xs text-muted-foreground">
-      <span class="inline-flex items-center gap-[5px]"
-        ><i class="h-[3px] w-3.5 rounded-sm bg-[var(--tone-orange)]" />Budget</span
-      >
-      <span class="inline-flex items-center gap-[5px]"
-        ><i class="h-2.5 w-[9px] rounded-sm bg-[var(--tone-red)] opacity-55" />Terpakai</span
-      >
-      <span class="inline-flex items-center gap-[5px]"
-        ><i class="h-2.5 w-[9px] rounded-sm bg-[var(--tone-red)] opacity-95" />Melebihi</span
+            <i
+              v-if="c.over"
+              :class="['absolute inset-x-0 top-0 bg-coin', !c.selected && 'opacity-55']"
+              :style="{ height: c.excess }"
+            />
+          </i>
+          <i
+            v-if="c.budget > 0"
+            class="absolute inset-x-0 border-t-[1.5px] border-dashed border-muted-foreground"
+            :style="{ bottom: c.limit }"
+          />
+        </span>
+        <span
+          :class="[
+            'block w-full truncate text-center text-meta leading-[18px] md:text-label',
+            c.selected ? 'font-extrabold text-foreground' : 'text-muted-foreground',
+          ]"
+          >{{ c.short }}</span
+        >
+      </button>
+      <span
+        v-for="(b, i) in blanks"
+        :key="`k${i}`"
+        class="flex min-w-0 flex-1 items-end justify-center text-meta leading-[18px] text-muted-foreground opacity-60 md:text-label"
+        aria-hidden="true"
+        >{{ b }}</span
       >
     </div>
-  </div>
+  </component>
 </template>
-
-<style scoped>
-/* Titik berlubang meluncur dengan kurva drawer; hanya transform */
-.budget-sel {
-  transition: transform 300ms var(--ease-drawer);
-}
-.budget-bar {
-  transition: fill-opacity 200ms ease;
-}
-.budget-label {
-  transition: color 200ms ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .budget-sel,
-  .budget-bar,
-  .budget-label {
-    transition: none;
-  }
-}
-</style>

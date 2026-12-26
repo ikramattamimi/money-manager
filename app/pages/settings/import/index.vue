@@ -4,7 +4,7 @@ import { Camera, FileSpreadsheet, Landmark } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
-import NavBar from '@/components/ios/NavBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
 import { batchWhen, IMPORT_SOURCE } from '@/features/import/batchStyle';
 import { useImportHistory } from '@/features/import/useImport';
 
@@ -44,71 +44,63 @@ const SOURCES = [
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <NavBar title="Impor data" back="Lainnya" back-to="/more" line />
-
-    <div class="pb-8">
-      <div class="mx-4 mb-3 mt-4">
-        <h2 class="m-0 text-[24px] font-bold leading-[1.15] tracking-[-0.025em]">
-          Masukkan transaksi tanpa mengetik
-        </h2>
-        <p class="m-0 mt-1.5 text-label leading-[1.45] text-muted-foreground">
-          Pindahkan riwayat dari Realbyte, cocokkan mutasi bank, atau biarkan AI membaca struk.
-          Semua dicek dulu sebelum disimpan.
-        </p>
-      </div>
-
-      <GroupedList>
-        <GroupRow
-          v-for="s in SOURCES"
-          :key="s.to"
-          :to="s.to"
-          :title="s.label"
-          :subtitle="s.caption"
-          chevron
-          :inset="66"
-          class="min-h-[74px]"
-        >
-          <template #icon><ToneIcon :icon="s.icon" :tone="s.tone" size="lg" solid /></template>
-        </GroupRow>
-      </GroupedList>
-
-      <GroupedList label="Terakhir">
-        <template #aside>
-          <NuxtLink
-            to="/settings/import/history"
-            class="shrink-0 normal-case text-primary-accent active:opacity-50"
-            >Riwayat ›</NuxtLink
-          >
-        </template>
-        <GroupRow
-          v-for="b in recent"
-          :key="b.id"
-          :title="b.filename || IMPORT_SOURCE[b.source].label"
-          :subtitle="batchWhen(b.created_at)"
-          :value="`${b.row_count.toLocaleString('id-ID')} transaksi`"
-        >
-          <template #icon>
-            <ToneIcon
-              :icon="IMPORT_SOURCE[b.source].icon"
-              :tone="IMPORT_SOURCE[b.source].tone"
-              size="sm"
-              solid
-            />
-          </template>
-        </GroupRow>
-        <GroupRow
-          v-if="!recent.length"
-          :title="history.isPending.value ? 'Memuat…' : 'Belum ada impor'"
-          subtitle="Impor Realbyte, mutasi, atau struk akan muncul di sini"
-        />
-      </GroupedList>
-
-      <p class="mx-8 mb-0 mt-4 text-meta leading-[1.45] text-muted-foreground">
-        {{ APP_NAME }} tidak berafiliasi dengan Realbyte Inc.
+  <SettingsPage title="Impor data">
+    <div class="px-[18px] pb-3 pt-4">
+      <h2 class="m-0 text-[26px] font-extrabold leading-[1.15] tracking-[-0.01em]">
+        Masukkan transaksi tanpa mengetik
+      </h2>
+      <p class="m-0 mt-1.5 text-body leading-[1.4] text-muted-foreground">
+        Pindahkan riwayat dari Realbyte, cocokkan mutasi bank, atau biarkan AI membaca struk. Semua
+        dicek dulu sebelum disimpan.
       </p>
     </div>
-  </div>
+
+    <GroupedList>
+      <GroupRow
+        v-for="s in SOURCES"
+        :key="s.to"
+        :to="s.to"
+        :title="s.label"
+        :subtitle="s.caption"
+        chevron
+        class="min-h-[68px]!"
+      >
+        <template #icon><ToneIcon :icon="s.icon" :tone="s.tone" size="lg" /></template>
+      </GroupRow>
+    </GroupedList>
+
+    <GroupedList label="Terakhir">
+      <template #aside>
+        <NuxtLink to="/settings/import/history" class="shrink-0 active:opacity-50"
+          >Riwayat</NuxtLink
+        >
+      </template>
+      <GroupRow
+        v-for="b in recent"
+        :key="b.id"
+        :title="b.filename || IMPORT_SOURCE[b.source].label"
+        :subtitle="batchWhen(b.created_at)"
+        :value="`${b.row_count.toLocaleString('id-ID')} transaksi`"
+      >
+        <template #icon>
+          <ToneIcon
+            :icon="IMPORT_SOURCE[b.source].icon"
+            :tone="IMPORT_SOURCE[b.source].tone"
+            size="sm"
+          />
+        </template>
+      </GroupRow>
+      <GroupRow
+        v-if="!recent.length"
+        :title="history.isPending.value ? 'Memuat…' : 'Belum ada impor'"
+        subtitle="Impor Realbyte, mutasi, atau struk akan muncul di sini"
+      />
+    </GroupedList>
+
+    <p
+      class="m-0 border-t border-sep px-[18px] pt-3.5 text-label leading-[1.4] text-muted-foreground"
+    >
+      {{ APP_NAME }} tidak berafiliasi dengan Realbyte Inc.
+    </p>
+  </SettingsPage>
 </template>

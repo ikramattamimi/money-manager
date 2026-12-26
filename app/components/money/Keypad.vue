@@ -2,30 +2,28 @@
 import { Delete } from '@lucide/vue';
 import type { CalcKey } from '@/features/transactions/calculator';
 
-// Papan angka gaya keyboard iOS (mockup .keys/.key): 4 kolom, + − × ÷ di
-// kanan, "=" setinggi dua baris yang berganti jadi "Lanjut" kalau tidak ada
-// operasi. Tekan: latar gelap + skala 0,96, 80ms. Tanpa animasi lain.
+// Papan angka di panel bawah: 4 kolom, + − × ÷ di kanan. Tombol angka berlatar
+// dan bulat penuh; tombol operasi tanpa latar. "=" setinggi dua baris berlatar
+// tinta dan berganti jadi "Lanjut" kalau tidak ada operasi. Tekan: latar gelap
+// + skala 0,96, 80ms. Tanpa animasi lain.
 const props = defineProps<{
   hasOperator: boolean;
-  /**
-   * `dock` 48px per baris + ruang home indicator (HP) · `fill` mengisi tinggi
-   * wadah (kolom kanan iPad) · `fixed` 44px per baris tanpa ruang bawah (kartu desktop)
-   */
-  size?: 'dock' | 'fill' | 'fixed';
+  /** `dock` tinggi baris mengikuti Dock (HP) · `fill` mengisi tinggi wadah (iPad, desktop) */
+  size?: 'dock' | 'fill';
 }>();
 const emit = defineEmits<{ press: [key: CalcKey] }>();
 
 const KEYS: {
   k: CalcKey;
-  cls: 'num' | 'fn' | 'op' | 'eq';
+  cls: 'num' | 'op' | 'eq';
   col: number;
   row: number;
   aria?: string;
 }[] = [
-  { k: 'C', cls: 'fn', col: 1, row: 1, aria: 'Hapus semua' },
+  { k: 'C', cls: 'op', col: 1, row: 1, aria: 'Hapus semua' },
   { k: '÷', cls: 'op', col: 2, row: 1, aria: 'Bagi' },
   { k: '×', cls: 'op', col: 3, row: 1, aria: 'Kali' },
-  { k: 'del', cls: 'fn', col: 4, row: 1, aria: 'Hapus satu angka' },
+  { k: 'del', cls: 'op', col: 4, row: 1, aria: 'Hapus satu angka' },
   { k: '7', cls: 'num', col: 1, row: 2 },
   { k: '8', cls: 'num', col: 2, row: 2 },
   { k: '9', cls: 'num', col: 3, row: 2 },
@@ -43,22 +41,19 @@ const KEYS: {
   { k: '000', cls: 'num', col: 3, row: 5 },
 ];
 const CLS = {
-  num: 'bg-[var(--kb-key)] text-[23px]',
-  fn: 'bg-[var(--kb-fn)] text-body font-semibold',
-  op: 'bg-[var(--kb-fn)] text-[24px]',
-  eq: 'bg-foreground text-body font-semibold text-background',
+  num: 'bg-[var(--kb-key)] text-[28px] font-bold active:bg-[var(--kb-key-press)]',
+  op: 'text-[25px] font-medium active:bg-[var(--kb-key-press)]',
+  eq: 'bg-foreground text-bar font-bold text-background',
 } as const;
 </script>
 
 <template>
   <div
     :class="[
-      'grid grid-cols-4 gap-1.5',
+      'grid grid-cols-4',
       props.size === 'fill'
-        ? 'min-h-[196px] flex-1 grid-rows-[repeat(5,minmax(34px,1fr))] p-1.5'
-        : props.size === 'fixed'
-          ? 'shrink-0 grid-rows-[repeat(5,44px)] p-1.5'
-          : 'grid-rows-[repeat(5,48px)] px-[5px] pb-[30px] pt-[7px]',
+        ? 'h-full min-h-[252px] grid-rows-[repeat(5,minmax(0,1fr))] gap-2'
+        : 'grid-rows-[repeat(5,var(--key-h,52px))] gap-[7px]',
     ]"
   >
     <button
@@ -68,14 +63,16 @@ const CLS = {
       :aria-label="key.k === '=' ? (props.hasOperator ? 'Hitung' : 'Lanjut') : key.aria"
       :style="{ gridColumn: key.col, gridRow: key.k === '=' ? '4 / span 2' : key.row }"
       :class="[
-        'kb-key grid place-items-center rounded-[7px] shadow-[0_1px_0_var(--kb-shadow)] active:scale-[0.96]',
+        'kb-key grid place-items-center rounded-[30px] leading-none active:scale-[0.96]',
         CLS[key.cls],
-        key.cls !== 'eq' && 'active:bg-[var(--kb-key-press)]',
       ]"
       @click="emit('press', key.k)"
     >
-      <Delete v-if="key.k === 'del'" class="size-6" stroke-width="1.8" aria-hidden="true" />
-      <template v-else-if="key.k === '='">{{ props.hasOperator ? '=' : 'Lanjut' }}</template>
+      <Delete v-if="key.k === 'del'" class="size-[25px]" stroke-width="2" aria-hidden="true" />
+      <template v-else-if="key.k === '='">
+        <span v-if="props.hasOperator" class="text-[28px]">=</span>
+        <template v-else>Lanjut</template>
+      </template>
       <template v-else>{{ key.k }}</template>
     </button>
   </div>

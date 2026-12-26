@@ -5,14 +5,16 @@ import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IconButton from '@/components/ios/IconButton.vue';
-import NavBar from '@/components/ios/NavBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import TemplateForm from '@/components/money/TemplateForm.vue';
+import TxMark from '@/components/money/TxMark.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useCategories } from '@/features/categories/useCategories';
 import type { Template } from '@/features/templates/api';
 import { useTemplates } from '@/features/templates/useTemplates';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 
 // Kelola Bookmark (tabel templates): transaksi yang sering dicatat, urut dari
 // yang paling sering dipakai. Dipakai dari menu tahan tombol + → Dari
@@ -31,11 +33,11 @@ const subtitle = (t: Template) =>
       ? `${accounts.name(t.account_id)} → ${accounts.name(t.to_account_id)}`
       : [categories.label(t.category_id, true), accounts.name(t.account_id) || 'Akun terakhir']
           .filter(Boolean)
-          .join(' · '),
+          .join(', '),
     t.use_count ? `${t.use_count}× dipakai` : '',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 const tone = (t: Template) =>
   t.type === 'income' ? 'inc' : t.type === 'expense' ? 'exp' : undefined;
 
@@ -54,44 +56,38 @@ function openForm(template: Template | null) {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <NavBar title="Bookmark" back="Lainnya" back-to="/more" line>
-      <template v-if="canEdit" #right>
-        <IconButton label="Bookmark baru" accent @click="openForm(null)"><Plus /></IconButton>
-      </template>
-    </NavBar>
+  <SettingsPage title="Bookmark">
+    <template v-if="canEdit" #right>
+      <IconButton label="Bookmark baru" accent @click="openForm(null)"><Plus /></IconButton>
+    </template>
 
-    <div class="pb-8">
-      <EmptyCard v-if="templates.isPending.value" title="Memuat…" />
-      <EmptyCard
-        v-else-if="!templates.data.value?.length"
-        title="Belum ada bookmark"
-        description="Simpan transaksi yang sering dicatat (langganan, parkir, kos) supaya cukup satu ketuk. Bisa juga dari bintang di form catat."
-      />
-      <template v-else>
-        <GroupedList
-          label="Paling sering dipakai"
-          :aside="`${templates.data.value.length} bookmark`"
+    <EmptyCard v-if="templates.isPending.value" title="Memuat…" />
+    <EmptyCard
+      v-else-if="!templates.data.value?.length"
+      title="Belum ada bookmark"
+      description="Simpan transaksi yang sering dicatat (langganan, parkir, kos) supaya cukup satu ketuk. Bisa juga dari bintang di form catat."
+    />
+    <template v-else>
+      <GroupedList label="Paling sering dipakai" :aside="`${templates.data.value.length} bookmark`">
+        <GroupRow
+          v-for="t in templates.data.value"
+          :key="t.id"
+          :title="t.name"
+          :subtitle="subtitle(t)"
+          :value="t.amount ? formatPlain(t.amount) : 'Isi nominal'"
+          :value-tone="t.amount ? tone(t) : undefined"
+          :chevron="canEdit"
+          v-on="canEdit ? { click: () => openForm(t) } : {}"
         >
-          <GroupRow
-            v-for="t in templates.data.value"
-            :key="t.id"
-            :title="t.name"
-            :subtitle="subtitle(t)"
-            :value="t.amount ? formatRupiah(t.amount) : 'Isi nominal'"
-            :value-tone="t.amount ? tone(t) : undefined"
-            :chevron="canEdit"
-            v-on="canEdit ? { click: () => openForm(t) } : {}"
-          />
-        </GroupedList>
-        <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
-          Pakai lewat tahan tombol + → Dari bookmark. Bookmark tanpa nominal membuka papan angka
-          dulu.
-        </p>
-      </template>
-    </div>
+          <template #icon>
+            <TxMark :tone="categories.tone(t.category_id)" :transfer="t.type === 'transfer'" />
+          </template>
+        </GroupRow>
+      </GroupedList>
+      <SettingsNote>
+        Pakai lewat tahan tombol + → Dari bookmark. Bookmark tanpa nominal membuka papan angka dulu.
+      </SettingsNote>
+    </template>
 
     <Overlay v-model:open="formOpen" labelledby="template-form-title">
       <TemplateForm
@@ -101,5 +97,5 @@ function openForm(template: Template | null) {
         @close="formOpen = false"
       />
     </Overlay>
-  </div>
+  </SettingsPage>
 </template>

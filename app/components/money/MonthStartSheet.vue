@@ -45,7 +45,7 @@ function save() {
         {{ d }}
       </button>
     </div>
-    <p class="mb-0 mt-3 text-meta leading-[1.45] text-muted-foreground">
+    <p class="mb-0 mt-3 text-label leading-[1.4] text-muted-foreground">
       {{ preview }}.
       <template v-if="day >= 20"
         >Tanggal 20–31 dihitung mulai bulan sebelumnya, cocok untuk gajian akhir bulan.</template

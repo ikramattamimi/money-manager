@@ -2,7 +2,9 @@
 import { useQueryClient } from '@tanstack/vue-query';
 import { ArrowDownUp, Check, ChevronRight, Plus } from '@lucide/vue';
 import Overlay from '@/components/base/Overlay.vue';
-import GlassBar from '@/components/data/GlassBar.vue';
+import CatCoin from '@/components/data/CatCoin.vue';
+import CheckDot from '@/components/data/CheckDot.vue';
+import SaveBar from '@/components/data/SaveBar.vue';
 import SortableList from '@/components/data/SortableList.vue';
 import Chip from '@/components/ios/Chip.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
@@ -10,8 +12,8 @@ import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IconButton from '@/components/ios/IconButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
-import NavBar from '@/components/ios/NavBar.vue';
-import SectionHeader from '@/components/ios/SectionHeader.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import CategoryForm from '@/components/money/CategoryForm.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
@@ -41,6 +43,13 @@ const archived = computed(() =>
   (categories.data.value ?? []).filter((c) => c.kind === kind.value && c.archived),
 );
 const showArchived = ref(false);
+/** Mode urutkan: kategori utama, lalu sub tiap induk yang punya lebih dari satu */
+const sortGroups = computed(() => [
+  { key: 'utama', label: 'Kategori utama', items: tree.value as Category[] },
+  ...tree.value
+    .filter((p) => p.children.length > 1)
+    .map((p) => ({ key: p.id, label: `Sub ${p.name}`, items: p.children as Category[] })),
+]);
 
 // ---------- pilih banyak: jadikan sub, jadikan utama, arsipkan ----------
 const client = useQueryClient();
@@ -133,168 +142,139 @@ function openForm(category: Category | null) {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:rounded-2xl"
-  >
-    <NavBar title="Kategori" back="Lainnya" back-to="/more" line class="md:rounded-t-2xl">
-      <template v-if="canEdit" #right>
-        <IconButton
-          :label="sorting ? 'Selesai mengurutkan' : 'Urutkan kategori'"
-          accent
-          :aria-pressed="sorting"
-          @click="sorting = !sorting"
-        >
-          <component :is="sorting ? Check : ArrowDownUp" />
-        </IconButton>
-        <IconButton label="Kategori baru" accent @click="openForm(null)"><Plus /></IconButton>
-      </template>
-      <div class="px-4 pb-2">
+  <SettingsPage title="Kategori">
+    <template v-if="canEdit" #right>
+      <IconButton
+        :label="sorting ? 'Selesai mengurutkan' : 'Urutkan kategori'"
+        accent
+        :aria-pressed="sorting"
+        @click="sorting = !sorting"
+      >
+        <component :is="sorting ? Check : ArrowDownUp" />
+      </IconButton>
+      <IconButton label="Kategori baru" accent @click="openForm(null)"><Plus /></IconButton>
+    </template>
+    <template #bar>
+      <div class="px-[18px] pb-2.5 pt-1 md:max-w-[640px] md:px-9">
         <Segmented v-model="kind" :options="KINDS" label="Jenis kategori" />
       </div>
-    </NavBar>
+    </template>
 
-    <div class="pb-8">
-      <div
-        v-if="canEdit && tree.length && !sorting"
-        class="flex items-center gap-2 pb-0.5 pl-4 pr-3 pt-3"
+    <div
+      v-if="canEdit && tree.length && !sorting"
+      class="flex items-center gap-2 pb-1 pl-[18px] pr-2.5 pt-2"
+    >
+      <span class="flex-1 text-label text-muted-foreground">{{
+        selecting ? 'Ketuk kategori untuk memilih' : 'Pindah, jadikan sub, atau arsipkan sekaligus'
+      }}</span>
+      <button
+        type="button"
+        class="h-9 shrink-0 px-2 text-body font-semibold active:opacity-50"
+        :aria-pressed="selecting"
+        @click="selecting ? stopSelecting() : (selecting = true)"
       >
-        <span class="flex-1 text-meta text-muted-foreground">{{
-          selecting
-            ? 'Ketuk kategori untuk memilih'
-            : 'Pindah, jadikan sub, atau arsipkan sekaligus'
-        }}</span>
-        <button
-          type="button"
-          class="shrink-0 px-2 py-1 text-body font-semibold text-primary-accent active:opacity-50"
-          :aria-pressed="selecting"
-          @click="selecting ? stopSelecting() : (selecting = true)"
+        {{ selecting ? 'Selesai' : 'Pilih' }}
+      </button>
+    </div>
+
+    <EmptyCard v-if="categories.isPending.value" title="Memuat kategori…" />
+    <EmptyCard
+      v-else-if="!tree.length"
+      title="Belum ada kategori"
+      description="Tambahkan kategori untuk mengelompokkan transaksi."
+    />
+
+    <!-- Urutkan: kategori utama, lalu subkategori di dalam masing-masing induk -->
+    <template v-else-if="sorting">
+      <SettingsNote class="pt-3!">
+        Seret pegangan di kanan untuk mengubah urutan di pilihan kategori.
+      </SettingsNote>
+      <GroupedList
+        v-for="g in sortGroups"
+        :key="g.key"
+        :label="g.label"
+        :class="g.key !== 'utama' && 'pl-6'"
+      >
+        <SortableList
+          :items="g.items"
+          :label="`Urutan ${g.label}`"
+          @reorder="mutations.reorder.mutate"
         >
-          {{ selecting ? 'Selesai' : 'Pilih' }}
-        </button>
-      </div>
+          <template #default="{ item }">
+            <span class="flex min-h-[50px] items-center gap-3 pl-[18px]">
+              <CatCoin :tone="categories.tone(item.id)" :size="26" />
+              <b class="truncate text-bar font-semibold">{{ item.name }}</b>
+            </span>
+          </template>
+        </SortableList>
+      </GroupedList>
+    </template>
 
-      <EmptyCard v-if="categories.isPending.value" title="Memuat kategori…" />
-      <EmptyCard
-        v-else-if="!tree.length"
-        title="Belum ada kategori"
-        description="Tambahkan kategori untuk mengelompokkan transaksi."
-      />
+    <!-- Satu bagian per kategori utama, subkategorinya menjorok di bawahnya -->
+    <template v-else>
+      <GroupedList v-for="p in tree" :key="p.id" class="pb-0!">
+        <GroupRow
+          v-for="c in [p, ...p.children]"
+          :key="c.id"
+          :value="c.id === p.id && p.children.length ? `${p.children.length} sub` : undefined"
+          :chevron="canEdit && !selecting"
+          :class="c.id === p.id ? '' : ['min-h-[47px]!', selecting ? 'pl-10!' : 'pl-[62px]!']"
+          :aria-pressed="selecting ? selected.includes(c.id) : undefined"
+          v-on="canEdit ? { click: () => (selecting ? toggle(c.id) : openForm(c)) } : {}"
+        >
+          <template #icon>
+            <CheckDot v-if="selecting" :on="selected.includes(c.id)" />
+            <CatCoin v-if="c.id === p.id" :tone="categories.tone(c.id)" :size="32" />
+          </template>
+          <b :class="['truncate text-bar', c.id === p.id ? 'font-bold' : 'font-medium']">{{
+            c.name
+          }}</b>
+        </GroupRow>
+      </GroupedList>
+    </template>
 
-      <!-- Urutkan: kategori utama, lalu subkategori di dalam masing-masing induk -->
-      <template v-else-if="sorting">
-        <p class="mx-4 mb-0 mt-3 text-meta leading-[1.45] text-muted-foreground">
-          Seret pegangan di kanan untuk mengubah urutan di pilihan kategori.
-        </p>
-        <section>
-          <SectionHeader label="Kategori utama" />
-          <div class="overflow-hidden bg-card">
-            <SortableList
-              :items="tree"
-              label="Urutan kategori utama"
-              @reorder="mutations.reorder.mutate"
-            >
-              <template #default="{ item }">
-                <span class="flex min-h-12 items-center gap-3 pl-4">
-                  <b class="truncate text-row font-medium">{{ item.name }}</b>
-                </span>
-              </template>
-            </SortableList>
-          </div>
-        </section>
-        <section v-for="p in tree.filter((t) => t.children.length > 1)" :key="p.id">
-          <SectionHeader :label="`Sub ${p.name}`" />
-          <div class="overflow-hidden bg-card">
-            <SortableList
-              :items="p.children"
-              :label="`Urutan subkategori ${p.name}`"
-              @reorder="mutations.reorder.mutate"
-            >
-              <template #default="{ item }">
-                <span class="flex min-h-12 items-center gap-3 pl-4">
-                  <b class="truncate text-row font-medium">{{ item.name }}</b>
-                </span>
-              </template>
-            </SortableList>
-          </div>
-        </section>
+    <template v-if="archived.length && !sorting">
+      <button
+        type="button"
+        class="flex w-full items-center gap-1.5 border-t border-sep px-[18px] pb-2 pt-3.5 text-left text-body font-bold text-muted-foreground active:opacity-50"
+        :aria-expanded="showArchived"
+        @click="showArchived = !showArchived"
+      >
+        <ChevronRight
+          :class="['cat-chev size-4', showArchived && 'rotate-90']"
+          stroke-width="2.6"
+          aria-hidden="true"
+        />
+        Diarsipkan, {{ archived.length }}
+      </button>
+      <template v-if="showArchived">
+        <GroupRow
+          v-for="c in archived"
+          :key="c.id"
+          :title="categories.label(c.id, true)"
+          subtitle="Tidak muncul di pilihan, transaksi lama tetap"
+          :chevron="canEdit"
+          class="opacity-70"
+          v-on="canEdit ? { click: () => openForm(c) } : {}"
+        />
       </template>
+    </template>
 
-      <template v-else>
-        <GroupedList
-          v-for="p in tree"
-          :key="p.id"
-          :label="p.name"
-          :aside="p.children.length ? `${p.children.length} sub` : ''"
-        >
-          <GroupRow
-            v-for="c in [p, ...p.children]"
-            :key="c.id"
-            :title="c.name"
-            :subtitle="c.id === p.id ? 'Kategori utama' : `Sub ${p.name}`"
-            :chevron="canEdit && !selecting"
-            :class="c.id !== p.id && 'pl-8'"
-            :inset="(selecting ? 58 : 16) + (c.id === p.id ? 0 : 16)"
-            :aria-pressed="selecting ? selected.includes(c.id) : undefined"
-            v-on="canEdit ? { click: () => (selecting ? toggle(c.id) : openForm(c)) } : {}"
-          >
-            <template v-if="selecting" #icon>
-              <span class="grid size-[30px] shrink-0 place-items-center" aria-hidden="true">
-                <span
-                  :class="[
-                    'grid size-6 place-items-center rounded-full border-[1.6px] text-background',
-                    selected.includes(c.id)
-                      ? 'border-transparent bg-foreground'
-                      : 'border-[var(--chevron)]',
-                  ]"
-                  ><Check v-if="selected.includes(c.id)" class="size-[13px]" stroke-width="3.4"
-                /></span>
-              </span>
-            </template>
-          </GroupRow>
-        </GroupedList>
-      </template>
-
-      <template v-if="archived.length && !sorting">
-        <button
-          type="button"
-          class="flex items-center gap-1 px-4 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground active:opacity-50"
-          :aria-expanded="showArchived"
-          @click="showArchived = !showArchived"
-        >
-          <ChevronRight
-            :class="['cat-chev size-3', showArchived && 'rotate-90']"
-            stroke-width="3"
-            aria-hidden="true"
-          />
-          Diarsipkan · {{ archived.length }}
-        </button>
-        <GroupedList v-if="showArchived">
-          <GroupRow
-            v-for="c in archived"
-            :key="c.id"
-            :title="categories.label(c.id, true)"
-            subtitle="Tidak muncul di pilihan · transaksi lama tetap"
-            :chevron="canEdit"
-            class="opacity-70"
-            v-on="canEdit ? { click: () => openForm(c) } : {}"
-          />
-        </GroupedList>
-      </template>
-
-      <GlassBar v-if="selecting" class="flex-wrap">
-        <span class="min-w-0 flex-1 text-label text-muted-foreground">
-          <b class="text-bar text-foreground">{{ chosen.length }}</b> dipilih
-        </span>
-        <button
-          type="button"
-          class="px-2 py-1 text-body font-semibold text-primary-accent active:opacity-50"
-          @click="toggleAll"
-        >
-          {{
-            chosen.length === visible.length && visible.length ? 'Batal pilih semua' : 'Pilih semua'
-          }}
-        </button>
-        <div :class="['flex w-full flex-wrap gap-2', bulkBusy && 'pointer-events-none opacity-40']">
+    <SaveBar v-if="selecting">
+      <span class="min-w-0 flex-1 text-row">
+        <b class="text-[19px] font-extrabold">{{ chosen.length }}</b> dipilih
+      </span>
+      <button
+        type="button"
+        class="h-11 px-3 text-body font-semibold active:opacity-50"
+        @click="toggleAll"
+      >
+        {{
+          chosen.length === visible.length && visible.length ? 'Batal pilih semua' : 'Pilih semua'
+        }}
+      </button>
+      <template #more>
+        <div :class="['flex flex-wrap gap-2', bulkBusy && 'pointer-events-none opacity-40']">
           <span :class="!chosen.length && 'pointer-events-none opacity-40'">
             <Chip size="lg" @click="parentPicker = true">Jadikan sub</Chip>
           </span>
@@ -305,19 +285,17 @@ function openForm(category: Category | null) {
             <Chip size="lg" @click="bulkSet(chosen, 'archived', true, 'diarsipkan')">Arsipkan</Chip>
           </span>
         </div>
-      </GlassBar>
-    </div>
+      </template>
+    </SaveBar>
 
     <IosSheet v-model:open="parentPicker" :title="`Jadikan ${chosen.length} kategori sub dari`">
-      <div class="overflow-hidden rounded-group bg-surface-2">
-        <GroupRow
-          v-for="p in parentChoices"
-          :key="p.id"
-          :title="p.name"
-          :subtitle="p.children.length ? `${p.children.length} sub` : 'Belum ada sub'"
-          @click="makeSubOf(p)"
-        />
-      </div>
+      <GroupRow
+        v-for="p in parentChoices"
+        :key="p.id"
+        :title="p.name"
+        :subtitle="p.children.length ? `${p.children.length} sub` : 'Belum ada sub'"
+        @click="makeSubOf(p)"
+      />
     </IosSheet>
 
     <Overlay v-model:open="formOpen" labelledby="category-form-title">
@@ -329,7 +307,7 @@ function openForm(category: Category | null) {
         @close="formOpen = false"
       />
     </Overlay>
-  </div>
+  </SettingsPage>
 </template>
 
 <style scoped>

@@ -6,15 +6,16 @@ import Chip from '@/components/ios/Chip.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IosButton from '@/components/ios/IosButton.vue';
-import NavBar from '@/components/ios/NavBar.vue';
-import GlassBar from '@/components/data/GlassBar.vue';
+import SaveBar from '@/components/data/SaveBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import ImportStage from '@/components/money/ImportStage.vue';
 import { ACCOUNT_KIND_STYLE } from '@/features/accounts/style';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useImportFlow } from '@/features/import/useImport';
 import { jakartaParts, MONTHS_SHORT } from '@/lib/time';
 
-// Impor Realbyte (mockup import-realbyte*): pilih file → membaca → pratinjau
+// Impor Realbyte: pilih file → membaca → pratinjau
 // (KPI, akun baru dengan pilihan jenis, kategori baru, baris dilewati) → bar
 // Simpan → progres → selesai dengan centang → Cocokkan saldo. File hanya
 // dikirim ke server untuk dibaca, tidak disimpan.
@@ -85,7 +86,7 @@ const kpis = computed(() => {
   const p = preview.value;
   if (!p) return [];
   return [
-    { label: 'Keluar', value: n(p.counts.expense), tone: 'text-exp' },
+    { label: 'Keluar', value: n(p.counts.expense), tone: '' },
     { label: 'Masuk', value: n(p.counts.income), tone: 'text-inc' },
     { label: 'Transfer', value: n(p.counts.transfer), tone: '' },
     { label: 'Koreksi', value: n(p.counts.adjustment), tone: '' },
@@ -122,7 +123,7 @@ const categoryRows = computed(() => {
     const head = {
       key: `${g.kind}:${g.label}`,
       title: g.parent ? `${g.parent.emoji} ${g.parent.name}`.trim() : g.label,
-      caption: g.parent ? `${kind} · ${n(g.parent.count)} transaksi` : `${kind} · induk sudah ada`,
+      caption: g.parent ? `${kind}, ${n(g.parent.count)} transaksi` : `${kind}, induk sudah ada`,
       sub: false,
     };
     return [
@@ -130,7 +131,7 @@ const categoryRows = computed(() => {
       ...g.children.map((c) => ({
         key: c.key,
         title: `${c.emoji} ${c.name}`.trim(),
-        caption: `Sub ${g.parent?.name ?? g.label} · ${n(c.count)} transaksi`,
+        caption: `Sub ${g.parent?.name ?? g.label}, ${n(c.count)} transaksi`,
         sub: true,
       })),
     ];
@@ -158,17 +159,7 @@ const showErrors = ref(false);
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:rounded-2xl"
-  >
-    <NavBar
-      title="Impor Realbyte"
-      back="Impor"
-      back-to="/settings/import"
-      line
-      class="md:rounded-t-2xl"
-    />
-
+  <SettingsPage title="Impor Realbyte" back="Impor" back-to="/settings/import">
     <input
       ref="input"
       type="file"
@@ -189,7 +180,7 @@ const showErrors = ref(false);
     >
       <p
         v-if="flow.preview.error.value"
-        class="m-0 flex items-start gap-1.5 self-stretch rounded-xl bg-bad-soft px-3 py-2 text-left text-meta text-bad"
+        class="m-0 flex items-start gap-1.5 text-left text-label font-semibold leading-[1.4] text-bad"
         role="alert"
       >
         <CircleAlert class="mt-px size-4 shrink-0" aria-hidden="true" />
@@ -198,7 +189,7 @@ const showErrors = ref(false);
       <IosButton block class="mt-1" :disabled="!canEdit" @click="input?.click()"
         >Pilih file .xlsx</IosButton
       >
-      <span class="text-note text-muted-foreground">{{
+      <span class="text-label text-muted-foreground">{{
         canEdit
           ? 'File hanya dibaca untuk pratinjau, tidak disimpan.'
           : 'Peranmu di buku ini hanya melihat, jadi tidak bisa mengimpor.'
@@ -209,37 +200,39 @@ const showErrors = ref(false);
     <ImportStage
       v-else-if="step === 'reading'"
       state="reading"
-      :title="`Membaca ${file?.name ?? 'file'}`"
+      :name="file?.name"
+      title="Membaca file Realbyte"
       text="Mengelompokkan akun, kategori, dan transfer…"
     />
 
     <!-- 3. pratinjau -->
     <div v-else-if="step === 'preview' && preview" class="pb-2">
-      <GroupedList class="mt-3.5">
+      <GroupedList>
         <GroupRow
           :title="preview.filename"
-          :subtitle="[range, `${n(preview.rowCount)} baris`].filter(Boolean).join(' · ')"
-          :inset="62"
+          :subtitle="[range, `${n(preview.rowCount)} baris`].filter(Boolean).join(', ')"
         >
-          <template #icon><ToneIcon :icon="FileSpreadsheet" tone="green" solid /></template>
+          <template #icon><ToneIcon :icon="FileSpreadsheet" /></template>
           <template #end><Chip @click="startOver">Ganti</Chip></template>
         </GroupRow>
       </GroupedList>
 
-      <div class="mt-2.5 grid grid-cols-4 bg-card px-1.5">
-        <div v-for="k in kpis" :key="k.label" class="flex min-w-0 flex-col gap-px px-2.5 py-[9px]">
-          <small class="truncate text-2xs text-muted-foreground">{{ k.label }}</small>
-          <b :class="['truncate text-bar font-bold tracking-[-0.02em]', k.tone]">{{ k.value }}</b>
+      <div class="grid grid-cols-4 border-t border-sep px-2 pt-2.5">
+        <div v-for="k in kpis" :key="k.label" class="flex min-w-0 flex-col px-2.5">
+          <span class="truncate text-label text-muted-foreground">{{ k.label }}</span>
+          <b :class="['truncate text-xl font-bold tracking-[-0.01em]', k.tone]">{{ k.value }}</b>
         </div>
       </div>
 
-      <p class="mx-4 mb-0 mt-3 text-label leading-[1.45]">
+      <p class="m-0 px-[18px] pb-4 pt-3 text-body leading-[1.4]">
         <b>{{ n(preview.newCount) }}</b> transaksi baru akan disimpan.
         <span class="text-muted-foreground">
-          Transfer Realbyte (2 baris Out/In) digabung jadi satu.<template v-if="preview.duplicates">
-            {{ n(preview.duplicates) }} sudah pernah diimpor, dilewati.</template
-          ><template v-if="preview.unpairedTransfers">
-            {{ n(preview.unpairedTransfers) }} transfer tanpa pasangan tetap diimpor dari satu
+          Transfer Realbyte (2 baris Out/In) digabung jadi satu.
+          <template v-if="preview.duplicates"
+            >{{ n(preview.duplicates) }} sudah pernah diimpor, dilewati.
+          </template>
+          <template v-if="preview.unpairedTransfers"
+            >{{ n(preview.unpairedTransfers) }} transfer tanpa pasangan tetap diimpor dari satu
             sisi.</template
           >
         </span>
@@ -247,13 +240,13 @@ const showErrors = ref(false);
 
       <GroupedList
         v-if="newAccounts.length"
-        :label="`Akun baru · ${newAccounts.length}`"
-        aside="pilih jenisnya"
+        label="Akun baru"
+        :aside="`${newAccounts.length}, pilih jenisnya`"
       >
         <GroupRow v-for="a in newAccounts" :key="a.name">
-          <b class="truncate text-row font-medium tracking-[-0.01em]">{{ a.name }}</b>
-          <span class="truncate text-meta text-muted-foreground"
-            >{{ n(a.count) }} transaksi ·
+          <b class="truncate text-bar font-semibold">{{ a.name }}</b>
+          <span class="truncate text-label text-muted-foreground"
+            >{{ n(a.count) }} transaksi,
             {{ ACCOUNT_KIND_STYLE[kinds[a.name.toLowerCase()] ?? a.kind].label }}</span
           >
           <div
@@ -268,7 +261,7 @@ const showErrors = ref(false);
               role="radio"
               :aria-checked="kinds[a.name.toLowerCase()] === k"
               :class="[
-                'imp-kind h-[30px] rounded-full px-3 text-meta font-semibold',
+                'imp-kind h-9 rounded-full px-3.5 text-label font-semibold',
                 kinds[a.name.toLowerCase()] === k
                   ? 'bg-foreground text-background'
                   : 'bg-fill text-foreground',
@@ -280,7 +273,7 @@ const showErrors = ref(false);
             <button
               v-if="kindsFor(a.name.toLowerCase()).length < ALL_KINDS.length"
               type="button"
-              class="imp-kind h-[30px] rounded-full px-3 text-meta font-semibold text-primary-accent"
+              class="imp-kind h-9 rounded-full px-3.5 text-label font-semibold"
               @click="expanded[a.name.toLowerCase()] = true"
             >
               Lainnya…
@@ -288,54 +281,52 @@ const showErrors = ref(false);
           </div>
         </GroupRow>
       </GroupedList>
-      <p
-        v-if="existingAccounts.length"
-        class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground"
-      >
+      <SettingsNote v-if="existingAccounts.length">
         Sudah ada di buku: {{ existingAccounts.map((a) => a.name).join(', ') }}. Transaksinya masuk
         ke akun yang sama.
-      </p>
+      </SettingsNote>
 
       <GroupedList
         v-if="categoryRows.length"
-        :label="`Kategori baru · ${preview.newCategories.length}`"
+        label="Kategori baru"
+        :aside="`${preview.newCategories.length}`"
       >
         <GroupRow
           v-for="c in categoryRows"
           :key="c.key"
           :title="c.title"
           :subtitle="c.caption"
-          :class="c.sub && 'pl-8'"
-          :inset="c.sub ? 32 : 16"
+          :class="c.sub && 'pl-10!'"
         />
       </GroupedList>
-      <p
-        v-if="preview.matchedCategories"
-        class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground"
-      >
+      <SettingsNote v-if="preview.matchedCategories">
         {{ preview.matchedCategories }} kategori lain sudah ada di buku dan akan dipakai.
-      </p>
+      </SettingsNote>
 
-      <GroupedList v-if="noticeRows.length" :label="`Kategori perlu dicek · ${noticeRows.length}`">
+      <GroupedList
+        v-if="noticeRows.length"
+        label="Kategori perlu dicek"
+        :aside="`${noticeRows.length}`"
+      >
         <GroupRow v-for="c in noticeRows" :key="c.key">
-          <b class="truncate text-label font-medium tracking-[-0.01em]">{{ c.title }}</b>
-          <span class="text-note text-warn">{{ c.text }}</span>
+          <b class="truncate text-bar font-semibold">{{ c.title }}</b>
+          <span class="text-label leading-[1.4] text-warn">{{ c.text }}</span>
         </GroupRow>
       </GroupedList>
 
       <template v-if="preview.errors.length">
         <button
           type="button"
-          class="flex items-center gap-1 px-4 pb-[7px] pt-[18px] text-meta uppercase tracking-[0.02em] text-muted-foreground active:opacity-50"
+          class="flex w-full items-center gap-1.5 border-t border-sep px-[18px] pb-2 pt-3.5 text-left text-body font-bold text-muted-foreground active:opacity-50"
           :aria-expanded="showErrors"
           @click="showErrors = !showErrors"
         >
           <ChevronRight
-            :class="['imp-chev size-3', showErrors && 'rotate-90']"
-            stroke-width="3"
+            :class="['imp-chev size-4', showErrors && 'rotate-90']"
+            stroke-width="2.6"
             aria-hidden="true"
           />
-          Baris dilewati · {{ n(preview.errors.length) }}
+          Baris dilewati, {{ n(preview.errors.length) }}
         </button>
         <GroupedList v-if="showErrors">
           <GroupRow
@@ -349,25 +340,28 @@ const showErrors = ref(false);
 
       <p
         v-if="flow.commit.error.value"
-        class="mx-4 mt-3 flex items-start gap-1.5 rounded-xl bg-bad-soft px-3 py-2 text-meta text-bad"
+        class="m-0 flex items-start gap-1.5 px-[18px] pt-3 text-label font-semibold leading-[1.4] text-bad"
         role="alert"
       >
         <CircleAlert class="mt-px size-4 shrink-0" aria-hidden="true" />
         {{ flow.commit.error.value.message }}
       </p>
 
-      <GlassBar>
-        <span class="min-w-0 flex-1 text-label text-muted-foreground">
+      <SaveBar>
+        <span class="min-w-0 flex-1 text-row leading-tight">
           <template v-if="preview.newCount"
-            ><b class="text-bar text-foreground">{{ n(preview.newCount) }}</b> transaksi
+            ><b class="text-[19px] font-extrabold">{{ n(preview.newCount) }}</b> transaksi
             baru</template
           >
           <template v-else>Semua transaksi di file ini sudah ada</template>
         </span>
-        <IosButton class="w-[140px]" :disabled="!preview.newCount || !canEdit" @click="save"
+        <IosButton
+          class="h-[52px]! px-[30px]!"
+          :disabled="!preview.newCount || !canEdit"
+          @click="save"
           >Simpan</IosButton
         >
-      </GlassBar>
+      </SaveBar>
     </div>
 
     <!-- 4. menyimpan -->
@@ -400,7 +394,7 @@ const showErrors = ref(false);
     >
       <div
         v-if="result.inserted"
-        class="mb-1 mt-1.5 self-stretch rounded-group bg-warn-soft px-[13px] py-[11px] text-left text-label leading-[1.45]"
+        class="mb-2 mt-1 self-stretch rounded-[20px] bg-fill px-[18px] py-3.5 text-left text-body leading-[1.4]"
       >
         <b>Satu langkah lagi.</b> Ekspor Realbyte tidak berisi saldo awal, jadi saldo hasil hitungan
         bisa beda dari aslinya. Isi saldo hari ini supaya cocok.
@@ -411,13 +405,13 @@ const showErrors = ref(false);
       <IosButton block variant="gray" to="/">Lihat transaksi</IosButton>
       <button
         type="button"
-        class="p-1.5 text-body text-primary-accent active:opacity-50"
+        class="h-11 px-4 text-row font-semibold active:opacity-50"
         @click="startOver"
       >
         Impor file lain
       </button>
     </ImportStage>
-  </div>
+  </SettingsPage>
 </template>
 
 <style scoped>

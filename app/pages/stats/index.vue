@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight } from '@lucide/vue';
+import { CalendarDays, Check, ChevronRight } from '@lucide/vue';
 import Donut from '@/components/charts/Donut.vue';
 import TrendBars from '@/components/charts/TrendBars.vue';
-import { TONE_CLASS } from '@/components/data/tone';
+import CatCoin from '@/components/data/CatCoin.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
+import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IconButton from '@/components/ios/IconButton.vue';
 import IosButton from '@/components/ios/IosButton.vue';
@@ -14,6 +15,7 @@ import MonthSwipe from '@/components/ios/MonthSwipe.vue';
 import NavBar from '@/components/ios/NavBar.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import SubTabs from '@/components/ios/SubTabs.vue';
+import SplitPane from '@/components/layout/SplitPane.vue';
 import BudgetOverview from '@/components/money/BudgetOverview.vue';
 import AccountNet from '@/components/money/AccountNet.vue';
 import InsightCard from '@/components/money/InsightCard.vue';
@@ -25,18 +27,19 @@ import {
   useStatsPeriod,
   useTrend,
 } from '@/features/stats/useStats';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 import { MONTHS_LONG, MONTHS_SHORT, periodOf, periodStartDate } from '@/lib/time';
 
-// Tab Statistik (mockup stats, stats-budget, stats-note): bar ‹ periode › +
-// pil jenis periode, sub-tab Statistik · Budget · Catatan. Statistik: tombol
-// Pemasukan/Pengeluaran, donat, daftar kategori dengan persen → rincian;
-// tombol Selisih = hanya daftar selisih per akun.
+// Tab Statistik: bar ‹ periode › + jenis periode, sub-tab Statistik · Budget ·
+// Catatan. Statistik: tiga jumlah sekaligus pemilih isi, donat di dalam kaca
+// pembesar, daftar kategori → rincian; Selisih = daftar selisih per akun.
+// Layar mendatar: donat di kiri, daftar di kanan.
 // Geser isi = periode berikutnya/sebelumnya. Agregasi di database (RPC).
 definePageMeta({ layout: 'app' });
 useHead({ title: 'Statistik' });
 
 const { period, bounds, monthStartDay } = useStatsPeriod();
+const { md } = useBreakpoint();
 
 // Ketuk ulang tab Statistik (seperti Transaksi) = kembali ke bulan ini, dari
 // jenis periode apa pun (minggu, tahun, rentang) atau bulan lain
@@ -83,11 +86,11 @@ const neighbor = (delta: number) => {
 };
 const swipeKey = computed(() => `${period.value.kind}:${bounds.value.from}`);
 
-const KINDS: { value: PeriodKind; label: string; letter: string }[] = [
-  { value: 'week', label: 'Mingguan', letter: 'M' },
-  { value: 'month', label: 'Bulanan', letter: 'B' },
-  { value: 'year', label: 'Tahunan', letter: 'T' },
-  { value: 'range', label: 'Periode', letter: 'P' },
+const KINDS: { value: PeriodKind; label: string; hint: string }[] = [
+  { value: 'week', label: 'Mingguan', hint: 'Senin sampai Minggu' },
+  { value: 'month', label: 'Bulanan', hint: 'Mengikuti awal bulan buku ini' },
+  { value: 'year', label: 'Tahunan', hint: 'Januari sampai Desember' },
+  { value: 'range', label: 'Rentang', hint: 'Pilih tanggalnya sendiri' },
 ];
 const currentKind = computed(() => KINDS.find((k) => k.value === period.value.kind)!);
 /** Bulan disingkat seperti bar Transaksi ("Nov 2026"); jenis lain apa adanya */
@@ -156,6 +159,31 @@ const income = useBreakdown(ref('income'));
 const expense = useBreakdown(ref('expense'));
 const net = computed(() => income.total.value - expense.total.value);
 const percent = (v: number) => (total.value ? Math.round((v / total.value) * 100) : 0);
+/** Tiga jumlah di atas: Pemasukan dan Pengeluaran memilih isi donat, Selisih per akun */
+const totals = computed(() => [
+  {
+    key: 'income' as const,
+    label: 'Pemasukan',
+    value: income.total.value,
+    tone: 'text-inc',
+    on: !showNet.value && kind.value === 'income',
+  },
+  {
+    key: 'expense' as const,
+    label: 'Pengeluaran',
+    value: expense.total.value,
+    tone: '',
+    on: !showNet.value && kind.value === 'expense',
+  },
+  { key: 'net' as const, label: 'Selisih', value: net.value, tone: '', on: showNet.value },
+]);
+const pickTotal = (key: 'income' | 'expense' | 'net') =>
+  key === 'net' ? (showNet.value = true) : pickType(key);
+/** Nominal panjang (12 huruf lebih) turun ukuran supaya tiga kolom tetap muat di HP */
+const totalSize = computed(() => {
+  const longest = Math.max(...totals.value.map((t) => formatPlain(t.value).length));
+  return longest > 14 ? 'text-note' : longest > 11 ? 'text-body' : 'text-bar';
+});
 /** Rincian kategori; "none" = transaksi tanpa kategori */
 function openCategory(id: string) {
   navigateTo({ path: `/stats/category/${id}`, query: { type: kind.value } });
@@ -191,14 +219,12 @@ const noteRows = computed(() => {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-0 md:mt-0 md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <!-- Sama dengan bar Transaksi: ‹ periode › di tengah, tombol ikon 44px di
-         kanan. Jenis periode = huruf dalam kotak (gaya ikon tab Transaksi). -->
+  <div class="page-bleed">
     <NavBar title="Statistik">
       <template #center>
         <MonthNav
+          large
+          class="md:-ml-1.5 md:flex-none"
           :label="headerLabel"
           :long-label="bounds.label"
           :hint="bounds.range"
@@ -215,46 +241,36 @@ const noteRows = computed(() => {
           aria-haspopup="dialog"
           @click="periodOpen = true"
         >
-          <span class="kind-box gap-px pl-[5px] pr-[3px]" aria-hidden="true"
-            >{{ currentKind.letter }}<ChevronDown class="size-2.5! shrink-0" stroke-width="3.2"
-          /></span>
+          <CalendarDays aria-hidden="true" />
         </IconButton>
       </template>
-      <SubTabs v-model="sub" :options="SUBS" label="Jenis statistik" />
-      <!-- Nominal ikut menempel bersama header; ketiganya sekaligus pemilih isi -->
+      <template #tabs>
+        <SubTabs v-model="sub" :options="SUBS" label="Jenis statistik" class="lg:w-[350px]" />
+      </template>
+      <!-- Ikut menempel bersama bar; ketiganya sekaligus pemilih isi -->
       <div
         v-if="sub === 'stats'"
-        class="flex bg-card shadow-[inset_0_0.5px_0_var(--sep)]"
+        class="grid grid-cols-3 px-3 pt-2 md:flex md:gap-10 md:px-9"
         role="group"
         aria-label="Jenis"
       >
         <button
-          v-for="k in [
-            { value: 'income', label: 'Pemasukan', total: income.total.value, cls: 'text-inc' },
-            {
-              value: 'expense',
-              label: 'Pengeluaran',
-              total: expense.total.value,
-              cls: 'text-exp',
-            },
-          ] as const"
-          :key="k.value"
+          v-for="t in totals"
+          :key="t.key"
           type="button"
-          :aria-pressed="!showNet && kind === k.value"
-          class="relative flex flex-1 flex-col items-center gap-px pb-2 pt-[9px] text-note font-semibold text-muted-foreground aria-pressed:after:absolute aria-pressed:after:inset-x-1/4 aria-pressed:after:bottom-0 aria-pressed:after:h-[2.5px] aria-pressed:after:rounded-sm aria-pressed:after:bg-foreground"
-          @click="pickType(k.value)"
+          :aria-pressed="t.on"
+          class="flex min-w-0 flex-col items-center border-b-[3px] border-transparent px-1 pb-[3px] active:opacity-60 aria-pressed:border-foreground md:items-start md:pb-1.5"
+          @click="pickTotal(t.key)"
         >
-          {{ k.label }}
-          <b :class="['text-amount', k.cls]">{{ formatRupiah(k.total) }}</b>
-        </button>
-        <button
-          type="button"
-          :aria-pressed="showNet"
-          class="relative flex flex-1 flex-col items-center gap-px pb-2 pt-[9px] text-note font-semibold text-muted-foreground aria-pressed:after:absolute aria-pressed:after:inset-x-1/4 aria-pressed:after:bottom-0 aria-pressed:after:h-[2.5px] aria-pressed:after:rounded-sm aria-pressed:after:bg-foreground"
-          @click="showNet = true"
-        >
-          Selisih
-          <b class="text-amount text-foreground">{{ formatRupiah(net) }}</b>
+          <small class="text-meta text-muted-foreground md:text-body">{{ t.label }}</small>
+          <b
+            :class="[
+              'whitespace-nowrap font-bold leading-snug tracking-[-0.01em] md:text-2xl',
+              totalSize,
+              t.tone,
+            ]"
+            >{{ formatPlain(t.value) }}</b
+          >
         </button>
       </div>
     </NavBar>
@@ -269,7 +285,7 @@ const noteRows = computed(() => {
     >
       <!-- Statistik -->
       <template v-if="sub === 'stats'">
-        <AccountNet v-if="showNet" />
+        <AccountNet v-if="showNet" class="mt-3 md:px-[18px]" />
         <EmptyCard
           v-else-if="!query.isPending.value && !slices.length"
           :title="kind === 'expense' ? 'Belum ada pengeluaran' : 'Belum ada pemasukan'"
@@ -278,61 +294,71 @@ const noteRows = computed(() => {
         <div
           v-else
           :class="[
-            'transition-opacity duration-200',
+            'transition-opacity duration-200 lg:grid lg:grid-cols-[minmax(0,52%)_minmax(0,1fr)] lg:items-center lg:pb-8 lg:pt-6',
             query.isPlaceholderData.value && 'opacity-60',
           ]"
         >
           <Donut
+            class="mx-auto mb-4 mt-4 w-[268px] max-lg:-left-3 md:mb-6 md:mt-7 md:w-[420px] lg:my-0 lg:w-[min(436px,86%)]"
             :slices="
               slices.map((s) => ({
                 key: s.id,
                 value: s.value,
                 tone: s.tone,
                 name: s.label,
-                display: formatRupiah(s.value),
+                display: formatPlain(s.value),
               }))
             "
-            :label="`${kind === 'expense' ? 'Pengeluaran' : 'Pemasukan'} per kategori, total ${formatRupiah(total)}`"
-            :caption="kind === 'expense' ? 'Pengeluaran' : 'Pemasukan'"
-            :total="formatRupiah(total)"
+            :label="`${kind === 'expense' ? 'Pengeluaran' : 'Pemasukan'} per kategori, total ${formatPlain(total)}`"
           />
-          <div class="mt-3 overflow-hidden bg-card">
+          <div class="border-t border-sep md:mx-[18px] lg:ml-0 lg:mr-6">
             <button
               v-for="s in slices"
               :key="s.id"
               type="button"
-              class="slice-row flex min-h-12 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
+              class="slice flex min-h-[52px] w-full items-center gap-3 pl-[18px] pr-3 text-left active:bg-fill-press md:min-h-[68px] md:gap-3.5 lg:min-h-[78px]"
               @click="openCategory(s.id)"
             >
-              <span
-                :class="[
-                  'grid h-6 min-w-11 place-items-center rounded-full text-xs font-bold',
-                  TONE_CLASS[s.tone],
-                ]"
+              <CatCoin :tone="s.tone" :size="md ? 34 : 28" />
+              <span class="min-w-0 flex-1">
+                <b class="block truncate text-bar font-semibold leading-snug md:text-lg">{{
+                  s.label
+                }}</b>
+                <small class="hidden text-label leading-snug text-muted-foreground md:block"
+                  >{{ s.count }} transaksi</small
+                >
+              </span>
+              <span class="shrink-0 text-body text-muted-foreground md:text-row"
                 >{{ percent(s.value) }}%</span
               >
-              <b class="min-w-0 flex-1 truncate text-label font-medium">{{ s.label }}</b>
-              <span class="shrink-0 text-amount font-semibold">{{ formatRupiah(s.value) }}</span>
+              <b
+                class="min-w-[82px] shrink-0 text-right text-lg font-bold tracking-[-0.01em] md:min-w-[100px] md:text-xl"
+                >{{ formatPlain(s.value) }}</b
+              >
               <ChevronRight
-                class="size-[18px] shrink-0 text-chevron"
-                stroke-width="2.6"
+                class="size-[18px] shrink-0 text-muted-foreground"
+                stroke-width="2.4"
                 aria-hidden="true"
               />
             </button>
           </div>
         </div>
 
-        <InsightCard v-if="!showNet" />
-
-        <GroupedList
-          v-if="!showNet"
-          label="6 bulan terakhir"
-          :aside="`sampai ${MONTHS_SHORT[bounds.endMonth - 1]} ${bounds.endYear}`"
-        >
-          <div class="px-3.5 pb-3.5 pt-2">
-            <TrendBars :points="points" label="Pemasukan dan pengeluaran 6 bulan terakhir" />
-          </div>
-        </GroupedList>
+        <SplitPane v-if="!showNet" left="50%">
+          <InsightCard />
+          <template #side>
+            <GroupedList
+              label="6 bulan terakhir"
+              :aside="`sampai ${MONTHS_SHORT[bounds.endMonth - 1]} ${bounds.endYear}`"
+            >
+              <TrendBars
+                class="px-[18px] pb-3.5 pt-2"
+                :points="points"
+                label="Pemasukan dan pengeluaran 6 bulan terakhir"
+              />
+            </GroupedList>
+          </template>
+        </SplitPane>
       </template>
 
       <!-- Budget -->
@@ -343,8 +369,8 @@ const noteRows = computed(() => {
       />
 
       <!-- Catatan -->
-      <template v-else>
-        <div class="bg-card px-4 pb-2 pt-3">
+      <div v-else class="md:px-[18px]">
+        <div class="px-[18px] pt-3 md:max-w-[400px]">
           <Segmented
             v-model="kind"
             :options="[
@@ -354,9 +380,25 @@ const noteRows = computed(() => {
             label="Jenis"
           />
         </div>
-        <div class="flex items-center gap-2 bg-card px-4 pb-3">
-          <span class="text-note text-muted-foreground">Urutkan</span>
-          <Segmented v-model="noteSort" :options="SORTS" label="Urutkan" class="flex-1" />
+        <div
+          class="flex items-center gap-1 px-[18px] pb-1 pt-1.5 text-body text-muted-foreground"
+          role="group"
+          aria-label="Urutkan"
+        >
+          Urutkan
+          <button
+            v-for="o in SORTS"
+            :key="o.value"
+            type="button"
+            :aria-pressed="noteSort === o.value"
+            class="h-11 px-[9px] font-medium active:opacity-60 aria-pressed:font-extrabold aria-pressed:text-foreground"
+            @click="noteSort = o.value"
+          >
+            {{ o.label }}
+          </button>
+          <span v-if="noteRows.length" class="ml-auto text-label"
+            >{{ noteRows.length }} catatan</span
+          >
         </div>
         <EmptyCard
           v-if="notes.error.value"
@@ -368,48 +410,40 @@ const noteRows = computed(() => {
           title="Belum ada catatan"
           :description="`Tidak ada transaksi bercatatan di ${bounds.label}.`"
         />
-        <GroupedList
-          v-else
-          :label="`Per catatan · ${kind === 'expense' ? 'pengeluaran' : 'pemasukan'}`"
-          :aside="`${noteRows.length} catatan`"
-        >
-          <div
+        <div v-else class="border-t border-sep pb-4">
+          <GroupRow
             v-for="n in noteRows"
             :key="n.note"
-            class="note-row flex min-h-12 items-center gap-3 py-2 pl-4 pr-3.5"
-          >
-            <span class="flex min-w-0 flex-1 flex-col">
-              <b class="truncate text-label font-medium">{{ n.note }}</b>
-              <span class="text-note text-muted-foreground">{{ n.tx_count }} transaksi</span>
-            </span>
-            <span
-              :class="[
-                'shrink-0 text-amount font-semibold',
-                kind === 'expense' ? 'text-exp' : 'text-inc',
-              ]"
-              >{{ formatRupiah(n.total) }}</span
-            >
-          </div>
-        </GroupedList>
-      </template>
+            class="min-h-[60px]!"
+            :title="n.note"
+            :subtitle="`${n.tx_count} transaksi`"
+            :value="`${kind === 'income' ? '+' : ''}${formatPlain(n.total)}`"
+            :value-tone="kind === 'expense' ? 'exp' : 'inc'"
+          />
+        </div>
+      </div>
     </MonthSwipe>
 
-    <!-- Pilih jenis periode (mockup shPeriod) -->
+    <!-- Pilih jenis periode -->
     <IosSheet v-model:open="periodOpen" title="Periode statistik">
       <button
         v-for="k in KINDS"
         :key="k.value"
         type="button"
-        class="flex h-[50px] w-full items-center gap-2.5 px-1 text-left text-label shadow-[inset_0_-0.5px_0_var(--sep)] last:shadow-none"
+        :aria-pressed="period.kind === k.value"
+        class="period-row flex min-h-[58px] w-full items-center gap-3 px-1 text-left active:bg-fill-press"
         @click="pickKind(k.value)"
       >
-        <span
-          :class="['kind-box', period.kind === k.value ? 'text-primary-accent' : 'text-ter']"
+        <span class="min-w-0 flex-1">
+          <b class="block text-bar font-semibold leading-snug">{{ k.label }}</b>
+          <small class="text-label leading-snug text-muted-foreground">{{ k.hint }}</small>
+        </span>
+        <Check
+          v-if="period.kind === k.value"
+          class="size-5 shrink-0"
+          stroke-width="3"
           aria-hidden="true"
-          >{{ k.letter }}</span
-        >
-        <span class="flex-1">{{ k.label }}</span>
-        <b v-if="period.kind === k.value" class="text-primary-accent">✓</b>
+        />
       </button>
       <div v-if="period.kind === 'range'" class="grid grid-cols-2 gap-3 pb-1 pt-3">
         <label class="flex flex-col gap-1 text-note text-muted-foreground">
@@ -473,37 +507,14 @@ const noteRows = computed(() => {
 </template>
 
 <style scoped>
-/* Huruf jenis periode dalam kotak, ukuran dan garis sama dengan ikon tab
-   Transaksi (kotak tanggal) supaya terbaca sebagai ikon, bukan teks */
 .year-cell {
   transition: transform 140ms var(--ease-out);
 }
-.kind-box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 22px;
-  border: 1.8px solid currentColor;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.slice-row,
-.note-row {
-  position: relative;
+.slice {
   transition: background-color 120ms ease;
 }
-.slice-row + .slice-row::before,
-.note-row + .note-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 0;
-  height: 0.5px;
-  background: var(--sep);
+.slice + .slice,
+.period-row + .period-row {
+  border-top: 1px solid var(--sep);
 }
 </style>

@@ -11,6 +11,8 @@ const emit = defineEmits<{ opened: [] }>();
 
 let lastFocus: HTMLElement | null = null;
 function onKey(event: KeyboardEvent) {
+  // Lembar kecil di atasnya (Ulangi, Salin, Cicilan) menutup dirinya dulu
+  if (document.querySelector('.ios-sheet, [role="alertdialog"]')) return;
   if (event.key === 'Escape') open.value = false;
 }
 watch(open, (value) => {
@@ -39,10 +41,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
     :aria-hidden="!open"
     :inert="!open"
     :class="[
-      'dialog fixed left-1/2 top-1/2 z-[55] rounded-[20px] border bg-card shadow-float',
+      'dialog fixed left-1/2 top-1/2 z-[55] rounded-[30px] bg-card shadow-float',
       props.wide
         ? 'h-[min(640px,calc(100%-64px))] w-[min(780px,calc(100%-48px))] overflow-hidden'
-        : 'max-h-[min(720px,calc(100%-96px))] w-[480px] overflow-y-auto px-3.5 pb-4 pt-3',
+        : 'max-h-[min(720px,calc(100%-96px))] w-[480px] overflow-y-auto px-[18px] pb-5 pt-3',
       open && 'is-open',
     ]"
   >

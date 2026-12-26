@@ -86,7 +86,7 @@ function onTouchEnd(e: TouchEvent) {
         type="button"
         :disabled="!canPrev"
         :aria-label="`Tahun ${year - 1}`"
-        class="grid size-8 place-items-center rounded-full text-primary-accent active:bg-fill-press disabled:opacity-30"
+        class="grid size-8 place-items-center rounded-full text-foreground active:bg-fill-press disabled:opacity-30"
         @click="emit('year', -1)"
       >
         <ChevronLeft class="size-[18px]" stroke-width="2.6" aria-hidden="true" />
@@ -96,7 +96,7 @@ function onTouchEnd(e: TouchEvent) {
         type="button"
         :disabled="!canNext"
         :aria-label="`Tahun ${year + 1}`"
-        class="grid size-8 place-items-center rounded-full text-primary-accent active:bg-fill-press disabled:opacity-30"
+        class="grid size-8 place-items-center rounded-full text-foreground active:bg-fill-press disabled:opacity-30"
         @click="emit('year', 1)"
       >
         <ChevronRight class="size-[18px]" stroke-width="2.6" aria-hidden="true" />

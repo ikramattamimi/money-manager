@@ -3,11 +3,12 @@ import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IosButton from '@/components/ios/IosButton.vue';
-import NavBar from '@/components/ios/NavBar.vue';
-import GlassBar from '@/components/data/GlassBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
+import SaveBar from '@/components/data/SaveBar.vue';
 import { useAccountMutations, useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 
 // Cocokkan saldo (mockup import-balance): setelah impor Realbyte, saldo hasil
 // hitungan bisa berbeda karena ekspor tidak berisi saldo awal. Isi saldo
@@ -46,11 +47,11 @@ const actualOf = (id: string) => {
 /** Keterangan baris: saldo tercatat, atau selisih kalau sudah diisi */
 function caption(id: string, balance: number) {
   const actual = actualOf(id);
-  if (actual === null) return { text: `Tercatat ${formatRupiah(balance)}`, tone: '' };
+  if (actual === null) return { text: `Tercatat ${formatPlain(balance)}`, tone: '' };
   const diff = actual - balance;
   if (!diff) return { text: 'Sudah cocok', tone: 'text-ok' };
   return {
-    text: `Koreksi ${diff > 0 ? '+' : '−'}${formatRupiah(Math.abs(diff))}`,
+    text: `Koreksi ${diff > 0 ? '+' : '−'}${formatPlain(Math.abs(diff))}`,
     tone: diff > 0 ? 'text-inc' : 'text-exp',
   };
 }
@@ -86,34 +87,22 @@ async function save() {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:rounded-2xl"
-  >
-    <NavBar
-      title="Cocokkan saldo"
-      back="Kembali"
-      back-to="/settings/import"
-      line
-      class="md:rounded-t-2xl"
-    />
-
-    <p class="mx-4 mb-0 mt-3.5 text-meta leading-[1.45] text-muted-foreground">
+  <SettingsPage title="Cocokkan saldo" back="Kembali" back-to="/settings/import">
+    <SettingsNote>
       Isi saldo sebenarnya hari ini (lihat di app bank atau dompetmu). Akun yang berbeda dapat
       transaksi koreksi yang tidak dihitung di statistik. Kosongkan kalau sudah benar.
-    </p>
+    </SettingsNote>
 
     <EmptyCard
       v-if="!grouped.length"
       :title="accounts.isPending.value ? 'Memuat akun…' : 'Belum ada akun'"
     />
 
-    <GroupedList v-for="g in grouped" :key="g.id" :label="g.name" :aside="formatRupiah(g.sum)">
+    <GroupedList v-for="g in grouped" :key="g.id" :label="g.name" :aside="formatPlain(g.sum)">
       <GroupRow v-for="a in g.accounts" :key="a.id">
-        <label :for="`bal-${a.id}`" class="truncate text-row font-medium tracking-[-0.01em]">{{
-          a.name
-        }}</label>
+        <label :for="`bal-${a.id}`" class="truncate text-bar font-semibold">{{ a.name }}</label>
         <span
-          :class="['truncate text-meta', caption(a.id, a.balance).tone || 'text-muted-foreground']"
+          :class="['truncate text-label', caption(a.id, a.balance).tone || 'text-muted-foreground']"
           >{{ caption(a.id, a.balance).text }}</span
         >
         <template #end>
@@ -121,7 +110,7 @@ async function save() {
             <button
               type="button"
               :class="[
-                'grid size-[38px] place-items-center rounded-[10px] text-bar font-bold active:opacity-60',
+                'grid size-[42px] place-items-center rounded-full text-bar font-bold active:opacity-60',
                 entry(a.id).negative ? 'bg-bad-soft text-bad' : 'bg-fill text-muted-foreground',
               ]"
               :aria-pressed="entry(a.id).negative"
@@ -131,9 +120,8 @@ async function save() {
               −
             </button>
             <span
-              class="flex h-[38px] w-[136px] items-center gap-1 rounded-[10px] bg-fill px-2.5 focus-within:shadow-[0_0_0_2px_var(--primary-accent)]"
+              class="flex h-[42px] w-[132px] items-center gap-1 rounded-full bg-fill px-4 focus-within:shadow-[0_0_0_2px_var(--primary-accent)]"
             >
-              <small class="text-label text-muted-foreground">Rp</small>
               <input
                 :id="`bal-${a.id}`"
                 :value="entry(a.id).text"
@@ -142,7 +130,7 @@ async function save() {
                 autocomplete="off"
                 :placeholder="Math.abs(a.balance).toLocaleString('id-ID')"
                 :aria-label="`Saldo sebenarnya ${a.name}`"
-                class="min-w-0 flex-1 bg-transparent text-right text-amount font-semibold outline-none placeholder:font-medium placeholder:text-ter"
+                class="min-w-0 flex-1 bg-transparent text-right text-bar font-bold outline-none placeholder:font-medium placeholder:text-ter"
                 @input="onInput(a.id, $event)"
               />
             </span>
@@ -151,13 +139,17 @@ async function save() {
       </GroupRow>
     </GroupedList>
 
-    <GlassBar>
-      <span class="min-w-0 flex-1 text-label text-muted-foreground">
-        <b class="text-bar text-foreground">{{ changes.length }}</b> koreksi saldo
+    <SaveBar>
+      <span class="min-w-0 flex-1 text-row">
+        <b class="text-[19px] font-extrabold">{{ changes.length }}</b> koreksi saldo
       </span>
-      <IosButton class="w-[140px]" :disabled="!changes.length || saving || !canEdit" @click="save">
+      <IosButton
+        class="h-[52px]! px-[30px]!"
+        :disabled="!changes.length || saving || !canEdit"
+        @click="save"
+      >
         {{ saving ? 'Menyimpan…' : 'Simpan' }}
       </IosButton>
-    </GlassBar>
-  </div>
+    </SaveBar>
+  </SettingsPage>
 </template>

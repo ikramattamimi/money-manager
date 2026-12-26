@@ -3,18 +3,20 @@ import { CalendarClock } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import IosButton from '@/components/ios/IosButton.vue';
+import SectionHeader from '@/components/ios/SectionHeader.vue';
 import type { Account } from '@/features/accounts/api';
 import type { CardBill } from '@/features/accounts/billing';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 import { MONTHS_LONG, MONTHS_SHORT } from '@/lib/time';
 
-// Kartu kredit di rincian akun (mockup card-detail): baris Periode tagihan,
-// Tanggal bayar, Rekening pembayar, lalu tombol Bayar tagihan yang membuka
-// form transfer terisi (dari rekening pembayar terakhir ke kartu ini).
-// Tagihan dihitung di halaman (billing.ts) karena dipakai juga di strip atas.
+// Kartu kredit di rincian akun: bagian "Tagihan Desember" dengan statusnya, empat
+// baris ringkas (jatuh tempo, periode berjalan, rekening pembayar, yang sudah
+// dibayar), lalu tombol Bayar tagihan yang membuka form transfer terisi (dari
+// rekening pembayar terakhir ke kartu ini). Tagihan dihitung di AccountDetail
+// (billing.ts) karena dipakai juga di strip atas.
 const props = defineProps<{
   account: Account;
   /** null = tanggal cetak/jatuh tempo belum diatur */
@@ -31,11 +33,30 @@ const editor = useTxEditor();
 const short = (key: string) =>
   `${Number(key.slice(8))} ${MONTHS_SHORT[Number(key.slice(5, 7)) - 1]}`;
 const STATUS = {
-  paid: { label: 'Lunas', tone: 'inc' },
-  open: { label: 'Belum lunas', tone: undefined },
-  overdue: { label: 'Lewat jatuh tempo', tone: 'exp' },
-  none: { label: 'Tidak ada tagihan', tone: undefined },
+  paid: 'Lunas',
+  open: 'Belum lunas',
+  overdue: 'Lewat jatuh tempo',
+  none: 'Tidak ada tagihan',
 } as const;
+
+const facts = computed(() => {
+  const b = props.bill;
+  if (!b) return [];
+  return [
+    { label: 'Jatuh tempo', value: short(b.last.due) },
+    {
+      label: 'Periode berjalan',
+      value: `${short(b.current.start)} sampai ${short(b.current.end)}`,
+    },
+    {
+      label: 'Rekening pembayar',
+      value: props.payerId ? name(props.payerId) || 'Akun lain' : 'Dipilih saat bayar',
+    },
+    ...(b.owed
+      ? [{ label: 'Sudah dibayar', value: `${formatPlain(b.paid)} dari ${formatPlain(b.owed)}` }]
+      : []),
+  ];
+});
 
 function pay() {
   const b = props.bill;
@@ -53,42 +74,35 @@ function pay() {
 </script>
 
 <template>
-  <div v-if="!bill" class="mt-3 overflow-hidden bg-card">
+  <section class="border-t border-sep pb-1.5">
     <GroupRow
+      v-if="!bill"
       title="Atur tanggal tagihan"
-      subtitle="Tanggal cetak dan jatuh tempo, supaya tagihan per periode bisa dihitung"
+      subtitle="Supaya tagihan per periode bisa dihitung"
       :chevron="canEdit"
       v-on="canEdit ? { click: () => emit('settings') } : {}"
     >
-      <template #icon><ToneIcon :icon="CalendarClock" tone="orange" size="sm" solid /></template>
+      <template #icon><ToneIcon :icon="CalendarClock" /></template>
     </GroupRow>
-  </div>
-
-  <template v-else>
-    <div class="mt-3 overflow-hidden bg-card">
-      <GroupRow
-        title="Periode tagihan"
-        :value="`${short(bill.current.start)} – ${short(bill.current.end)}`"
-      />
-      <GroupRow
-        title="Tanggal bayar"
-        :subtitle="`Tagihan ${MONTHS_LONG[bill.last.month - 1]} · ${STATUS[bill.status].label}`"
-        :value="short(bill.last.due)"
-        :value-tone="STATUS[bill.status].tone"
-      />
-      <GroupRow
-        title="Rekening pembayar"
-        :value="payerId ? name(payerId) || 'Akun lain' : 'Dipilih saat bayar'"
-      />
-      <GroupRow
-        v-if="bill.owed"
-        title="Dicetak"
-        :subtitle="`Sudah dibayar ${formatRupiah(bill.paid)}`"
-        :value="formatRupiah(bill.owed)"
-      />
-    </div>
-    <div v-if="canEdit && bill.remaining > 0" class="px-4 pt-3">
-      <IosButton block @click="pay">Bayar tagihan {{ formatRupiah(bill.remaining) }}</IosButton>
-    </div>
-  </template>
+    <template v-else>
+      <SectionHeader :label="`Tagihan ${MONTHS_LONG[bill.last.month - 1]}`">
+        <template #aside>
+          <span :class="['shrink-0', bill.status === 'overdue' && 'text-bad']">{{
+            STATUS[bill.status]
+          }}</span>
+        </template>
+      </SectionHeader>
+      <dl class="m-0 px-[18px] pb-1">
+        <div v-for="f in facts" :key="f.label" class="flex items-baseline gap-3 py-[5px]">
+          <dt class="flex-1 text-body text-muted-foreground">{{ f.label }}</dt>
+          <dd class="m-0 min-w-0 truncate text-row font-semibold">{{ f.value }}</dd>
+        </div>
+      </dl>
+      <div v-if="canEdit && bill.remaining > 0" class="px-[18px] pb-2.5 pt-1.5">
+        <IosButton block class="md:max-w-[360px]" @click="pay"
+          >Bayar tagihan {{ formatPlain(bill.remaining) }}</IosButton
+        >
+      </div>
+    </template>
+  </section>
 </template>

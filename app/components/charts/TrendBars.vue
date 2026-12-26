@@ -71,7 +71,7 @@ const short = (v: number) => (v ? formatShort(v, true) : '0');
         </div>
         <small
           :class="[
-            'text-2xs',
+            'text-meta',
             p.key === active ? 'font-bold text-foreground' : 'text-muted-foreground',
           ]"
           >{{ p.label }}</small
@@ -80,7 +80,7 @@ const short = (v: number) => (v ? formatShort(v, true) : '0');
              cukup di mode terang; warnanya lewat kotak kecil di depan angka. -->
         <span
           :class="[
-            'flex flex-col items-center text-[10px] leading-tight tabular-nums tracking-tight',
+            'flex flex-col items-center text-2xs leading-[1.35] tracking-[-0.02em]',
             p.key === active ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
           ]"
         >
@@ -97,7 +97,7 @@ const short = (v: number) => (v ? formatShort(v, true) : '0');
         </span>
       </div>
     </div>
-    <div class="mt-2.5 flex gap-3.5 text-xs text-muted-foreground" aria-hidden="true">
+    <div class="mt-2.5 flex gap-3.5 text-meta text-muted-foreground" aria-hidden="true">
       <span v-if="show !== 'expense'" class="flex items-center gap-1.5">
         <i :class="['size-2 rounded-sm', TONE_FILL[TREND_TONE.income]]" />Masuk
       </span>

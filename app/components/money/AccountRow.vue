@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { Check, ChevronRight } from '@lucide/vue';
+import { ChevronRight } from '@lucide/vue';
+import CheckDot from '@/components/data/CheckDot.vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
-import type { Tone } from '@/components/data/tone';
 
-// Baris akun di halaman Akun (mockup .row di grup akun): ikon solid 30px,
-// nama + keterangan, saldo tebal (merah kalau negatif), chevron. Ketuk =
-// buka rincian; tahan 450ms = mode pilih banyak, sama seperti TxRow (getar
-// singkat, klik setelah tahan diabaikan). Tekan = latar isian, tanpa skala.
+// Baris akun: ikon bulat, nama + keterangan, saldo tebal, chevron, tanpa garis
+// antarbaris. `current` = akun yang rinciannya terbuka di sebelah (latar isian
+// bersudut bulat). Ketuk = buka rincian; tahan 450ms = mode pilih banyak, sama
+// seperti TxRow (getar singkat, klik setelah tahan diabaikan).
 const props = defineProps<{
   icon: Component;
-  tone: Tone;
   name: string;
   subtitle?: string;
   balance: string;
-  negative?: boolean;
+  /** Nominal hijau (uang bertambah di daftar Selisih) */
+  gain?: boolean;
+  current?: boolean;
   selecting?: boolean;
   selected?: boolean;
   /** false = tahan lama tidak memulai mode pilih (mis. viewer) */
@@ -58,7 +59,12 @@ onBeforeUnmount(() => clearTimeout(timer));
   <button
     type="button"
     :aria-pressed="selecting ? selected : undefined"
-    class="acc-row relative flex min-h-12 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
+    :aria-current="current && !selecting ? 'true' : undefined"
+    :class="[
+      'acc-row flex min-h-[54px] w-full items-center gap-3 py-1.5 pl-[18px] text-left active:bg-fill-press md:min-h-[58px] md:rounded-[18px] lg:min-h-[50px] xl:min-h-[52px]',
+      selecting ? 'pr-[18px]' : 'pr-3',
+      current && !selecting && 'bg-fill',
+    ]"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="cancel"
@@ -67,34 +73,28 @@ onBeforeUnmount(() => clearTimeout(timer));
     @contextmenu.prevent
     @click="click"
   >
-    <span
-      v-if="selecting"
-      :class="[
-        'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
-        selected
-          ? 'border-foreground bg-foreground text-background'
-          : 'border-chevron text-transparent',
-      ]"
-      aria-hidden="true"
-    >
-      <Check class="size-[13px]" stroke-width="3.4" />
+    <!-- Mode pilih: centang menggantikan ikon di lebar yang sama, jadi nama tidak bergeser -->
+    <span v-if="selecting" class="grid w-[38px] shrink-0 place-items-center" aria-hidden="true">
+      <CheckDot :on="selected" />
     </span>
-    <ToneIcon :icon="icon" :tone="tone" size="sm" solid />
+    <ToneIcon v-else :icon="icon" />
     <span class="flex min-w-0 flex-1 flex-col">
-      <b class="truncate text-label font-medium tracking-[-0.01em]">{{ name }}</b>
-      <span v-if="subtitle" class="truncate text-note text-muted-foreground">{{ subtitle }}</span>
+      <b class="truncate text-bar font-semibold leading-snug">{{ name }}</b>
+      <span v-if="subtitle" class="truncate text-label leading-snug text-muted-foreground">{{
+        subtitle
+      }}</span>
     </span>
     <span
       :class="[
-        'shrink-0 whitespace-nowrap text-amount font-semibold',
-        negative ? 'text-exp' : 'text-foreground',
+        'shrink-0 whitespace-nowrap text-lg font-bold tracking-[-0.01em]',
+        gain && 'text-inc',
       ]"
       >{{ balance }}</span
     >
     <ChevronRight
       v-if="!selecting"
-      class="-mr-1 size-[18px] shrink-0 text-chevron"
-      stroke-width="2.6"
+      class="size-[18px] shrink-0 text-muted-foreground"
+      stroke-width="2.4"
       aria-hidden="true"
     />
   </button>
@@ -106,15 +106,5 @@ onBeforeUnmount(() => clearTimeout(timer));
   -webkit-user-select: none;
   user-select: none;
   transition: background-color 120ms ease;
-}
-/* Garis pemisah mulai setelah ikon (58px), kecuali baris pertama */
-.acc-row + .acc-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 58px;
-  height: 0.5px;
-  background: var(--sep);
 }
 </style>

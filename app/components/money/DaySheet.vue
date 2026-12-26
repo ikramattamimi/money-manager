@@ -4,7 +4,7 @@ import IosSheet from '@/components/ios/IosSheet.vue';
 import type { Transaction } from '@/features/transactions/api';
 import { dayParts, shortDate, type Sums } from '@/features/transactions/grouping';
 import { useTxDisplay } from '@/features/transactions/useTxDisplay';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 import { MONTHS_LONG } from '@/lib/time';
 import TxRow from './TxRow.vue';
 
@@ -22,24 +22,24 @@ const { rowView } = useTxDisplay();
 
 const title = computed(() => {
   const p = dayParts(props.dayKey);
-  return `${p.weekday}, ${p.num} ${MONTHS_LONG[Number(props.dayKey.slice(5, 7)) - 1]}`;
+  return `${p.weekdayLong} ${p.num} ${MONTHS_LONG[Number(props.dayKey.slice(5, 7)) - 1]}`;
 });
 </script>
 
 <template>
   <IosSheet v-model:open="open" :title="title">
     <template #header>
-      <span v-if="sums.income" class="text-amount font-semibold text-inc">{{
-        formatRupiah(sums.income)
-      }}</span>
-      <span v-if="sums.expense" class="text-amount font-semibold text-exp">{{
-        formatRupiah(sums.expense)
+      <span v-if="sums.income" class="text-label font-semibold text-inc"
+        >+{{ formatPlain(sums.income) }}</span
+      >
+      <span v-if="sums.expense" class="text-label font-semibold text-muted-foreground">{{
+        formatPlain(sums.expense)
       }}</span>
     </template>
     <p v-if="!items.length" class="mb-3.5 mt-0.5 text-body text-muted-foreground">
       Belum ada transaksi di tanggal ini.
     </p>
-    <div v-else class="mb-3.5 overflow-hidden rounded-[14px] bg-surface-2">
+    <div v-else class="-mx-4 mb-2">
       <TxRow
         v-for="t in items"
         :id="t.id"

@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import {
-  ArrowDownUp,
   ArrowLeftRight,
+  ArrowUpDown,
   Camera,
+  Check,
   FileText,
   Minus,
   Plus,
   Repeat,
   Star,
-  X,
   Zap,
 } from '@lucide/vue';
+import HatBrim from '@/components/base/HatBrim.vue';
+import CatCoin from '@/components/data/CatCoin.vue';
 import Dock from '@/components/ios/Dock.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
@@ -19,8 +21,12 @@ import ChoiceGrid from '@/components/money/ChoiceGrid.vue';
 import DatePanel from '@/components/money/DatePanel.vue';
 import Keypad from '@/components/money/Keypad.vue';
 import LinkSection from '@/components/money/LinkSection.vue';
+import TxFormActions from '@/components/money/TxFormActions.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
+import { budgetAfter, coinLeft } from '@/features/budgets/after';
+import { slotOn } from '@/features/budgets/period';
+import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { useCategories } from '@/features/categories/useCategories';
 import { parseQuick } from '@/features/quick-add/parser';
 import type { Draft, DraftLink } from '@/features/quick-add/types';
@@ -39,8 +45,10 @@ import {
   useRecurringMutations,
   useRecurringRules,
 } from '@/features/recurring/useRecurring';
+import { todayWib } from '@/features/stats/period';
 import { useTemplateMutations } from '@/features/templates/useTemplates';
 import type { Transaction, TxInput, TxType } from '@/features/transactions/api';
+import { balanceAfter } from '@/features/transactions/balance';
 import {
   evaluate,
   expressionLabel,
@@ -50,46 +58,39 @@ import {
   press as pressKey,
   type CalcKey,
 } from '@/features/transactions/calculator';
-import { dayParts } from '@/features/transactions/grouping';
+import { dayParts, shortDate } from '@/features/transactions/grouping';
 import { useLastChoice } from '@/features/transactions/useLastChoice';
 import { usePickerItems } from '@/features/transactions/usePickerItems';
 import { useTransactionMutations } from '@/features/transactions/useTransactions';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
-import { formatRupiah } from '@/lib/format';
-import { fromLocalInput, MONTHS_SHORT, toLocalInput } from '@/lib/time';
+import { formatPlain, formatShort } from '@/lib/format';
+import { fromLocalInput, MONTHS_LONG, toLocalInput } from '@/lib/time';
 import { uuid } from '@/lib/uuid';
 
-// Form catat/ubah transaksi gaya Realbyte (mockup form-*): baris label kiri,
-// nilai kanan; panel bawah seperti keyboard berisi papan angka berkalkulator,
-// grid kategori/akun, atau kalender. Alur otomatis Nominal → Kategori → Akun →
-// Catatan. Bar atas: Batal · jenis · bintang · ⚡ Ketik cepat. Papan angka juga
-// bisa diketik dari keyboard fisik.
+// Form catat/ubah transaksi. Atas: Batal, jenis, bintang; nominal besar dengan
+// topi yang koinnya = sisa budget kategori sesudah transaksi ini; lalu baris
+// label kiri dan nilai kanan. Bawah (HP, iPad tegak) atau kanan (>= 1024px):
+// panel berisi papan angka berkalkulator, grid kategori/akun, atau kalender.
+// Alur otomatis Nominal → Kategori → Akun → Catatan. Papan angka juga bisa
+// diketik dari keyboard fisik.
 const props = withDefaults(
   defineProps<{
     transaction: Transaction | null;
     draft: Draft | null;
     titleId: string;
     /**
-     * `page` HP · `portrait` iPad portrait (sheet, panel menempel di bawah) ·
-     * `split` iPad landscape (dua kolom, panel di kanan) · `card` kartu
-     * Catat di kolom kanan desktop.
+     * `page` halaman HP, panel menempel di bawah layar · `portrait` lembar iPad
+     * tegak, panel selalu ada di bawah · `split` dialog dua kolom, panel di kanan
      */
-    layout?: 'page' | 'portrait' | 'split' | 'card';
+    layout?: 'page' | 'portrait' | 'split';
   }>(),
   { layout: 'page' },
 );
 const emit = defineEmits<{ close: [] }>();
-/** Panel memakai Dock (menempel di bawah) */
-const docked = computed(() => props.layout === 'page' || props.layout === 'portrait');
-/** Panel selalu terlihat sebagai area tetap (kolom kanan iPad, kartu desktop) */
-const pane = computed(() => props.layout === 'split' || props.layout === 'card');
-/** Dialog iPad: Simpan juga di bar atas */
-const sheetBar = computed(() => props.layout === 'split' || props.layout === 'portrait');
-/** Kartu desktop: baris yang sedang diisi selalu terlihat di atas panel (tanpa animasi) */
-const rowsEl = ref<HTMLElement>();
 
-const { bookId, canEdit } = useActiveBook();
+const { bookId, canEdit, monthStartDay } = useActiveBook();
 const { active: accounts, byId: accountById } = useAccounts();
+const typing = useKeyboardOpen();
 const categories = useCategories();
 const mutations = useTransactionMutations();
 const last = useLastChoice();
@@ -98,6 +99,7 @@ const editor = useTxEditor();
 
 const editing = computed(() => !!props.transaction);
 const isAdjustment = computed(() => !!props.transaction?.is_adjustment);
+const actionMode = computed(() => (isAdjustment.value ? 'adjust' : editing.value ? 'edit' : 'new'));
 
 const form = reactive({
   type: 'expense' as TxType,
@@ -136,13 +138,8 @@ function setOccurred(value: string | Date) {
 const touched = reactive({ account: false, category: false });
 
 type Panel = 'keypad' | 'fee' | 'category' | 'account' | 'to' | 'date';
+/** Yang sedang diisi; null = tidak ada (HP: panel tertutup, lainnya: papan angka siap dipakai) */
 const panel = ref<Panel | null>(null);
-watch(panel, () => {
-  if (props.layout !== 'card') return;
-  nextTick(() =>
-    rowsEl.value?.querySelector('.tx-row.is-on')?.scrollIntoView({ block: 'nearest' }),
-  );
-});
 const repeat = ref<RepeatOption>('none');
 const installment = ref<number | null>(null);
 
@@ -223,31 +220,11 @@ watch(
   },
 );
 
-// ---------- jenis transaksi: pil dengan sorotan meluncur ----------
 const TYPES = [
-  { value: 'income', label: 'Pemasukan', icon: Plus, tone: 'text-inc' },
-  { value: 'expense', label: 'Pengeluaran', icon: Minus, tone: 'text-exp' },
-  { value: 'transfer', label: 'Transfer', icon: ArrowLeftRight, tone: 'text-foreground' },
+  { value: 'expense', label: 'Pengeluaran', icon: Minus },
+  { value: 'income', label: 'Pemasukan', icon: Plus },
+  { value: 'transfer', label: 'Transfer', icon: ArrowLeftRight },
 ] as const;
-const pill = ref<HTMLElement>();
-const pillReady = ref(false);
-const hlStyle = ref<Record<string, string>>({});
-function placePill() {
-  const btn = pill.value?.querySelector<HTMLElement>('[aria-checked="true"]');
-  if (!btn) return;
-  hlStyle.value = { width: `${btn.offsetWidth}px`, transform: `translateX(${btn.offsetLeft}px)` };
-}
-watch(
-  () => form.type,
-  () => nextTick(placePill),
-);
-onMounted(() =>
-  nextTick(() => {
-    placePill();
-    // Posisi awal tanpa animasi, baru kemudian meluncur
-    requestAnimationFrame(() => (pillReady.value = true));
-  }),
-);
 
 // ---------- pilihan kategori & akun ----------
 const archivedAccounts = computed(() => {
@@ -275,7 +252,6 @@ const noteInput = ref<HTMLInputElement>();
 const steps = computed<Panel[]>(() =>
   form.type === 'transfer' ? ['keypad', 'account', 'to'] : ['keypad', 'category', 'account'],
 );
-const stepIndex = computed(() => (panel.value ? steps.value.indexOf(panel.value) : -1));
 
 /** Lanjut ke langkah berikutnya yang dibutuhkan; habis = fokus ke Catatan */
 function advance(from: Panel) {
@@ -316,12 +292,25 @@ function openPanel(which: Panel) {
 // angka pertama yang ditekan menggantinya (tidak perlu C dulu); operator,
 // hapus, dan = tetap melanjutkan nominal yang ada.
 const amountSelected = ref(false);
-watch(panel, (p, prev) => {
-  if (p === prev) return;
-  amountSelected.value =
-    (p === 'keypad' && tokens.value.length > 0) || (p === 'fee' && feeTokens.value.length > 0);
+watch(
+  panel,
+  (p) => {
+    amountSelected.value =
+      (p === 'keypad' && tokens.value.length > 0) || (p === 'fee' && feeTokens.value.length > 0);
+  },
+  // Langsung, supaya tombol yang membuka panel ikut memakai nilai ini
+  { flush: 'sync' },
+);
+// Baris yang sedang diisi selalu terlihat di atas panel
+const formEl = ref<HTMLElement>();
+watch(panel, async (p) => {
+  if (!p) return;
+  await nextTick();
+  formEl.value?.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
 });
 function onKey(key: CalcKey) {
+  // iPad dan desktop: papan angka selalu terlihat, menekannya = mengisi nominal
+  if (!panel.value) panel.value = 'keypad';
   const target = panel.value === 'fee' ? feeTokens : tokens;
   const replace = amountSelected.value && /^\d+$/.test(key);
   amountSelected.value = false;
@@ -349,9 +338,7 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
-const expr = computed(() =>
-  expressionLabel(panel.value === 'fee' ? feeTokens.value : tokens.value),
-);
+const expr = computed(() => expressionLabel(tokens.value));
 
 // ---------- ketik cepat ----------
 // Kolom "kopi 25rb gopay" di bawah bar atas: teks diurai langsung ke baris,
@@ -475,13 +462,134 @@ const suggestedAmount = computed(() =>
 const dateLabel = computed(() => {
   if (!form.date) return '';
   const p = dayParts(form.date);
-  return `${p.weekday}, ${p.num} ${MONTHS_SHORT[Number(form.date.slice(5, 7)) - 1]} ${form.date.slice(0, 4)}`;
+  const year = form.date.slice(0, 4);
+  return `${p.weekdayLong}, ${shortDate(form.date)}${year === todayWib().slice(0, 4) ? '' : ` ${year}`}`;
 });
-const categoryText = computed(() =>
-  form.categoryId ? categories.label(form.categoryId, true) : '',
-);
+const category = computed(() => categories.byId.value.get(form.categoryId));
+const parentName = computed(() => categories.label(category.value?.parent_id));
 const accountName = (id: string) => accountById.value.get(id)?.name ?? '';
-const AMOUNT_TONE = { expense: 'text-exp', income: 'text-inc', transfer: 'text-foreground' };
+
+// ---------- sisa budget sesudah transaksi ini ----------
+/** Budget bulanan di bulan transaksinya, bukan selalu bulan ini */
+const slot = computed(() => slotOn('monthly', form.date || todayWib(), monthStartDay.value));
+const budgets = useBudgetStatus(slot);
+/** undefined = belum dimuat untuk bulan ini */
+const budgetRows = computed(() =>
+  budgets.query.data.value && !budgets.query.isPlaceholderData.value
+    ? budgets.views.value.filter((v) => v.category_id)
+    : undefined,
+);
+/** Bagian pengeluaran ini yang sudah diganti orang lain: tidak memakan budget */
+const replaced = ref(
+  props.transaction?.type === 'expense'
+    ? (props.transaction.linked ?? []).reduce((s, l) => s + l.amount, 0)
+    : 0,
+);
+/** Transaksi yang sedang diubah sudah ikut dihitung di budget bulan itu */
+const counted = computed(() => {
+  const tx = props.transaction;
+  if (!tx?.category_id || tx.type !== 'expense' || tx.is_adjustment) return null;
+  const day = toLocalInput(tx.occurred_at).slice(0, 10);
+  if (slotOn('monthly', day, monthStartDay.value).start !== slot.value.start) return null;
+  return { categoryId: tx.category_id, amount: tx.amount - replaced.value };
+});
+/** Yang memakan budget: cicilan hanya sebesar cicilan pertama */
+const spending = computed(() => {
+  const plan = installment.value
+    ? installmentPlan(amount.value, installment.value, form.date, Number(form.date.slice(8)))
+    : null;
+  return Math.max(0, (plan?.amount ?? amount.value) - replaced.value);
+});
+const parentOf = (id: string) => categories.byId.value.get(id)?.parent_id;
+const leftAfter = (categoryId: string) =>
+  budgetAfter(
+    budgetRows.value ?? [],
+    { categoryId, amount: spending.value },
+    parentOf,
+    counted.value,
+  );
+const left = computed(() => (form.type === 'expense' ? leftAfter(form.categoryId) : null));
+/** " di November" kalau budget yang dihitung bukan bulan berjalan */
+const leftMonth = computed(() =>
+  slot.value.start === slotOn('monthly', todayWib(), monthStartDay.value).start
+    ? ''
+    : ` di ${MONTHS_LONG[Number(slot.value.start.slice(5, 7)) - 1]}`,
+);
+/** Keterangan petak kategori: sisanya kalau transaksi ini dicatat di sana */
+function categoryHint(id: string) {
+  if (form.type !== 'expense' || !budgetRows.value?.length) return null;
+  const after = leftAfter(id);
+  if (!after) return { text: 'tanpa budget' };
+  return after.remaining < 0
+    ? { text: 'lewat', bad: true }
+    : { text: `sisa ${formatShort(after.remaining)}` };
+}
+
+// ---------- saldo akun sesudah transfer ----------
+function balanceLabel(id: string, word: string) {
+  const account = accountById.value.get(id);
+  if (!account) return '';
+  const next = {
+    type: form.type,
+    amount: amount.value,
+    fee: fee.value,
+    account_id: form.accountId,
+    to_account_id: form.toAccountId || null,
+  };
+  return `${word} ${formatPlain(balanceAfter(account.balance, id, next, props.transaction))}`;
+}
+
+// ---------- kepala: nominal besar dan topi ----------
+const headEl = ref<HTMLElement>();
+const headWidth = useElementWidth(headEl);
+/**
+ * Topi hanya untuk pengeluaran di buku yang punya budget kategori. Tempatnya
+ * tetap disediakan walau kategori terpilih tanpa budget, supaya baris di
+ * bawahnya tidak naik-turun saat memilih kategori.
+ */
+const headKind = computed(() => {
+  if (form.type === 'transfer') return 'transfer';
+  if (form.type === 'income' || isAdjustment.value || budgetRows.value?.length === 0)
+    return 'plain';
+  return 'hat';
+});
+const HEAD = {
+  page: { x: 18, top: 10, max: 60, note: 114, hat: 158, right: 64, y: 78, size: 74, brim: 11 },
+  portrait: {
+    x: 30,
+    top: 12,
+    max: 76,
+    note: 158,
+    hat: 214,
+    right: 104,
+    y: 112,
+    size: 96,
+    brim: 13,
+  },
+  split: { x: 22, top: 8, max: 64, note: 132, hat: 178, right: 74, y: 92, size: 80, brim: 11 },
+} as const;
+const headSpec = computed(() => HEAD[props.layout]);
+const amountText = computed(() => formatPlain(amount.value));
+/** Perkiraan lebar satu karakter nominal (angka tebal dan titik), dalam em */
+const CHAR = 0.51;
+const amountSize = computed(() => {
+  const s = headSpec.value;
+  // Berhenti sebelum mahkota topi; tanpa topi boleh sampai tepi kanan
+  const room =
+    headWidth.value - s.x - (left.value ? s.right + s.size * 0.62 : s.x) - (panel.value ? 6 : 0);
+  return Math.floor(Math.min(s.max, room / (amountText.value.length * CHAR)));
+});
+/** Garis bawah nominal: tempat hitungan, saran, atau sisa budget */
+const noteTop = computed(() => {
+  const s = headSpec.value;
+  const under = s.top + s.max * 1.1;
+  return headKind.value === 'hat' ? s.note : under + (headKind.value === 'plain' ? 4 : -7);
+});
+const headHeight = computed(() => {
+  const s = headSpec.value;
+  const under = s.top + s.max * 1.1;
+  return headKind.value === 'hat' ? s.hat : under + (headKind.value === 'plain' ? 38 : 10);
+});
 
 const canSave = computed(
   () =>
@@ -657,10 +765,8 @@ function save(again = false) {
         // Pesan galat sudah ditampilkan lewat toast
       });
   else mutations.create.mutate(input);
-  const p = dayParts(form.date);
-  toast.show(
-    `Tersimpan di ${p.num} ${MONTHS_SHORT[Number(form.date.slice(5, 7)) - 1]}${repeated.label}`,
-    () => mutations.remove.mutate({ ...input, fee: input.fee ?? 0 } as Transaction),
+  toast.show(`Tersimpan di ${shortDate(form.date)}${repeated.label}`, () =>
+    mutations.remove.mutate({ ...input, fee: input.fee ?? 0 } as Transaction),
   );
   if (again) {
     // Catat lagi: tanggal, jam, jenis, dan akun tetap; mulai dari nominal
@@ -679,9 +785,6 @@ function save(again = false) {
     emit('close');
   }
 }
-
-/** Kartu desktop: Enter di Ketik cepat langsung menyimpan */
-defineExpose({ save, canSave, openQuick });
 
 // ---------- aksi lain ----------
 /** Pengeluaran ini diganti: buka form pemasukan baru yang sudah terkait */
@@ -754,7 +857,25 @@ function saveAsBookmark() {
   );
 }
 
-/** Pintasan impor (mockup .impshort): pindah ke halaman impor */
+/** HP: atur kategori dulu, isian yang sudah diketik menunggu saat kembali */
+function manageCategories() {
+  const data = payload();
+  editor.draft.value = {
+    type: data.type,
+    amount: data.amount,
+    accountId: data.account_id || null,
+    toAccountId: data.to_account_id ?? null,
+    categoryId: data.category_id ?? null,
+    note: data.note ?? '',
+    description: data.description ?? '',
+    fee: data.fee ?? 0,
+    occurredAt: data.occurred_at ?? null,
+    links: links.value.map((l) => ({ ...l })),
+  };
+  navigateTo('/settings/categories');
+}
+
+/** Impor struk atau mutasi: pindah ke halaman impor */
 function importFrom(source: 'photo' | 'bank') {
   emit('close');
   navigateTo(`/settings/import/${source}`);
@@ -771,77 +892,68 @@ const PANEL_TITLE: Record<Panel, string> = {
   category: 'Kategori',
   account: 'Akun',
   to: 'Ke akun',
-  date: 'Tanggal & jam',
+  date: 'Tanggal',
 };
+/** Isi panel: iPad dan desktop selalu punya, bawaannya papan angka */
+const shown = computed<Panel | null>(
+  () => panel.value ?? (props.layout === 'page' ? null : 'keypad'),
+);
 const panelTitle = computed(() =>
-  panel.value === 'account' && form.type === 'transfer'
+  shown.value === 'account' && form.type === 'transfer'
     ? 'Dari akun'
-    : panel.value
-      ? PANEL_TITLE[panel.value]
+    : shown.value
+      ? PANEL_TITLE[shown.value]
       : '',
 );
+const isKeypad = computed(() => shown.value === 'keypad' || shown.value === 'fee');
+/** Papan angka nominal di HP dan iPad tegak: tombol Simpan di atasnya, tanpa judul */
+const bareDock = computed(() => shown.value === 'keypad' && props.layout !== 'split');
 </script>
 
 <template>
   <form
+    ref="formEl"
     :class="[
-      'tx-form',
-      layout === 'split'
-        ? [
-            'grid h-full grid-cols-[minmax(0,1fr)_340px] bg-background',
-            quickOpen && !editing && !isAdjustment
-              ? 'grid-rows-[auto_auto_minmax(0,1fr)]'
-              : 'grid-rows-[auto_minmax(0,1fr)]',
-          ]
-        : layout === 'portrait' || layout === 'card'
-          ? 'flex h-full min-h-0 flex-col'
-          : 'flex flex-col',
-      layout === 'portrait' && 'bg-background',
+      'tx-form flex flex-col bg-background',
+      `is-${layout}`,
+      editing && 'is-editing',
+      layout !== 'page' && 'h-full min-h-0',
+      layout === 'split' && !isAdjustment && 'grid! grid-cols-[minmax(0,1fr)_340px]',
     ]"
     novalidate
     :aria-labelledby="titleId"
     @submit.prevent="save()"
   >
-    <!-- Bar atas: Batal · jenis · bintang · ⚡ (+ Simpan di iPad; tanpa Batal di kartu desktop) -->
-    <header
-      :class="[
-        'sticky top-0 z-30 bg-card',
-        layout === 'card' ? 'pt-1.5' : 'shadow-[0_0.5px_0_var(--sep)]',
-        layout === 'page' && 'pt-[env(safe-area-inset-top,0px)]',
-        layout === 'split' && 'col-span-2',
-      ]"
-    >
-      <h1 :id="titleId" class="sr-only">
-        {{ isAdjustment ? 'Koreksi saldo' : editing ? 'Ubah transaksi' : 'Transaksi baru' }}
-      </h1>
-      <div :class="['flex items-center gap-1 px-1', 'h-11']">
-        <button
-          v-if="layout !== 'card'"
-          type="button"
-          class="h-11 px-3 text-bar text-primary-accent active:opacity-50"
-          @click="emit('close')"
-        >
-          Batal
-        </button>
-        <div
-          :class="[
-            'flex min-w-0 justify-center',
-            layout === 'card' ? 'flex-1 !justify-start pl-2' : 'flex-1',
-          ]"
-        >
+    <div :class="['relative flex flex-1 flex-col', layout !== 'page' && 'min-h-0 overflow-hidden']">
+      <!-- Bar atas: Batal, jenis, bintang -->
+      <header
+        :class="[
+          'z-30 shrink-0',
+          layout === 'page'
+            ? 'sticky top-0 bg-background pt-[env(safe-area-inset-top,0px)]'
+            : 'relative',
+          layout === 'portrait' && 'pt-2.5',
+          layout === 'split' && 'pt-2',
+        ]"
+      >
+        <h1 :id="titleId" class="sr-only">
+          {{ isAdjustment ? 'Koreksi saldo' : editing ? 'Ubah transaksi' : 'Transaksi baru' }}
+        </h1>
+        <div class="grid h-[50px] grid-cols-[72px_1fr_72px] items-center">
+          <button
+            type="button"
+            class="h-11 pl-[18px] text-left text-bar font-medium active:opacity-50"
+            @click="emit('close')"
+          >
+            Batal
+          </button>
+          <b v-if="isAdjustment" class="text-center text-[19px] font-bold">Koreksi saldo</b>
           <div
-            v-if="!isAdjustment"
-            ref="pill"
+            v-else
             role="radiogroup"
             aria-label="Jenis transaksi"
-            :data-ready="pillReady || undefined"
-            class="tx-pill relative flex gap-0.5 rounded-full bg-fill p-0.5"
+            class="flex justify-self-center"
           >
-            <span
-              class="tx-pill-hl absolute left-0 top-0.5 h-8 rounded-full bg-[var(--seg-on)]"
-              :style="hlStyle"
-              aria-hidden="true"
-            />
             <button
               v-for="t in TYPES"
               :key="t.value"
@@ -849,596 +961,598 @@ const panelTitle = computed(() =>
               role="radio"
               :aria-checked="form.type === t.value"
               :aria-label="t.label"
-              :class="[
-                'tx-pill-btn relative flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-[11px] text-label font-semibold active:scale-95',
-                form.type === t.value ? 'text-[var(--seg-ink)]' : 'text-muted-foreground',
-              ]"
+              class="group grid h-11 place-items-center"
               @click="form.type = t.value"
             >
-              <component :is="t.icon" class="size-[18px]" stroke-width="2.3" aria-hidden="true" />
-              <span v-if="form.type === t.value">{{ t.label }}</span>
-            </button>
-          </div>
-          <b v-else class="text-bar font-semibold">Koreksi saldo</b>
-        </div>
-        <button
-          v-if="!isAdjustment && canEdit"
-          type="button"
-          :aria-label="starred ? 'Sudah jadi bookmark' : 'Simpan sebagai bookmark'"
-          :aria-pressed="starred"
-          :disabled="!amount && !form.note"
-          class="grid size-11 place-items-center rounded-xl text-primary-accent active:scale-90 active:bg-fill-press disabled:opacity-30"
-          @click="saveAsBookmark"
-        >
-          <Star class="size-[21px]" :fill="starred ? 'currentColor' : 'none'" aria-hidden="true" />
-        </button>
-        <span v-else-if="layout !== 'card'" class="w-11" />
-        <button
-          v-if="!isAdjustment && canEdit && !editing"
-          type="button"
-          :aria-label="quickOpen ? 'Sembunyikan Ketik cepat' : 'Tampilkan Ketik cepat'"
-          :aria-pressed="quickOpen"
-          :title="quickOpen ? 'Sembunyikan Ketik cepat' : 'Ketik cepat, struk, mutasi'"
-          :class="[
-            'grid size-11 shrink-0 place-items-center rounded-xl text-primary-accent active:scale-90 active:bg-fill-press',
-            quickOpen && 'bg-primary-soft',
-          ]"
-          @click="toggleQuick"
-        >
-          <Zap class="size-5" :fill="quickOpen ? 'currentColor' : 'none'" aria-hidden="true" />
-        </button>
-        <!-- iPad: Simpan di bar atas (papan angka bisa menutupi tombol bawah) -->
-        <button
-          v-if="sheetBar && canEdit"
-          type="submit"
-          :disabled="!canSave"
-          class="h-11 px-3 text-bar font-semibold text-primary-accent active:opacity-50 disabled:opacity-30"
-        >
-          Simpan
-        </button>
-        <!-- Kartu desktop saat mengubah: kembali ke Catat baru -->
-        <button
-          v-if="layout === 'card' && editing"
-          type="button"
-          aria-label="Batal mengubah"
-          class="grid size-11 place-items-center rounded-xl text-muted-foreground active:bg-fill-press"
-          @click="emit('close')"
-        >
-          <X class="size-5" aria-hidden="true" />
-        </button>
-      </div>
-    </header>
-
-    <!-- Ketik cepat + cara catat lain (struk, mutasi) -->
-    <div
-      v-if="quickOpen && !editing && !isAdjustment"
-      :class="[
-        'flex shrink-0 flex-col gap-2 bg-card px-3 pb-2.5 pt-1',
-        layout === 'split' && 'col-span-2',
-        layout !== 'card' && 'shadow-[0_0.5px_0_var(--sep)]',
-      ]"
-    >
-      <label class="flex h-[42px] items-center gap-2 rounded-[11px] bg-fill px-3">
-        <Zap class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span class="sr-only">Ketik cepat</span>
-        <input
-          ref="quickInput"
-          :value="quickText"
-          type="text"
-          autocomplete="off"
-          enterkeyhint="done"
-          maxlength="200"
-          placeholder="Ketik cepat: kopi 25rb gopay"
-          class="h-full min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
-          @input="onQuickInput(($event.target as HTMLInputElement).value)"
-          @focus="panel = null"
-          @keydown.enter.prevent="submitQuick"
-          @keydown.esc.prevent="toggleQuick"
-        />
-      </label>
-      <div class="flex gap-2">
-        <button
-          type="button"
-          class="inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-meta font-semibold active:scale-95"
-          @click="importFrom('photo')"
-        >
-          <Camera class="size-4" aria-hidden="true" />Struk
-        </button>
-        <button
-          type="button"
-          class="inline-flex h-8 items-center gap-1.5 rounded-full bg-fill px-3 text-meta font-semibold active:scale-95"
-          @click="importFrom('bank')"
-        >
-          <FileText class="size-4" aria-hidden="true" />Mutasi bank
-        </button>
-      </div>
-    </div>
-
-    <!-- Isi: baris + kaitan + tombol. iPad = kolom yang bisa digulir -->
-    <div
-      :class="
-        layout === 'split' || layout === 'portrait'
-          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:none]'
-          : 'contents'
-      "
-    >
-      <p v-if="isAdjustment" class="m-0 mt-3.5 bg-card px-4 py-3 text-meta text-muted-foreground">
-        Transaksi ini dibuat oleh "Sesuaikan saldo" dan tidak dihitung di statistik. Untuk mengubah
-        saldo lagi, pakai Sesuaikan saldo di halaman akun.
-      </p>
-
-      <!--
-      Kartu desktop: baris isian yang mengalah saat ruang kurang (digulir),
-      papan angka tetap utuh — seperti keyboard iOS menutupi konten.
-    -->
-      <div
-        v-else
-        ref="rowsEl"
-        :class="[
-          'bg-card',
-          layout === 'card'
-            ? 'tx-scroll-shade min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]'
-            : 'mt-0 shrink-0',
-          layout === 'page' && panel && 'pb-[360px]',
-        ]"
-      >
-        <!-- Tanggal + ulangi -->
-        <div :class="['tx-row', panel === 'date' && 'is-on']">
-          <span class="tx-label">Tanggal</span>
-          <button
-            type="button"
-            :aria-expanded="panel === 'date'"
-            :class="[
-              'flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-left text-row font-medium',
-              panel === 'date' && 'text-primary-accent',
-            ]"
-            @click="openPanel('date')"
-          >
-            <span class="truncate">{{ dateLabel }}</span>
-            <span :class="panel === 'date' ? '' : 'text-muted-foreground'"
-              >· {{ form.time.replace(':', '.') }}</span
-            >
-          </button>
-          <div class="relative shrink-0">
-            <button
-              type="button"
-              :aria-label="
-                fromRule ? `Transaksi rutin: ${sourceRuleLabel}` : `Ulangi: ${repeatLabel}`
-              "
-              aria-haspopup="menu"
-              :aria-expanded="repeatOpen"
-              :class="[
-                'tx-press flex h-9 items-center gap-1 rounded-full px-2.5 text-label font-semibold active:scale-95',
-                repeatShort || fromRule
-                  ? 'bg-primary-soft text-primary-accent'
-                  : 'bg-fill text-muted-foreground',
-              ]"
-              @click="repeatOpen = !repeatOpen"
-            >
-              <Repeat class="size-4" stroke-width="2.2" aria-hidden="true" />
-              {{ fromRule ? 'Rutin' : repeatShort || 'Ulangi' }}
-            </button>
-            <template v-if="repeatOpen && fromRule">
-              <div class="fixed inset-0 z-[19]" aria-hidden="true" @click="repeatOpen = false" />
-              <div
-                role="menu"
-                aria-label="Transaksi rutin"
-                class="tx-menu absolute right-0 top-12 z-20 min-w-[230px] overflow-hidden rounded-[13px]"
-              >
-                <p class="m-0 px-3.5 py-2.5 text-label text-muted-foreground">
-                  Dicatat otomatis dari aturan rutin<br /><b
-                    class="text-row font-semibold text-foreground"
-                    >{{ sourceRuleLabel }}</b
-                  >
-                </p>
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="flex h-[42px] w-full items-center px-3.5 text-left text-row text-primary-accent active:bg-[var(--glass-press)]"
-                  @click="navigateTo(`/settings/recurring/${props.transaction!.recurring_rule_id}`)"
-                >
-                  Kelola aturan rutin
-                </button>
-              </div>
-            </template>
-            <template v-else-if="repeatOpen">
-              <div class="fixed inset-0 z-[19]" aria-hidden="true" @click="repeatOpen = false" />
-              <div
-                role="menu"
-                aria-label="Ulangi"
-                class="tx-menu absolute right-0 top-12 z-20 min-w-[210px] overflow-hidden rounded-[13px]"
-              >
-                <button
-                  v-for="o in REPEAT_OPTIONS"
-                  :key="o.value"
-                  type="button"
-                  role="menuitemradio"
-                  :aria-checked="!installment && repeat === o.value"
-                  class="flex h-[42px] w-full items-center gap-2.5 px-3.5 text-left text-row active:bg-[var(--glass-press)]"
-                  @click="pickRepeat(o.value)"
-                >
-                  <span class="w-4 font-bold text-primary-accent">{{
-                    !installment && repeat === o.value ? '✓' : ''
-                  }}</span
-                  >{{ o.label }}
-                </button>
-                <template v-if="form.type === 'expense' && !editing">
-                  <div class="h-1.5 bg-[var(--glass-press)]" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="flex h-[42px] w-full items-center gap-2.5 px-3.5 text-left text-row active:bg-[var(--glass-press)]"
-                    @click="openInstallment"
-                  >
-                    <span class="w-4 font-bold text-primary-accent">{{
-                      installment ? '✓' : ''
-                    }}</span
-                    >Cicilan…
-                  </button>
-                </template>
-              </div>
-            </template>
-          </div>
-        </div>
-
-        <!-- Nominal -->
-        <button
-          type="button"
-          :aria-expanded="panel === 'keypad'"
-          :class="['tx-row w-full text-left', panel === 'keypad' && 'is-on']"
-          @click="openPanel('keypad')"
-        >
-          <span class="tx-label">Nominal</span>
-          <span class="flex min-h-[66px] flex-1 flex-col justify-center gap-px">
-            <span class="min-h-4 text-meta text-muted-foreground">{{
-              panel === 'keypad' ? expr : ''
-            }}</span>
-            <span
-              :class="[
-                'flex items-center text-[26px] font-bold leading-[1.1] tracking-[-0.03em]',
-                AMOUNT_TONE[form.type],
-              ]"
-            >
-              <span :class="panel === 'keypad' && amountSelected && 'tx-selected'">{{
-                formatRupiah(amount)
-              }}</span>
-              <span v-if="panel === 'keypad'" class="tx-caret" aria-hidden="true" />
-            </span>
-          </span>
-        </button>
-        <button
-          v-if="suggestedAmount"
-          type="button"
-          class="mx-4 mb-2 self-start rounded-lg bg-primary-soft px-2.5 py-1 text-meta font-semibold text-primary-accent"
-          @click="tokens = fromAmount(suggestedAmount)"
-        >
-          Biasanya {{ formatRupiah(suggestedAmount) }} · pakai
-        </button>
-
-        <!-- Kategori & akun, atau Dari/Ke untuk transfer -->
-        <template v-if="form.type !== 'transfer'">
-          <button
-            type="button"
-            :aria-expanded="panel === 'category'"
-            :class="['tx-row w-full text-left', panel === 'category' && 'is-on']"
-            @click="openPanel('category')"
-          >
-            <span class="tx-label">Kategori</span>
-            <span class="flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-row font-medium">
-              <span v-if="categoryText" class="truncate">{{ categoryText }}</span>
-              <span v-else class="font-normal text-ter">Pilih kategori</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            :aria-expanded="panel === 'account'"
-            :class="['tx-row w-full text-left', panel === 'account' && 'is-on']"
-            @click="openPanel('account')"
-          >
-            <span class="tx-label">Akun</span>
-            <span
-              class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium"
-            >
-              {{ accountName(form.accountId) || 'Pilih akun' }}
-            </span>
-          </button>
-        </template>
-        <template v-else>
-          <div class="relative">
-            <button
-              type="button"
-              :aria-expanded="panel === 'account'"
-              :class="['tx-row w-full pr-16 text-left', panel === 'account' && 'is-on']"
-              @click="openPanel('account')"
-            >
-              <span class="tx-label">Dari</span>
               <span
-                class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium"
+                :class="[
+                  'flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full text-body font-bold group-active:scale-95',
+                  form.type === t.value
+                    ? 'bg-foreground pl-[11px] pr-[15px] text-background'
+                    : 'px-[13px] text-muted-foreground',
+                ]"
               >
-                {{ accountName(form.accountId) || 'Pilih akun asal' }}
+                <component :is="t.icon" class="size-[18px]" stroke-width="2.6" aria-hidden="true" />
+                <span v-if="form.type === t.value">{{ t.label }}</span>
               </span>
             </button>
+          </div>
+          <!-- Selama papan ketik HP menutupi tombol bawah, Simpan pindah ke sini -->
+          <button
+            v-if="typing && layout === 'page' && canEdit && !isAdjustment"
+            type="submit"
+            :disabled="!canSave"
+            class="h-11 justify-self-end pr-[18px] text-bar font-bold active:opacity-50 disabled:opacity-30"
+          >
+            Simpan
+          </button>
+          <button
+            v-else-if="!isAdjustment && canEdit"
+            type="button"
+            :aria-label="starred ? 'Sudah jadi bookmark' : 'Simpan sebagai bookmark'"
+            :aria-pressed="starred"
+            :disabled="!amount && !form.note"
+            class="press-icon mr-1.5 grid size-11 place-items-center justify-self-end rounded-full disabled:opacity-30"
+            @click="saveAsBookmark"
+          >
+            <Star
+              class="size-[22px]"
+              stroke-width="2.2"
+              :fill="starred ? 'currentColor' : 'none'"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </header>
+
+      <!-- Ketik cepat, dan cara catat lain (struk, mutasi) selama masih kosong -->
+      <div v-if="quickOpen && !editing && !isAdjustment" class="shrink-0 px-3.5 pb-1.5 pt-1">
+        <div class="flex h-[46px] items-center rounded-full bg-fill pl-4">
+          <Zap class="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+          <input
+            ref="quickInput"
+            :value="quickText"
+            type="text"
+            aria-label="Ketik cepat"
+            autocomplete="off"
+            enterkeyhint="done"
+            maxlength="200"
+            placeholder="kopi 25rb gopay"
+            class="h-full min-w-0 flex-1 bg-transparent px-2 text-row font-medium outline-none placeholder:text-ter"
+            @input="onQuickInput(($event.target as HTMLInputElement).value)"
+            @focus="panel = null"
+            @keydown.enter.prevent="submitQuick"
+            @keydown.esc.prevent.stop="toggleQuick"
+          />
+          <template v-if="!quickText">
             <button
               type="button"
-              :aria-expanded="panel === 'to'"
-              :class="['tx-row w-full pr-16 text-left', panel === 'to' && 'is-on']"
-              @click="openPanel('to')"
+              class="flex h-11 items-center gap-1.5 px-2 text-body font-semibold active:opacity-50"
+              @click="importFrom('photo')"
             >
-              <span class="tx-label">Ke</span>
-              <span
-                v-if="form.toAccountId"
-                class="flex min-h-[52px] min-w-0 flex-1 items-center truncate text-row font-medium"
-                >{{ accountName(form.toAccountId) }}</span
-              >
-              <span v-else class="flex min-h-[52px] flex-1 items-center text-row text-ter"
-                >Pilih akun tujuan</span
-              >
+              <Camera class="size-[18px]" aria-hidden="true" />Struk
             </button>
+            <button
+              type="button"
+              aria-label="Mutasi bank"
+              class="flex h-11 items-center gap-1.5 pl-2 pr-4 text-body font-semibold active:opacity-50"
+              @click="importFrom('bank')"
+            >
+              <FileText class="size-[18px]" aria-hidden="true" />Mutasi
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <!-- Isi: nominal, baris isian, kaitan. HP: halaman yang digulir -->
+      <div
+        :class="
+          layout === 'page'
+            ? ['shrink-0', panel && 'pb-[400px]']
+            : 'min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]'
+        "
+      >
+        <div ref="headEl" class="relative" :style="{ height: `${headHeight}px` }">
+          <HatBrim
+            v-if="headKind === 'hat' && left"
+            :width="headWidth"
+            :height="headSpec.hat"
+            :right="headSpec.right"
+            :y="headSpec.y"
+            :size="headSpec.size"
+            :brim="headSpec.brim"
+            :visible="coinLeft(left)"
+            :class="layout === 'page' && 'overflow-visible!'"
+          />
+          <component
+            :is="isAdjustment ? 'div' : 'button'"
+            :type="isAdjustment ? undefined : 'button'"
+            :aria-expanded="isAdjustment ? undefined : panel === 'keypad'"
+            :class="[
+              'tx-amount absolute flex items-center whitespace-nowrap font-extrabold leading-[1.1] tracking-[-0.025em]',
+              panel === 'keypad' && 'is-on',
+              !amount ? 'text-ter' : form.type === 'income' ? 'text-inc' : 'text-foreground',
+            ]"
+            :style="{
+              left: `${headSpec.x}px`,
+              top: `${headSpec.top}px`,
+              height: `${headSpec.max * 1.1}px`,
+              fontSize: `${amountSize}px`,
+            }"
+            @click="!isAdjustment && openPanel('keypad')"
+          >
+            <span class="sr-only">Nominal </span>
+            <span :class="panel === 'keypad' && amountSelected && 'tx-selected'">{{
+              amountText
+            }}</span>
+            <i v-if="panel === 'keypad'" class="tx-caret" aria-hidden="true" />
+          </component>
+          <div
+            :class="[
+              'absolute text-muted-foreground',
+              layout === 'page' ? 'text-body' : layout === 'split' ? 'text-row' : 'text-bar',
+            ]"
+            :style="{
+              left: `${headSpec.x + 2}px`,
+              top: `${noteTop}px`,
+              // Koin hanya memakan tempat selama budget masih bersisa
+              right: `${left && left.remaining > 0 ? headSpec.right + headSpec.size / 2 + 8 : headSpec.x}px`,
+            }"
+          >
+            <p v-if="expr" class="m-0 truncate">{{ expr }}</p>
+            <button
+              v-else-if="suggestedAmount"
+              type="button"
+              class="relative before:absolute before:-inset-x-2 before:-inset-y-3 active:opacity-50"
+              @click="tokens = fromAmount(suggestedAmount)"
+            >
+              Biasanya {{ formatPlain(suggestedAmount) }},
+              <b class="font-bold text-foreground">pakai</b>
+            </button>
+            <p v-else-if="left" class="m-0 flex">
+              <span class="truncate">{{ categories.label(left.categoryId) }}</span>
+              <span class="shrink-0"
+                >&nbsp;{{ left.remaining < 0 ? 'lewat' : 'tinggal' }}
+                <b :class="['font-bold', left.remaining < 0 ? 'text-bad' : 'text-foreground']">{{
+                  formatPlain(Math.abs(left.remaining))
+                }}</b
+                >{{ leftMonth }}</span
+              >
+            </p>
+          </div>
+        </div>
+
+        <p v-if="isAdjustment" class="mx-[var(--pad)] my-0 text-body text-muted-foreground">
+          Transaksi ini dibuat oleh "Sesuaikan saldo" dan tidak dihitung di statistik. Untuk
+          mengubah saldo lagi, pakai Sesuaikan saldo di halaman akun.
+        </p>
+
+        <template v-else>
+          <!-- Transfer: dua akun disambung benang -->
+          <div v-if="form.type === 'transfer'" class="relative h-[148px]">
+            <svg
+              width="58"
+              height="142"
+              viewBox="0 0 58 142"
+              class="absolute left-[calc(var(--pad)-20px)] top-0 text-coin"
+              aria-hidden="true"
+            >
+              <path
+                d="M32 34C4 62 60 80 32 108"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+              />
+              <circle cx="32" cy="34" r="8" fill="currentColor" />
+              <circle cx="32" cy="108" r="8" fill="currentColor" />
+            </svg>
+            <button
+              v-for="end in [
+                { panel: 'account', label: 'Dari', id: form.accountId, word: 'Sisa', top: 5 },
+                { panel: 'to', label: 'Ke', id: form.toAccountId, word: 'Jadi', top: 79 },
+              ] as const"
+              :key="end.panel"
+              type="button"
+              :aria-expanded="panel === end.panel"
+              :class="['tx-end', panel === end.panel && 'is-on']"
+              :style="{ top: `${end.top}px` }"
+              @click="openPanel(end.panel)"
+            >
+              <span class="tx-label w-11 shrink-0">{{ end.label }}</span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span
+                  v-if="end.id"
+                  class="truncate text-[20px] font-bold leading-[1.15] text-foreground"
+                  >{{ accountName(end.id) }}</span
+                >
+                <span v-else class="truncate text-[18px] font-medium text-muted-foreground">{{
+                  end.panel === 'to' ? 'Pilih akun tujuan' : 'Pilih akun asal'
+                }}</span>
+                <span v-if="end.id" class="truncate text-sm text-muted-foreground">{{
+                  balanceLabel(end.id, end.word)
+                }}</span>
+              </span>
+            </button>
+            <span
+              class="absolute left-[calc(var(--pad)+82px)] right-[calc(var(--pad)+56px)] top-[71px] border-t border-sep"
+              aria-hidden="true"
+            />
             <button
               type="button"
               aria-label="Tukar akun asal dan tujuan"
               :disabled="!form.toAccountId"
-              class="tx-swap absolute right-3.5 top-1/2 z-[2] -mt-[22px] grid size-11 place-items-center rounded-full bg-card text-primary-accent active:scale-90 disabled:opacity-40"
+              class="press-icon absolute right-[calc(var(--pad)-6px)] top-[49px] grid size-11 place-items-center rounded-full bg-fill disabled:opacity-40"
               @click="swapAccounts"
             >
-              <ArrowDownUp class="size-[18px]" stroke-width="2.2" aria-hidden="true" />
+              <ArrowUpDown class="size-5" stroke-width="2.2" aria-hidden="true" />
             </button>
           </div>
-          <div class="tx-row">
-            <span class="tx-label">Biaya</span>
-            <span class="flex-1 text-label text-muted-foreground">{{
-              feeOn
-                ? `${formatRupiah(fee)} dari ${accountName(form.accountId) || 'akun asal'}`
-                : 'Tanpa biaya admin'
-            }}</span>
-            <IosSwitch
-              v-model="feeOn"
-              label="Catat biaya transfer"
-              class="mr-2"
-              @update:model-value="(on) => on && !fee && (panel = 'fee')"
-            />
-          </div>
-          <button
-            v-if="feeOn"
-            type="button"
-            :aria-expanded="panel === 'fee'"
-            :class="['tx-row w-full text-left', panel === 'fee' && 'is-on']"
-            @click="openPanel('fee')"
-          >
-            <span class="tx-label">Nominal biaya</span>
-            <span class="flex min-h-[52px] flex-1 items-center text-row font-medium"
-              ><span :class="panel === 'fee' && amountSelected && 'tx-selected'">{{
-                formatRupiah(fee)
-              }}</span></span
-            >
-          </button>
-        </template>
 
-        <!-- Catatan & keterangan -->
-        <label class="tx-row">
-          <span class="tx-label">Catatan</span>
-          <input
-            ref="noteInput"
-            v-model="form.note"
-            type="text"
-            maxlength="120"
-            autocomplete="off"
-            enterkeyhint="done"
-            placeholder="Indomaret, Budi, Tokopedia"
-            class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
-            @focus="((panel = null), (noteFocused = true))"
-            @input="noteDismissed = false"
-            @blur="noteFocused = false"
-          />
-        </label>
-        <!-- Dropdown melayang di bawah Catatan, tidak menggeser baris di bawahnya -->
-        <div class="relative z-10 h-0">
-          <ul
-            v-if="noteFocused && !noteDismissed && noteHistory.length"
-            role="listbox"
-            aria-label="Catatan sebelumnya"
-            class="tx-menu absolute left-[96px] right-3 top-0.5 m-0 max-h-[184px] list-none overflow-y-auto rounded-[13px] p-0 [transform-origin:left_top]"
-          >
-            <li v-for="n in noteHistory" :key="n" role="option" aria-selected="false">
+          <div class="mx-[var(--pad)] border-t border-sep">
+            <!-- Tanggal, jam, dan ulangi -->
+            <div class="tx-row">
               <button
                 type="button"
-                class="flex h-[42px] w-full items-center px-3.5 text-left text-row active:bg-[var(--glass-press)]"
-                @mousedown.prevent
-                @click="pickNote(n)"
+                :aria-expanded="panel === 'date'"
+                :class="['tx-field', panel === 'date' && 'is-on']"
+                @click="openPanel('date')"
               >
-                <span class="truncate text-muted-foreground"
-                  ><template v-for="(p, i) in noteParts(n)" :key="i"
-                    ><b v-if="p.match" class="font-bold text-foreground">{{ p.text }}</b
-                    ><template v-else>{{ p.text }}</template></template
-                  ></span
-                >
+                <span class="tx-label">Tanggal</span>
+                <span class="tx-value">
+                  <span class="truncate">{{ dateLabel }}</span>
+                  <span class="shrink-0 font-medium text-muted-foreground">{{
+                    form.time.replace(':', '.')
+                  }}</span>
+                </span>
               </button>
-            </li>
-          </ul>
-        </div>
-        <!-- Kartu desktop: Keterangan hanya saat mengubah atau sudah terisi (hemat tinggi) -->
-        <label v-if="layout !== 'card' || editing || form.description" class="tx-row">
-          <span class="tx-label">Keterangan</span>
-          <input
-            v-model="form.description"
-            type="text"
-            maxlength="240"
-            autocomplete="off"
-            placeholder="Detail tambahan"
-            class="h-[50px] min-w-0 flex-1 bg-transparent text-amount outline-none placeholder:text-ter"
-            @focus="panel = null"
-          />
-        </label>
+              <button
+                type="button"
+                :aria-label="
+                  fromRule ? `Transaksi rutin: ${sourceRuleLabel}` : `Ulangi: ${repeatLabel}`
+                "
+                aria-haspopup="dialog"
+                class="press-icon -mr-2.5 grid h-11 min-w-11 shrink-0 place-items-center"
+                @click="repeatOpen = true"
+              >
+                <span
+                  :class="[
+                    'flex items-center gap-1',
+                    repeatShort || fromRule
+                      ? 'h-8 rounded-full bg-foreground pl-2.5 pr-3 text-sm font-bold text-background'
+                      : 'text-muted-foreground',
+                  ]"
+                >
+                  <Repeat
+                    :class="repeatShort || fromRule ? 'size-[15px]' : 'size-5'"
+                    stroke-width="2.2"
+                    aria-hidden="true"
+                  />{{ fromRule ? 'Rutin' : repeatShort }}
+                </span>
+              </button>
+            </div>
+
+            <template v-if="form.type !== 'transfer'">
+              <div class="tx-row">
+                <button
+                  type="button"
+                  :aria-expanded="panel === 'category'"
+                  :class="['tx-field', panel === 'category' && 'is-on']"
+                  @click="openPanel('category')"
+                >
+                  <span class="tx-label">Kategori</span>
+                  <span v-if="category" class="tx-value">
+                    <CatCoin :tone="categories.tone(category.id)" :size="22" />
+                    <span class="truncate"
+                      ><span v-if="parentName" class="font-medium text-muted-foreground"
+                        >{{ parentName }} › </span
+                      >{{ category.name }}</span
+                    >
+                  </span>
+                  <span v-else class="tx-value is-empty">Pilih kategori</span>
+                </button>
+              </div>
+              <div class="tx-row">
+                <button
+                  type="button"
+                  :aria-expanded="panel === 'account'"
+                  :class="['tx-field', panel === 'account' && 'is-on']"
+                  @click="openPanel('account')"
+                >
+                  <span class="tx-label">Akun</span>
+                  <span :class="['tx-value', !accountName(form.accountId) && 'is-empty']"
+                    ><span class="truncate">{{
+                      accountName(form.accountId) || 'Pilih akun'
+                    }}</span></span
+                  >
+                </button>
+              </div>
+            </template>
+            <div v-else class="tx-row">
+              <button
+                type="button"
+                :aria-expanded="panel === 'fee'"
+                :class="['tx-field', panel === 'fee' && 'is-on']"
+                @click="((feeOn = true), openPanel('fee'))"
+              >
+                <span class="tx-label">Biaya</span>
+                <span :class="['tx-value', !feeOn && 'is-empty']">
+                  <span :class="panel === 'fee' && amountSelected && 'tx-selected'">{{
+                    feeOn ? formatPlain(fee) : 'Tidak ada'
+                  }}</span>
+                  <span
+                    v-if="panel === 'fee' && hasOperator(feeTokens)"
+                    class="is-empty truncate"
+                    >{{ expressionLabel(feeTokens) }}</span
+                  >
+                </span>
+              </button>
+              <IosSwitch
+                v-model="feeOn"
+                label="Catat biaya transfer"
+                @update:model-value="
+                  (on) => (on ? !fee && (panel = 'fee') : panel === 'fee' && (panel = null))
+                "
+              />
+            </div>
+
+            <!-- Catatan, dengan catatan lama yang melayang di bawahnya -->
+            <div class="tx-row relative">
+              <label class="tx-field">
+                <span class="tx-label">Catatan</span>
+                <input
+                  ref="noteInput"
+                  v-model="form.note"
+                  type="text"
+                  maxlength="120"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                  placeholder="Indomaret, Budi"
+                  class="tx-input"
+                  @focus="((panel = null), (noteFocused = true))"
+                  @input="noteDismissed = false"
+                  @blur="noteFocused = false"
+                />
+              </label>
+              <button
+                v-if="canEdit && !editing"
+                type="button"
+                :aria-label="quickOpen ? 'Sembunyikan Ketik cepat' : 'Tampilkan Ketik cepat'"
+                :aria-pressed="quickOpen"
+                :title="quickOpen ? 'Sembunyikan Ketik cepat' : 'Ketik cepat, struk, mutasi'"
+                :class="[
+                  'press-icon -mr-2.5 grid size-11 shrink-0 place-items-center',
+                  !quickOpen && 'text-muted-foreground',
+                ]"
+                @click="toggleQuick"
+              >
+                <Zap
+                  class="size-5"
+                  stroke-width="2.2"
+                  :fill="quickOpen ? 'currentColor' : 'none'"
+                  aria-hidden="true"
+                />
+              </button>
+              <ul
+                v-if="noteFocused && !noteDismissed && noteHistory.length"
+                role="listbox"
+                aria-label="Catatan sebelumnya"
+                class="tx-menu absolute left-20 right-0 top-full z-20 m-0 max-h-[184px] list-none overflow-y-auto rounded-[20px] p-0"
+              >
+                <li v-for="n in noteHistory" :key="n" role="option" aria-selected="false">
+                  <button
+                    type="button"
+                    class="flex h-11 w-full items-center px-4 text-left text-row active:bg-[var(--glass-press)]"
+                    @mousedown.prevent
+                    @click="pickNote(n)"
+                  >
+                    <span class="truncate text-muted-foreground"
+                      ><template v-for="(p, i) in noteParts(n)" :key="i"
+                        ><b v-if="p.match" class="font-bold text-foreground">{{ p.text }}</b
+                        ><template v-else>{{ p.text }}</template></template
+                      ></span
+                    >
+                  </button>
+                </li>
+              </ul>
+            </div>
+            <div class="tx-row">
+              <label class="tx-field">
+                <span class="tx-label">Keterangan</span>
+                <input
+                  v-model="form.description"
+                  type="text"
+                  maxlength="240"
+                  autocomplete="off"
+                  placeholder="Detail tambahan"
+                  class="tx-input"
+                  @focus="panel = null"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div
+            v-if="form.type === 'income' || (form.type === 'expense' && transaction)"
+            class="mx-[var(--pad)] border-t border-sep pb-5 pt-[18px]"
+          >
+            <LinkSection
+              v-if="form.type === 'income'"
+              key="income"
+              v-model:links="links"
+              kind="income"
+              :transaction="transaction"
+              :amount="amount"
+              :error="linkError"
+              @fill-amount="(total) => (tokens = fromAmount(total))"
+            />
+            <LinkSection
+              v-else-if="transaction?.type === 'expense'"
+              key="expense"
+              v-model:links="links"
+              kind="expense"
+              :transaction="transaction"
+              :amount="amount"
+              @unlinked="(cut) => (replaced -= cut)"
+              @reimburse="recordReimbursement"
+            />
+          </div>
+        </template>
       </div>
 
-      <div
-        v-if="!isAdjustment"
+      <!-- HP: menempel di bawah layar. Dialog: di bawah kolom kiri -->
+      <TxFormActions
+        v-if="canEdit && (layout === 'page' ? !panel : layout === 'split' || isAdjustment)"
+        :mode="actionMode"
+        :can-save="canSave"
+        :stacked="layout === 'page'"
         :class="[
-          'px-4',
-          layout === 'card' && 'min-h-0 shrink overflow-y-auto pb-3 [scrollbar-width:none]',
-        ]"
-      >
-        <LinkSection
-          v-if="form.type === 'income'"
-          v-model:links="links"
-          class="mt-3.5"
-          kind="income"
-          :transaction="transaction"
-          :amount="amount"
-          :error="linkError"
-          @fill-amount="(total) => (tokens = fromAmount(total))"
-        />
-        <LinkSection
-          v-else-if="form.type === 'expense' && transaction?.type === 'expense'"
-          v-model:links="links"
-          class="mt-3.5"
-          kind="expense"
-          :transaction="transaction"
-          :amount="amount"
-          @reimburse="recordReimbursement"
-        />
-      </div>
-
-      <!-- Tombol -->
-      <div
-        v-if="canEdit && (!panel || layout === 'split' || layout === 'card')"
-        :class="[
-          'flex flex-col gap-2.5',
-          layout === 'card'
-            ? 'order-last shrink-0 p-3 shadow-[0_-0.5px_0_var(--sep)]'
-            : 'pt-[18px]',
+          'z-20 shrink-0 bg-background pt-3',
           layout === 'page'
-            ? 'px-4 pb-10'
-            : layout === 'split' || layout === 'portrait'
-              ? 'px-4 pb-4'
-              : '',
+            ? 'sticky bottom-0 mt-auto px-3.5 pb-[max(16px,calc(env(safe-area-inset-bottom,0px)+14px))]'
+            : 'px-[18px] pb-[18px]',
         ]"
-      >
-        <div v-if="!isAdjustment" class="flex gap-2.5">
-          <IosButton type="submit" class="flex-1" :disabled="!canSave">{{
-            editing ? 'Simpan perubahan' : 'Simpan'
-          }}</IosButton>
-          <IosButton
-            v-if="!editing"
-            variant="gray"
-            class="w-[120px]"
-            :disabled="!canSave"
-            @click="save(true)"
-            >Catat lagi</IosButton
-          >
-        </div>
-        <div v-if="editing" class="flex gap-2.5">
-          <IosButton v-if="!isAdjustment" variant="gray" class="flex-1" @click="copyOpen = true"
-            >Salin</IosButton
-          >
-          <IosButton variant="gray" class="flex-1 !text-bad" @click="remove">Hapus</IosButton>
-        </div>
-      </div>
+        @again="save(true)"
+        @copy="copyOpen = true"
+        @remove="remove"
+      />
     </div>
 
-    <!--
-      Panel: menempel di bawah (HP, iPad portrait), kolom kanan (iPad landscape),
-      atau di dalam kartu (desktop).
-      Kolom kanan dan kartu selalu ada supaya ukurannya tidak melompat.
-    -->
-    <component
-      :is="docked ? Dock : 'div'"
-      v-if="panel || layout === 'split'"
-      v-bind="
-        docked
-          ? {
-              title: panelTitle,
-              hint: panel === 'keypad' || panel === 'fee' ? '+ − × ÷ bisa dipakai' : '',
-              steps: stepIndex >= 0 ? { count: steps.length, active: stepIndex } : undefined,
-              auto: panel === 'date',
-              contained: layout === 'portrait',
-            }
-          : {
-              class: pane
-                ? [
-                    'flex min-h-0 flex-col bg-[var(--kb-bg)]',
-                    layout === 'split'
-                      ? 'shadow-[-0.5px_0_0_var(--kb-head-line)]'
-                      : // Kartu: tinggi alami (papan angka 5 × 44px); grid panjang digulir di dalam
-                        'max-h-[min(340px,62%)] shrink-0 shadow-[0_-0.5px_0_var(--kb-head-line)]',
-                  ]
-                : 'mt-3.5 overflow-hidden rounded-group bg-[var(--kb-bg)]',
-            }
-      "
+    <!-- Panel isian. iPad dan dialog: selalu ada supaya ukurannya tidak melompat -->
+    <Dock
+      v-if="shown && !isAdjustment"
+      :title="panelTitle"
+      :hint="layout === 'split' && isKeypad ? '+ − × ÷ bisa dipakai' : ''"
+      :auto="shown === 'date'"
+      :contained="layout !== 'page'"
+      :bare="bareDock"
+      :closable="layout === 'page' || shown !== 'keypad'"
+      :class="[
+        layout === 'portrait' && 'h-[min(508px,54%)] shrink-0 px-6 pb-[26px] pt-[18px]',
+        layout === 'split' && 'px-4 pb-[18px] pt-4',
+      ]"
       @close="panel = null"
     >
-      <div
-        v-if="pane && !panel"
-        class="flex flex-1 flex-col items-center justify-center gap-1.5 bg-background p-6 text-center text-meta text-muted-foreground"
-      >
-        <span>Pilih baris untuk mengisi</span>
-      </div>
-      <div
-        v-if="!docked && panel && layout !== 'card'"
-        class="flex h-11 shrink-0 items-center bg-[var(--kb-head)] px-4 shadow-[inset_0_-0.5px_0_var(--kb-head-line)]"
-      >
-        <b class="flex-1 text-body font-semibold">{{ panelTitle }}</b>
+      <template v-if="layout === 'page' && shown === 'category' && !editing" #actions>
         <button
           type="button"
-          class="text-meta font-semibold text-primary-accent"
-          @click="panel = null"
+          class="h-11 px-2.5 text-row font-semibold text-muted-foreground active:opacity-50"
+          @click="manageCategories"
         >
-          Selesai
+          Kelola
         </button>
-      </div>
-      <div
-        v-if="panel"
-        :class="
-          pane
-            ? 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:none]'
-            : 'contents'
-        "
-      >
+      </template>
+      <div v-if="isKeypad" :class="['flex h-full flex-col', layout === 'portrait' ? 'gap-4' : '']">
+        <template v-if="bareDock && canEdit">
+          <TxFormActions
+            v-if="layout === 'portrait'"
+            :mode="actionMode"
+            :can-save="canSave"
+            raised
+            class="shrink-0"
+            @again="save(true)"
+            @copy="copyOpen = true"
+            @remove="remove"
+          />
+          <IosButton
+            v-else
+            type="submit"
+            block
+            class="mb-3 mt-1 h-[52px]! shrink-0 text-[18px]!"
+            :disabled="!canSave"
+            >{{ editing ? 'Simpan perubahan' : 'Simpan' }}</IosButton
+          >
+        </template>
         <Keypad
-          v-if="panel === 'keypad' || panel === 'fee'"
-          :size="layout === 'split' ? 'fill' : layout === 'card' ? 'fixed' : 'dock'"
-          :has-operator="hasOperator(panel === 'fee' ? feeTokens : tokens)"
+          :class="layout !== 'page' && 'min-h-0 flex-1'"
+          :size="layout === 'page' ? 'dock' : 'fill'"
+          :has-operator="hasOperator(shown === 'fee' ? feeTokens : tokens)"
           @press="onKey"
         />
-        <ChoiceGrid
-          v-else-if="panel === 'category'"
-          :key="`cat-${form.type}`"
-          :items="categoryItems"
-          :model-value="form.categoryId"
-          label="Pilih kategori"
-          @select="choose"
-        />
-        <ChoiceGrid
-          v-else-if="panel === 'account' || panel === 'to'"
-          :key="panel"
-          :items="accountItems(panel === 'to' ? form.accountId : undefined)"
-          :model-value="panel === 'to' ? form.toAccountId : form.accountId"
-          :label="panel === 'to' ? 'Pilih akun tujuan' : 'Pilih akun'"
-          @select="choose"
-        />
-        <DatePanel v-else-if="panel === 'date'" v-model:date="form.date" v-model:time="form.time" />
       </div>
-    </component>
+      <ChoiceGrid
+        v-else-if="shown === 'category'"
+        :key="`cat-${form.type}`"
+        :items="categoryItems"
+        :model-value="form.categoryId"
+        :hint-of="categoryHint"
+        :columns="layout === 'split' ? 3 : 4"
+        class="p-0!"
+        label="Pilih kategori"
+        @select="choose"
+      />
+      <ChoiceGrid
+        v-else-if="shown === 'account' || shown === 'to'"
+        :key="shown"
+        :items="accountItems(shown === 'to' ? form.accountId : undefined)"
+        :model-value="shown === 'to' ? form.toAccountId : form.accountId"
+        :columns="layout === 'split' ? 3 : 4"
+        class="p-0!"
+        :label="shown === 'to' ? 'Pilih akun tujuan' : 'Pilih akun'"
+        @select="choose"
+      />
+      <DatePanel v-else v-model:date="form.date" v-model:time="form.time" />
+    </Dock>
+
+    <!-- Ulangi, atau aturan rutin yang mencatat transaksi ini -->
+    <IosSheet v-model:open="repeatOpen" :title="fromRule ? 'Transaksi rutin' : 'Ulangi'">
+      <p v-if="fromRule" class="mb-1 mt-0 text-body text-muted-foreground">
+        Dicatat otomatis dari aturan rutin: <b class="text-foreground">{{ sourceRuleLabel }}</b>
+      </p>
+      <template v-else>
+        <button
+          v-for="(o, i) in REPEAT_OPTIONS"
+          :key="o.value"
+          type="button"
+          :aria-pressed="!installment && repeat === o.value"
+          :class="['tx-option', i && 'border-t border-sep']"
+          @click="pickRepeat(o.value)"
+        >
+          <span class="flex-1">{{ o.label }}</span>
+          <Check v-if="!installment && repeat === o.value" class="size-5" stroke-width="2.6" />
+        </button>
+        <button
+          v-if="form.type === 'expense' && !editing"
+          type="button"
+          class="tx-option border-t border-sep"
+          @click="openInstallment"
+        >
+          <span class="flex-1">Cicilan…</span>
+          <span v-if="installment" class="text-muted-foreground">{{ installment }} bulan</span>
+          <Check v-if="installment" class="size-5" stroke-width="2.6" />
+        </button>
+      </template>
+      <template #footer>
+        <IosButton
+          v-if="fromRule"
+          block
+          variant="gray"
+          @click="navigateTo(`/settings/recurring/${props.transaction!.recurring_rule_id}`)"
+          >Kelola aturan rutin</IosButton
+        >
+        <IosButton v-else block variant="gray" @click="repeatOpen = false">Batal</IosButton>
+      </template>
+    </IosSheet>
 
     <!-- Cicilan -->
     <IosSheet v-model:open="installmentOpen" title="Cicilan">
-      <p class="mb-2 mt-0 text-meta text-muted-foreground">
-        Nominal {{ formatRupiah(amount) }} dibagi rata; cicilan pertama dicatat sekarang, sisanya
+      <p class="mb-1 mt-0 text-body text-muted-foreground">
+        Nominal {{ formatPlain(amount) }} dibagi rata; cicilan pertama dicatat sekarang, sisanya
         tiap bulan di tanggal {{ Number(form.date.slice(8)) }}.
       </p>
       <button
-        v-for="r in installmentRows"
+        v-for="(r, i) in installmentRows"
         :key="r.months"
         type="button"
         :disabled="!r.plan"
-        class="flex h-[50px] w-full items-center gap-2.5 px-1 text-left text-row shadow-[inset_0_-0.5px_0_var(--sep)] disabled:opacity-40"
+        :aria-pressed="installment === r.months"
+        :class="['tx-option disabled:opacity-40', i && 'border-t border-sep']"
         @click="pickInstallment(r.months)"
       >
         <span class="flex-1">{{ r.months }} bulan</span>
-        <small class="text-label text-muted-foreground">{{
-          r.plan ? `${formatRupiah(r.plan.amount)}/bulan` : 'Isi nominal dulu'
-        }}</small>
-        <b v-if="installment === r.months" class="text-primary-accent">✓</b>
+        <span class="font-medium text-muted-foreground">{{
+          r.plan ? `${formatPlain(r.plan.amount)}/bulan` : 'Isi nominal dulu'
+        }}</span>
+        <Check v-if="installment === r.months" class="size-5" stroke-width="2.6" />
       </button>
       <template #footer>
         <IosButton block variant="gray" @click="pickInstallment(null)">Tanpa cicilan</IosButton>
@@ -1447,20 +1561,10 @@ const panelTitle = computed(() =>
 
     <!-- Salin -->
     <IosSheet v-model:open="copyOpen" title="Salin transaksi">
-      <button
-        type="button"
-        class="flex h-[50px] w-full items-center px-1 text-left text-row shadow-[inset_0_-0.5px_0_var(--sep)]"
-        @click="copy(false)"
-      >
-        Salin dengan tanggal hari ini
-      </button>
-      <button
-        type="button"
-        class="flex h-[50px] w-full items-center gap-2.5 px-1 text-left text-row"
-        @click="copy(true)"
-      >
-        <span class="flex-1">Salin dengan tanggal asli</span>
-        <small class="text-label text-muted-foreground">{{ dateLabel }}</small>
+      <button type="button" class="tx-option" @click="copy(false)">Pakai tanggal hari ini</button>
+      <button type="button" class="tx-option border-t border-sep" @click="copy(true)">
+        <span class="flex-1">Pakai tanggal asli</span>
+        <span class="font-medium text-muted-foreground">{{ dateLabel }}</span>
       </button>
       <template #footer>
         <IosButton block variant="gray" @click="copyOpen = false">Batal</IosButton>
@@ -1470,69 +1574,101 @@ const panelTitle = computed(() =>
 </template>
 
 <style scoped>
-/*
- * Bayangan tepi saat baris kartu bisa digulir: penutup (local) ikut isi dan
- * menutupi bayangan (scroll) ketika sudah di ujung, jadi bayangan hanya
- * terlihat kalau masih ada isi di atas/bawah. Tanpa JavaScript.
- */
-.tx-scroll-shade {
-  background:
-    linear-gradient(var(--card) 30%, transparent) top / 100% 24px no-repeat local,
-    linear-gradient(transparent, var(--card) 70%) bottom / 100% 24px no-repeat local,
-    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.12), transparent) top / 100% 8px no-repeat
-      scroll,
-    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.12), transparent) bottom / 100% 8px
-      no-repeat scroll,
-    var(--card);
+/* Jarak tepi isi dan tinggi baris per ukuran layar */
+.tx-form {
+  --pad: 20px;
+  --row: 44px;
 }
-/* Baris form (mockup .fr/.fl): label 80px kiri, nilai kanan, garis dari 16px */
+.tx-form.is-editing {
+  --row: 50px;
+}
+.tx-form.is-portrait {
+  --pad: 32px;
+  --row: 58px;
+}
+.tx-form.is-split {
+  --pad: 24px;
+  --row: 58px;
+}
+/* Baris isian: label 96px kiri, nilai kanan, dipisah garis tipis */
 .tx-row {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 0 8px 0 16px;
-  background: var(--card);
 }
-.tx-row::after {
-  content: '';
-  position: absolute;
-  left: 16px;
-  right: 0;
-  bottom: 0;
-  height: 0.5px;
-  background: var(--sep);
+.tx-row + .tx-row {
+  border-top: 1px solid var(--sep);
 }
-/* Baris aktif: label beraksen + garis aksen 2px di bawah nilai */
-.tx-row.is-on::after {
-  left: 104px;
-  right: 16px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--primary-accent);
+.tx-field {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--row);
+  text-align: left;
 }
 .tx-label {
-  width: 80px;
-  flex-shrink: 0;
   font-size: 15px;
   color: var(--muted-foreground);
 }
-.tx-row.is-on .tx-label {
-  color: var(--primary-accent);
+/* Yang sedang diisi: labelnya bertinta */
+.is-on .tx-label {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.tx-value {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.is-empty {
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.tx-input {
+  width: 100%;
+  min-width: 0;
+  height: var(--row);
+  font-size: 18px;
+  font-weight: 600;
+  background: transparent;
+  outline: none;
+}
+.tx-input::placeholder {
+  font-weight: 500;
+  color: var(--ter);
+}
+/* Ujung transfer: akun asal di atas, tujuan di bawah */
+.tx-end {
+  position: absolute;
+  right: calc(var(--pad) + 44px);
+  left: calc(var(--pad) + 38px);
+  display: flex;
+  align-items: center;
+  height: 58px;
+  text-align: left;
+}
+/* HP: baris yang diisi tidak boleh tertutup panel atau bar */
+.is-page .is-on {
+  scroll-margin: 60px 0 400px;
 }
 /* Nominal terpilih: angka berikutnya menggantinya, seperti teks yang diblok */
 .tx-selected {
-  border-radius: 4px;
-  background: var(--primary-soft);
+  display: inline-block;
+  border-radius: 0.16em;
+  background: var(--fill-2);
+  box-shadow: 0 0 0 0.06em var(--fill-2);
+  line-height: 0.95;
 }
 .tx-caret {
-  display: inline-block;
-  width: 2px;
-  height: 25px;
-  margin-left: 3px;
-  border-radius: 2px;
-  background: var(--primary-accent);
+  width: 3px;
+  height: 0.78em;
+  margin-left: 0.06em;
+  border-radius: 3px;
+  background: var(--coin);
   animation: tx-blink 1.1s steps(1) infinite;
 }
 @keyframes tx-blink {
@@ -1540,28 +1676,25 @@ const panelTitle = computed(() =>
     opacity: 0;
   }
 }
-.tx-pill[data-ready] .tx-pill-hl {
-  /* Hanya transform yang meluncur; lebar pil langsung menyesuaikan */
-  transition: transform 250ms var(--ease-out);
+.tx-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
 }
-.tx-pill-btn,
-.tx-press,
-.tx-swap {
-  transition: transform 140ms var(--ease-out);
-}
-.tx-swap {
-  box-shadow:
-    0 0 0 0.5px var(--sep),
-    var(--shadow-seg);
+.tx-option:active {
+  opacity: 0.6;
 }
 .tx-menu {
-  background: var(--glass-menu);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  background: var(--glass-menu-solid);
   box-shadow:
     var(--shadow-menu),
     0 0 0 0.5px var(--glass-menu-line);
-  transform-origin: right top;
+  transform-origin: left top;
   transition:
     transform 200ms var(--ease-out),
     opacity 200ms var(--ease-out);
@@ -1572,22 +1705,12 @@ const panelTitle = computed(() =>
     transform: scale(0.95);
   }
 }
-.tx-menu button + button {
-  box-shadow: inset 0 0.5px 0 var(--glass-menu-line);
+.tx-menu li + li {
+  border-top: 1px solid var(--glass-menu-line);
 }
 @media (prefers-reduced-motion: reduce) {
-  .tx-pill[data-ready] .tx-pill-hl {
-    transition: none;
-  }
   .tx-menu {
     transition: opacity 150ms ease;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .tx-menu {
-    background: var(--glass-menu-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 </style>

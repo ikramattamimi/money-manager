@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetTotal, paceDays, paceLabel } from './pace';
+import { budgetTotal, dailyLeft, dailyShare, paceDays, paceLabel, reachedDay } from './pace';
 
 const row = (category_id: string | null, limit: number, spent: number) => ({
   category_id,
@@ -47,11 +47,36 @@ describe('paceDays', () => {
   });
 
   it('teksnya', () => {
-    expect([4, -3, 0, null].map(paceLabel)).toEqual([
+    expect([4, -3, 0, null, -900].map(paceLabel)).toEqual([
       'hemat 4 hari',
       'boros 3 hari',
       'pas jatah harian',
       '',
+      'boros 365+ hari',
     ]);
+  });
+});
+
+describe('reachedDay', () => {
+  it('membaca uang terpakai sebagai tanggal', () => {
+    expect(reachedDay({ limit: 1_500_000, spent: 1_284_000 }, 31)).toBe(27);
+    expect(reachedDay({ limit: 1_500_000, spent: 0 }, 31)).toBe(0);
+  });
+
+  it('lewat budget selalu setelah hari terakhir', () => {
+    expect(reachedDay({ limit: 1_000_000, spent: 1_001_000 }, 31)).toBe(32);
+    expect(reachedDay({ limit: 0, spent: 5_000 }, 7)).toBe(8);
+  });
+});
+
+describe('jatah per hari', () => {
+  it('rata sebulan, dibulatkan ke ratusan', () => {
+    expect(dailyShare(1_500_000, 31)).toBe(48_400);
+  });
+
+  it('sisa dibagi hari sesudah hari ini', () => {
+    expect(dailyLeft(1_814_000, 26, 31)).toBe(362_800);
+    expect(dailyLeft(50_000, 31, 31)).toBe(50_000);
+    expect(dailyLeft(-10_000, 20, 31)).toBe(0);
   });
 });

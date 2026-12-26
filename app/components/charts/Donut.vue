@@ -1,25 +1,29 @@
 <script setup lang="ts">
-import { IOS_TONE, type Tone } from '@/components/data/tone';
+import { IOS_TONE, TONE_TEXT, type Tone } from '@/components/data/tone';
 
-// Donat komposisi tebal: irisan dari nada kategori dengan jeda tipis, searah
-// jarum jam dari atas. Irisan bisa diketuk: yang dipilih tetap terang, sisanya
-// memudar, dan bagian tengah berganti dari total menjadi nama, nominal, dan
-// persen irisan itu. Ketuk lagi (atau ketuk di luar irisan) untuk membatalkan.
-// Daftar kategori di bawah chart adalah jalur yang bisa diakses keyboard.
+// Donat kategori di dalam kaca pembesar: yang sedang diperiksa ditulis di
+// tengah lensa, bawaannya kategori terbesar (`slices` sudah urut). Ketuk irisan
+// = periksa kategori itu, sisanya memudar; ketuk lagi = kembali. Ukurannya
+// mengikuti lebar yang diberi pemakai (kelas `w-…`). Daftar kategori di
+// sampingnya adalah jalur yang bisa diakses keyboard.
 const props = defineProps<{
   slices: { key: string; value: number; tone: Tone; name: string; display: string }[];
   label: string;
-  caption: string;
-  total: string;
-  selected?: string | null;
 }>();
-const emit = defineEmits<{ select: [key: string | null] }>();
 
-const SIZE = 236;
-const STROKE = 38;
-const R = (SIZE - STROKE) / 2 - 2;
+const R = 92;
+const STROKE = 28;
+const RING = R + 20;
+/** Kotak gambar dari tepi bingkai sampai ujung gagang; pusat lensa di (0, 0) */
+const FROM = -118;
+const SIZE = 268;
+const CENTER = `${(-FROM / SIZE) * 100}%`;
+/** Gagang ke kanan bawah (45 derajat) */
+const at = (r: number) => Math.round(r * Math.SQRT1_2 * 10) / 10;
+const HANDLE = `M${at(RING)} ${at(RING)}L${at(R + 100)} ${at(R + 100)}`;
+
 const C = 2 * Math.PI * R;
-const GAP = 2;
+const GAP = 4;
 const sum = computed(() => props.slices.reduce((s, x) => s + x.value, 0));
 const arcs = computed(() => {
   if (!sum.value) return [];
@@ -39,78 +43,86 @@ const arcs = computed(() => {
     return arc;
   });
 });
-const picked = computed(() => props.slices.find((s) => s.key === props.selected) ?? null);
-const pickedPct = computed(() =>
-  picked.value && sum.value ? Math.round((picked.value.value / sum.value) * 100) : 0,
+
+const picked = ref<string | null>(null);
+watch(
+  () => props.slices.map((s) => s.key).join(),
+  () => (picked.value = null),
 );
-const toggle = (key: string) => emit('select', props.selected === key ? null : key);
+const shown = computed(() => props.slices.find((s) => s.key === picked.value) ?? props.slices[0]);
+const pct = computed(() =>
+  shown.value && sum.value ? Math.round((shown.value.value / sum.value) * 100) : 0,
+);
+const toggle = (key: string) => (picked.value = picked.value === key ? null : key);
+/** Nominal muat di dalam lubang donat (sekitar separuh lebar gambar) */
+const amountSize = computed(
+  () => `min(10.9cqw, ${Math.round(1040 / (shown.value?.display.length || 1)) / 10}cqw)`,
+);
 </script>
 
 <template>
-  <div class="relative flex justify-center bg-card pb-3 pt-5">
+  <div class="lens relative">
     <svg
-      :width="SIZE"
-      :height="SIZE"
-      :viewBox="`0 0 ${SIZE} ${SIZE}`"
+      class="block h-auto w-full"
+      :viewBox="`${FROM} ${FROM} ${SIZE} ${SIZE}`"
       role="img"
       :aria-label="label"
-      @click.self="emit('select', null)"
+      @click.self="picked = null"
     >
-      <g :transform="`rotate(-90 ${SIZE / 2} ${SIZE / 2})`" @click.self="emit('select', null)">
-        <circle
-          :cx="SIZE / 2"
-          :cy="SIZE / 2"
-          :r="R"
-          fill="none"
-          stroke="var(--fill)"
-          :stroke-width="STROKE"
-          @click="emit('select', null)"
-        />
+      <path :d="HANDLE" stroke="var(--hat)" stroke-width="26" stroke-linecap="round" />
+      <circle
+        :r="RING"
+        fill="var(--background)"
+        stroke="var(--hat)"
+        stroke-width="9"
+        @click="picked = null"
+      />
+      <g transform="rotate(-90)">
         <circle
           v-for="a in arcs"
           :key="a.key"
-          :cx="SIZE / 2"
-          :cy="SIZE / 2"
           :r="R"
           fill="none"
           :stroke="a.color"
           :stroke-width="STROKE"
           :stroke-dasharray="a.dash"
           :stroke-dashoffset="a.offset"
-          :opacity="!selected || selected === a.key ? 1 : 0.3"
-          class="donut-arc cursor-pointer"
+          :opacity="!picked || picked === a.key ? 1 : 0.3"
+          class="arc cursor-pointer"
+          pointer-events="stroke"
           aria-hidden="true"
           @click="toggle(a.key)"
         />
       </g>
     </svg>
     <div
-      class="pointer-events-none absolute left-1/2 top-1/2 flex w-[130px] -translate-x-1/2 -translate-y-[46%] flex-col items-center gap-0.5 text-center"
+      v-if="shown"
+      class="pointer-events-none absolute flex w-[52%] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center leading-tight"
+      :style="{ left: CENTER, top: CENTER }"
       aria-hidden="true"
     >
-      <template v-if="picked">
-        <small class="max-w-full truncate text-xs font-medium text-muted-foreground">{{
-          picked.name
-        }}</small>
-        <b class="text-sheet font-bold tabular-nums tracking-[-0.02em]">{{ picked.display }}</b>
-        <small class="text-xs font-semibold tabular-nums text-muted-foreground"
-          >{{ pickedPct }}%</small
-        >
-      </template>
-      <template v-else>
-        <small class="text-xs font-medium text-muted-foreground">{{ caption }}</small>
-        <b class="text-sheet font-bold tabular-nums tracking-[-0.02em]">{{ total }}</b>
-      </template>
+      <span class="max-w-full truncate text-[max(14px,4.6cqw)] text-muted-foreground">{{
+        shown.name
+      }}</span>
+      <b
+        class="font-extrabold leading-[1.1] tracking-[-0.025em]"
+        :style="{ fontSize: amountSize }"
+        >{{ shown.display }}</b
+      >
+      <b :class="['text-[max(14px,4.6cqw)] font-bold', TONE_TEXT[shown.tone]]">{{ pct }}%</b>
     </div>
   </div>
 </template>
 
 <style scoped>
-.donut-arc {
+.lens {
+  container-type: inline-size;
+}
+.arc {
   transition: opacity 150ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .donut-arc {
+  .arc {
     transition: none;
   }
 }

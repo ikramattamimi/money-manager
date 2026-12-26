@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardBill, cycleOf, statementCycle } from './billing';
+import { cardBill, cycleOf, nextDue, statementCycle } from './billing';
 
 const at = (key: string) => `${key}T05:00:00Z`; // siang WIB
 
@@ -63,5 +63,18 @@ describe('ringkasan tagihan', () => {
       status: 'paid',
     });
     expect(cardBill([], 0, '2026-11-03', 25, 10).status).toBe('none');
+  });
+});
+
+describe('jatuh tempo berikutnya', () => {
+  it('bulan ini kalau belum lewat, selain itu bulan depan', () => {
+    expect(nextDue('2026-12-26', 5)).toBe('2027-01-05');
+    expect(nextDue('2026-12-05', 5)).toBe('2026-12-05');
+    expect(nextDue('2026-12-04', 5)).toBe('2026-12-05');
+  });
+
+  it('tanggal 31 jatuh ke hari terakhir bulan pendek', () => {
+    expect(nextDue('2027-02-10', 31)).toBe('2027-02-28');
+    expect(nextDue('2027-01-31', 30)).toBe('2027-02-28');
   });
 });

@@ -1,28 +1,32 @@
 <script setup lang="ts">
 import { FILE_PREFIX } from '#shared/brand';
-import { ArrowLeftRight, Download } from '@lucide/vue';
+import { Download } from '@lucide/vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
 import IosButton from '@/components/ios/IosButton.vue';
+import SplitPane from '@/components/layout/SplitPane.vue';
 import { groupStyle } from '@/features/accounts/style';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { slotQuery, type BudgetSlot } from '@/features/budgets/period';
+import { slotTimeline } from '@/features/budgets/timeline';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
 import { useExportExcel } from '@/features/export/useExport';
 import type { Transaction } from '@/features/transactions/api';
 import { netAmount, summarize } from '@/features/transactions/effects';
-import { formatRupiah } from '@/lib/format';
-import { MONTHS_LONG, periodDays, periodRange } from '@/lib/time';
+import { formatPlain } from '@/lib/format';
+import { MONTHS_LONG, periodRange } from '@/lib/time';
+import BudgetRow from './BudgetRow.vue';
+import TxMark from './TxMark.vue';
 
-// Ringkasan bulan (mockup isSummary): budget dengan garis hari ini, pengeluaran
-// per grup akun (transfer tidak dihitung), banding bulan lalu, ekspor Excel.
+// Ringkasan bulan: sisa tiap budget dengan garis harinya, pengeluaran per grup
+// akun (transfer tidak dihitung), banding bulan lalu, ekspor Excel. Dari 768px
+// budget di kiri dan sisanya di kanan.
 const props = defineProps<{
   year: number;
   month: number;
   list: Transaction[];
-  today: string;
   /** Masuk/keluar bulan sebelumnya, untuk perbandingan */
   prev: { income: number; expense: number } | null;
 }>();
@@ -38,28 +42,7 @@ const slot = computed<BudgetSlot>(() => ({
 }));
 const { views: budgets } = useBudgetStatus(slot);
 
-/** Posisi hari ini di periode (0–100%); bulan lalu = 100, bulan depan = 0 */
-const todayPct = computed(() => {
-  const days = periodDays(props.year, props.month, monthStartDay.value);
-  const i = days.indexOf(props.today);
-  if (i >= 0) return ((i + 1) / days.length) * 100;
-  return props.today > days[days.length - 1]! ? 100 : 0;
-});
-
-const budgetRows = computed(() =>
-  budgets.value.map((b) => ({
-    id: b.budget_id,
-    label: b.label,
-    left:
-      b.remaining >= 0
-        ? `Sisa ${formatRupiah(b.remaining)}`
-        : `Lewat ${formatRupiah(-b.remaining)}`,
-    over: b.remaining < 0,
-    width: Math.min(100, b.ratio * 100),
-    spent: formatRupiah(b.spent),
-    of: `dari ${formatRupiah(b.limit)}`,
-  })),
-);
+const time = computed(() => slotTimeline(slot.value, monthStartDay.value));
 
 const byGroup = computed(() => {
   const sums = new Map<string, number>();
@@ -73,8 +56,7 @@ const byGroup = computed(() => {
     .sort((a, b) => b[1] - a[1])
     .map(([id, value]) => {
       const group = accounts.groupById.value.get(id);
-      const { icon, tone } = groupStyle(group);
-      return { id, label: group?.name ?? 'Tanpa grup', value, icon, tone };
+      return { id, label: group?.name ?? 'Tanpa grup', value, icon: groupStyle(group).icon };
     });
 });
 const transferOut = computed(() =>
@@ -90,9 +72,9 @@ const compare = computed(() => {
     const pct = before ? Math.round((Math.abs(delta) / before) * 100) : null;
     return {
       label,
-      cap: `Bulan lalu ${formatRupiah(before)}`,
-      delta: `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${formatRupiah(Math.abs(delta))}${pct !== null && delta ? ` (${pct}%)` : ''}`,
-      tone: !delta ? undefined : delta < 0 === goodWhenLower ? ('inc' as const) : ('exp' as const),
+      cap: !delta ? 'Sama' : `${delta < 0 ? 'Turun' : 'Naik'} ${formatPlain(Math.abs(delta))}`,
+      delta: pct === null || !delta ? '' : `${delta > 0 ? '+' : '−'}${pct}%`,
+      tone: delta < 0 === goodWhenLower ? ('inc' as const) : ('exp' as const),
     };
   };
   return [
@@ -115,98 +97,73 @@ function exportMonth() {
 </script>
 
 <template>
-  <div class="pb-2">
+  <SplitPane left="54%">
     <GroupedList label="Budget">
       <template #aside>
-        <NuxtLink :to="`/stats/budget?${slotQuery(slot)}`" class="normal-case text-primary-accent"
-          >Atur ›</NuxtLink
+        <NuxtLink
+          :to="`/stats/budget?${slotQuery(slot)}`"
+          class="relative text-body font-bold text-foreground after:absolute after:-inset-3"
+          >Atur</NuxtLink
         >
       </template>
-      <p v-if="!budgetRows.length" class="m-0 px-4 py-3.5 text-meta text-muted-foreground">
+      <p v-if="!budgets.length" class="m-0 px-[18px] py-2 text-body text-muted-foreground">
         Belum ada budget untuk bulan ini.
       </p>
-      <div
-        v-for="(b, i) in budgetRows"
-        :key="b.id"
-        :class="[
-          'flex flex-col gap-[7px] px-4 py-3',
-          i > 0 && 'shadow-[inset_0_0.5px_0_var(--sep)]',
-        ]"
-      >
-        <div class="flex items-baseline justify-between gap-3 text-amount font-semibold">
-          <span class="truncate">{{ b.label }}</span>
-          <span
-            :class="[
-              'shrink-0 text-meta font-medium',
-              b.over ? 'text-bad' : 'text-muted-foreground',
-            ]"
-            >{{ b.left }}</span
-          >
-        </div>
-        <div
-          class="relative h-[9px] rounded-full bg-fill-2"
-          role="meter"
-          :aria-label="`${b.label}: ${b.spent} ${b.of}`"
-          :aria-valuenow="Math.round(b.width)"
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
-          <i
-            :class="[
-              'absolute inset-y-0 left-0 rounded-full',
-              b.over ? 'bg-bad' : 'bg-primary-accent',
-            ]"
-            :style="{ width: `${b.width}%` }"
-          />
-          <u
-            class="absolute -inset-y-[3px] w-0.5 rounded-sm bg-foreground no-underline"
-            :style="{ left: `${todayPct}%` }"
-            aria-hidden="true"
-          />
-        </div>
-        <div class="flex justify-between text-note text-muted-foreground">
-          <span>{{ b.spent }}</span
-          ><span>{{ b.of }}</span>
-        </div>
-      </div>
-    </GroupedList>
-
-    <GroupedList label="Akun" aside="Pengeluaran">
-      <GroupRow
-        v-for="g in byGroup"
-        :key="g.id"
-        :title="g.label"
-        :value="formatRupiah(g.value)"
-        value-tone="exp"
-      >
-        <template #icon><ToneIcon :icon="g.icon" :tone="g.tone" size="sm" solid /></template>
-      </GroupRow>
-      <GroupRow
-        title="Transfer"
-        subtitle="Antar akun, tidak dihitung"
-        :value="formatRupiah(transferOut)"
-        strong
-      >
-        <template #icon><ToneIcon :icon="ArrowLeftRight" tone="gray" size="sm" solid /></template>
-      </GroupRow>
-    </GroupedList>
-
-    <GroupedList v-if="compare.length" :label="`Dibanding ${prevName}`">
-      <GroupRow
-        v-for="c in compare"
-        :key="c.label"
-        :title="c.label"
-        :subtitle="c.cap"
-        :value="c.delta"
-        :value-tone="c.tone"
-        strong
+      <BudgetRow
+        v-for="b in budgets"
+        :key="b.budget_id"
+        :label="b.label"
+        :limit="b.limit"
+        :spent="b.spent"
+        :time="time"
+        :to="`/stats/budget/${b.category_id ?? 'total'}?${slotQuery(slot)}`"
       />
     </GroupedList>
+    <template #side>
+      <GroupedList label="Akun" aside="Pengeluaran">
+        <p v-if="!byGroup.length" class="m-0 px-[18px] py-2 text-body text-muted-foreground">
+          Belum ada pengeluaran.
+        </p>
+        <GroupRow
+          v-for="g in byGroup"
+          :key="g.id"
+          bare
+          :title="g.label"
+          :value="formatPlain(g.value)"
+          strong
+        >
+          <template #icon><ToneIcon :icon="g.icon" size="sm" /></template>
+        </GroupRow>
+      </GroupedList>
 
-    <div class="px-4 pt-[18px]">
-      <IosButton block variant="soft" :disabled="exporter.isPending.value" @click="exportMonth">
-        <Download aria-hidden="true" />Ekspor {{ MONTHS_LONG[month - 1] }} ke Excel
-      </IosButton>
-    </div>
-  </div>
+      <GroupedList v-if="transferOut" label="Transfer">
+        <GroupRow title="Antar akun" subtitle="Tidak dihitung">
+          <template #icon><TxMark transfer /></template>
+          <template #value>
+            <b class="shrink-0 text-lg font-bold tracking-[-0.01em] text-muted-foreground">{{
+              formatPlain(transferOut)
+            }}</b>
+          </template>
+        </GroupRow>
+      </GroupedList>
+
+      <GroupedList v-if="compare.length" :label="`Dibanding ${prevName}`">
+        <GroupRow
+          v-for="c in compare"
+          :key="c.label"
+          bare
+          :title="c.label"
+          :subtitle="c.cap"
+          :value="c.delta"
+          :value-tone="c.tone"
+        />
+      </GroupedList>
+
+      <div class="px-[18px] pb-4 pt-3">
+        <IosButton block variant="soft" :disabled="exporter.isPending.value" @click="exportMonth">
+          <Download aria-hidden="true" />Ekspor {{ MONTHS_LONG[month - 1] }} ke Excel
+        </IosButton>
+      </div>
+    </template>
+  </SplitPane>
 </template>

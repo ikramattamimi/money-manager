@@ -58,13 +58,16 @@ watch(
     ref="track"
     role="group"
     :aria-label="label"
-    :class="['relative flex rounded-full p-0.5', quiet ? 'seg-quiet bg-fill-2' : 'bg-fill']"
+    :class="[
+      'relative flex rounded-full p-[3px]',
+      quiet ? 'seg-quiet bg-fill-2 [--seg-h:32px]' : 'bg-fill [--seg-h:36px]',
+    ]"
   >
     <span
       v-if="animated"
       ref="pill"
       :class="[
-        'seg-pill pointer-events-none absolute left-0 top-0.5 z-0 h-[34px] rounded-full bg-[var(--seg-on)]',
+        'seg-pill pointer-events-none absolute left-0 top-[3px] z-0 h-[var(--seg-h)] rounded-full bg-[var(--seg-on)]',
         ready && 'seg-anim',
       ]"
       aria-hidden="true"
@@ -75,7 +78,8 @@ watch(
       type="button"
       :aria-pressed="model === o.value"
       :class="[
-        'h-[34px] min-w-0 flex-1 truncate rounded-full px-1 text-center text-label font-medium text-muted-foreground aria-pressed:font-bold aria-pressed:text-[var(--seg-ink)]',
+        quiet ? 'text-label' : 'text-body',
+        'h-[var(--seg-h)] min-w-0 flex-1 truncate rounded-full px-1 text-center font-medium text-muted-foreground aria-pressed:font-bold aria-pressed:text-[var(--seg-ink)]',
         animated ? 'relative z-10' : 'aria-pressed:bg-[var(--seg-on)]',
       ]"
       @click="model = o.value"

@@ -1,52 +1,74 @@
 <script setup lang="ts">
 import type { GridItem } from '@/components/data/GridPicker.vue';
-import { TONE_TEXT } from '@/components/data/tone';
+import CatCoin from '@/components/data/CatCoin.vue';
+import ToneIcon from '@/components/data/ToneIcon.vue';
+import { useAccounts } from '@/features/accounts/useAccounts';
+import { useCategories } from '@/features/categories/useCategories';
+import { formatShort } from '@/lib/format';
 
-// Grid pilihan kategori/akun di panel bawah (mockup .cgrid/.gc/.subrow):
-// 4 kolom bergaya tombol keyboard. Sel yang punya anak membuka baris anaknya
-// tepat di bawah barisnya; grup akun berisi satu akun langsung memilih akun
-// itu. Ganti isi tanpa animasi.
-const props = defineProps<{ items: GridItem[]; modelValue: string; label: string }>();
+// Grid pilihan kategori/akun: petak 4 kolom bersudut 20px, yang terpilih
+// berlatar tinta. Kategori memakai koin sewarnanya; akun memakai ikon grupnya
+// dan saldonya. Grup akun dibuka rata supaya memilih akun cukup satu ketukan.
+// Kategori yang punya sub membuka pil sub-nya tepat di bawah barisnya.
+const props = withDefaults(
+  defineProps<{
+    items: GridItem[];
+    modelValue: string;
+    label: string;
+    /** 3 untuk kolom sempit (dialog dua kolom) */
+    columns?: 3 | 4;
+    /** Keterangan kategori, mis. "sisa 393 rb"; `bad` = merah */
+    hintOf?: (id: string) => { text: string; bad?: boolean } | null;
+  }>(),
+  { columns: 4, hintOf: undefined },
+);
 const emit = defineEmits<{ select: [id: string] }>();
 
-const COLS = 4;
-const holderOf = (id: string) => props.items.find((i) => i.children?.some((c) => c.id === id));
-// Buka induk berisi pilihan sekarang kalau anaknya lebih dari satu
-const open = ref<string | null>(
-  (() => {
-    const h = holderOf(props.modelValue);
-    return h && (h.children?.length ?? 0) > 1 ? h.id : null;
-  })(),
-);
+const categories = useCategories();
+const accounts = useAccounts();
 
+const flat = computed(() =>
+  props.items.flatMap((i) => (i.id.startsWith('group:') ? (i.children ?? []) : [i])),
+);
 const rows = computed(() => {
   const out: GridItem[][] = [];
-  for (let i = 0; i < props.items.length; i += COLS) out.push(props.items.slice(i, i + COLS));
+  for (let i = 0; i < flat.value.length; i += props.columns)
+    out.push(flat.value.slice(i, i + props.columns));
   return out;
 });
-const openItem = computed(() => props.items.find((i) => i.id === open.value));
+
+const hasChildren = (item: GridItem) => !!item.children?.length;
+const pickedChild = (item: GridItem) =>
+  item.children?.find((c) => c.id === props.modelValue && c.id !== item.id);
+const selected = (item: GridItem) => item.id === props.modelValue || !!pickedChild(item);
+/** Induk yang pilnya terbuka; awalnya induk dari pilihan sekarang */
+const open = ref<string | null>(
+  flat.value.find((i) => hasChildren(i) && selected(i) && props.modelValue)?.id ?? null,
+);
 
 function tap(item: GridItem) {
   if (item.disabled) return;
-  const kids = item.children ?? [];
-  if (kids.length === 1 && !kids[0]!.disabled) return emit('select', kids[0]!.id);
-  if (kids.length) {
-    open.value = open.value === item.id ? null : item.id;
-    return;
-  }
-  emit('select', item.id);
+  if (hasChildren(item)) open.value = open.value === item.id ? null : item.id;
+  else emit('select', item.id);
 }
-const selected = (item: GridItem) =>
-  item.id === props.modelValue || !!item.children?.some((c) => c.id === props.modelValue);
-/** Nama anak terpilih di bawah nama grup (mis. akun terpilih di grup Bank) */
-const pickedChild = (item: GridItem) =>
-  item.children && item.children.length > 1
-    ? item.children.find((c) => c.id === props.modelValue)?.label
-    : undefined;
+
+const isCategory = (id: string) => id === '' || categories.byId.value.has(id);
+function hint(item: GridItem): { text: string; bad?: boolean } | null {
+  const child = pickedChild(item);
+  if (child) return { text: child.label };
+  if (item.hint) return { text: item.hint };
+  const account = accounts.byId.value.get(item.id);
+  if (account) return { text: formatShort(account.balance) };
+  return item.id ? (props.hintOf?.(item.id) ?? null) : null;
+}
 </script>
 
 <template>
-  <div class="grid grid-cols-4 gap-1.5 px-1.5 pb-[30px] pt-[7px]" role="group" :aria-label="label">
+  <div
+    :class="['grid gap-1.5 p-1.5', columns === 3 ? 'grid-cols-3' : 'grid-cols-4']"
+    role="group"
+    :aria-label="label"
+  >
     <template v-for="(row, r) in rows" :key="r">
       <button
         v-for="item in row"
@@ -54,47 +76,61 @@ const pickedChild = (item: GridItem) =>
         type="button"
         :disabled="item.disabled"
         :aria-pressed="selected(item)"
-        :aria-expanded="item.children && item.children.length > 1 ? open === item.id : undefined"
+        :aria-expanded="hasChildren(item) ? open === item.id : undefined"
         :class="[
-          'grid-cell flex min-h-[64px] flex-col items-center justify-center gap-[5px] rounded-[9px] px-0.5 pb-2 pt-[9px] text-center text-xs font-medium shadow-[0_1px_0_var(--kb-shadow)] active:scale-95 disabled:opacity-35',
-          open === item.id ? 'bg-primary-soft' : 'bg-[var(--kb-key)]',
-          selected(item) && 'ring-2 ring-primary-accent',
+          'grid-cell flex h-[104px] min-w-0 flex-col items-center justify-center gap-[5px] rounded-[20px] px-1 text-center active:scale-95 disabled:opacity-35',
+          selected(item)
+            ? 'bg-foreground text-background [--coin-eye:var(--foreground)]'
+            : 'bg-[var(--kb-key)] [--coin-eye:var(--kb-key)]',
+          open === item.id && !selected(item) && 'ring-2 ring-inset ring-foreground',
         ]"
         @click="tap(item)"
       >
-        <component
-          :is="item.icon"
-          v-if="item.icon"
-          :class="['size-6', TONE_TEXT[item.tone ?? 'neutral']]"
-          stroke-width="1.9"
-          aria-hidden="true"
+        <CatCoin v-if="isCategory(item.id)" :tone="categories.tone(item.id)" :size="36" />
+        <ToneIcon
+          v-else-if="accounts.byId.value.has(item.id)"
+          :icon="accounts.style(item.id).icon"
+          plain
+          class="text-current!"
         />
-        <span class="line-clamp-2 leading-tight">{{ item.label }}</span>
         <span
-          v-if="pickedChild(item) || item.hint"
-          class="-mt-0.5 max-w-full truncate px-1 text-[10.5px] text-muted-foreground"
-          >{{ pickedChild(item) ?? item.hint }}</span
+          class="line-clamp-2 max-w-full break-words text-[12.5px] font-semibold leading-[1.1] tracking-[-0.015em]"
+          >{{ item.label }}</span
+        >
+        <span
+          v-if="hint(item)"
+          :class="[
+            'max-w-full truncate text-xs leading-[1.1]',
+            !selected(item) && (hint(item)!.bad ? 'text-bad' : 'text-muted-foreground'),
+          ]"
+          >{{ hint(item)!.text }}</span
         >
       </button>
       <div
-        v-if="openItem && row.some((i) => i.id === open)"
-        class="col-span-4 grid grid-cols-4 gap-1.5 rounded-[11px] bg-[var(--kb-sub)] p-1.5"
+        v-for="item in row.filter((i) => i.id === open && hasChildren(i))"
+        :key="`sub-${item.id}`"
+        class="col-span-full flex flex-wrap gap-1.5 pb-1.5"
+        role="group"
+        :aria-label="item.label"
       >
         <button
-          v-for="child in openItem.children"
+          v-for="child in item.children"
           :key="child.id"
           type="button"
           :disabled="child.disabled"
           :aria-pressed="child.id === modelValue"
           :class="[
-            'grid-cell rounded-[9px] bg-[var(--kb-key)] px-0.5 py-3 text-center text-xs font-medium shadow-[0_1px_0_var(--kb-shadow)] active:scale-95 disabled:opacity-35',
-            child.id === modelValue && 'ring-2 ring-primary-accent',
+            'grid-cell flex h-11 max-w-full items-center gap-1.5 rounded-full px-4 text-body font-semibold active:scale-95 disabled:opacity-35',
+            child.id === modelValue ? 'bg-foreground text-background' : 'bg-[var(--kb-key)]',
           ]"
           @click="emit('select', child.id)"
         >
-          <span class="line-clamp-2 leading-tight">{{
-            child.hint === 'umum' ? `${child.label} (umum)` : child.label
-          }}</span>
+          <span class="truncate">{{ child.label }}</span>
+          <span
+            v-if="child.hint"
+            :class="['font-medium', child.id !== modelValue && 'text-muted-foreground']"
+            >{{ child.hint }}</span
+          >
         </button>
       </div>
     </template>

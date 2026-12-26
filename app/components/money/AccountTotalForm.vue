@@ -1,21 +1,19 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query';
-import { Check } from '@lucide/vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
+import CheckDot from '@/components/data/CheckDot.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSwitch from '@/components/ios/IosSwitch.vue';
 import SectionHeader from '@/components/ios/SectionHeader.vue';
 import { accountsApi, type AccountTotal } from '@/features/accounts/api';
 import { accountKeys } from '@/features/accounts/keys';
-import { groupStyle } from '@/features/accounts/style';
 import { useAccountMutations, useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 import FormDialogHeader from './FormDialogHeader.vue';
 import { FORM_INPUT, FORM_NOTE, formGroup } from './formStyles';
 
-// Tambah/ubah total akun (mockup total-form): nama, saklar Tampilkan di
+// Tambah/ubah total akun: nama, saklar Tampilkan di
 // Transaksi (saldo di kepala Transaksi, transaksi disaring ke akunnya), lalu
 // centang akun yang masuk total ini. Tiap akun hanya di satu total, jadi
 // mencentang akun dari total lain memindahkannya ke sini. Hapus total lewat
@@ -50,9 +48,7 @@ const current = computed(() => (accountTotals.data.value ?? []).find((t) => t.on
 
 // ---------- akun di total ini ----------
 const list = computed(() =>
-  grouped.value.flatMap((g) =>
-    g.accounts.map((a) => ({ ...a, style: groupStyle(g), group: g.name })),
-  ),
+  grouped.value.flatMap((g) => g.accounts.map((a) => ({ ...a, group: g.name }))),
 );
 const initial = computed(() =>
   props.total
@@ -73,7 +69,7 @@ const caption = (a: (typeof list.value)[number]) => {
     .filter((id) => id !== props.total?.id)
     .map((id) => totalById.value.get(id)?.name)
     .filter(Boolean);
-  return others.length ? `${a.group} · juga di ${others.join(', ')}` : a.group;
+  return others.length ? `${a.group}, juga di ${others.join(', ')}` : a.group;
 };
 
 // Dua bagian mengikuti keanggotaan yang tersimpan (`initial`), bukan centang yang
@@ -82,14 +78,14 @@ const sections = computed(() => {
   const saved = new Set(initial.value);
   const members = list.value.filter((a) => saved.has(a.id));
   const others = list.value.filter((a) => !saved.has(a.id));
-  const live = `Akun di total ini · ${chosen.value.length}`;
+  const live = `${chosen.value.length} akun di total ini`;
   return [
-    { key: 'members', rows: members, label: live, aside: formatRupiah(sum.value) },
+    { key: 'members', rows: members, label: live, aside: formatPlain(sum.value) },
     {
       key: 'others',
       rows: others,
       label: members.length ? 'Akun lain' : live,
-      aside: members.length ? undefined : formatRupiah(sum.value),
+      aside: members.length ? undefined : formatPlain(sum.value),
     },
   ];
 });
@@ -174,7 +170,7 @@ async function remove() {
     <div :class="formGroup(page)">
       <GroupRow>
         <label class="flex items-center gap-3">
-          <b class="shrink-0 text-row font-medium">Nama</b>
+          <b class="shrink-0 text-bar font-semibold">Nama</b>
           <input
             v-model="form.name"
             type="text"
@@ -199,7 +195,7 @@ async function remove() {
         </template>
       </GroupRow>
     </div>
-    <p v-if="error" class="m-0 px-[var(--form-text,1rem)] pt-1.5 text-meta text-bad" role="alert">
+    <p v-if="error" class="m-0 px-[var(--form-text,0px)] pt-1.5 text-meta text-bad" role="alert">
       {{ error }}
     </p>
 
@@ -209,7 +205,7 @@ async function remove() {
           v-if="sec.rows.length"
           :label="sec.label"
           :aside="sec.aside"
-          class="px-[var(--form-text,1rem)]!"
+          class="px-[var(--form-text,0px)]!"
         />
         <div v-if="sec.rows.length" :class="formGroup(page)">
           <GroupRow
@@ -217,24 +213,12 @@ async function remove() {
             :key="a.id"
             :title="a.name"
             :subtitle="caption(a)"
-            :value="formatRupiah(a.balance)"
-            :inset="92"
+            :value="formatPlain(a.balance)"
             :aria-pressed="chosen.includes(a.id)"
             @click="toggle(a.id)"
           >
             <template #icon>
-              <span
-                :class="[
-                  'grid size-6 shrink-0 place-items-center rounded-full border-[1.6px]',
-                  chosen.includes(a.id)
-                    ? 'border-foreground bg-foreground text-background'
-                    : 'border-chevron text-transparent',
-                ]"
-                aria-hidden="true"
-              >
-                <Check class="size-[13px]" stroke-width="3.4" />
-              </span>
-              <ToneIcon v-bind="a.style" size="sm" solid />
+              <CheckDot :on="chosen.includes(a.id)" />
             </template>
           </GroupRow>
         </div>

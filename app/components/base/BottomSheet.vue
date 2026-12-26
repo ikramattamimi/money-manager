@@ -44,6 +44,8 @@ const scrimOpacity = computed(() =>
 );
 
 function onKey(event: KeyboardEvent) {
+  // Lembar kecil di atasnya (Ulangi, Salin, Cicilan) menutup dirinya dulu
+  if (document.querySelector('.ios-sheet, [role="alertdialog"]')) return;
   if (event.key === 'Escape') open.value = false;
 }
 
@@ -75,10 +77,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
     :aria-hidden="!open"
     :inert="!open"
     :class="[
-      'sheet fixed bottom-0 z-[55] flex flex-col rounded-t-[20px] border-t bg-card shadow-float',
+      'sheet fixed bottom-0 z-[55] flex flex-col rounded-t-[30px] bg-card shadow-float',
       props.form
         ? 'left-[max(24px,calc(50%-320px))] right-[max(24px,calc(50%-320px))] h-[calc(100%-72px)] overflow-hidden'
-        : 'inset-x-0 max-h-[calc(100%-48px)] touch-none px-3.5 pb-[calc(env(safe-area-inset-bottom,0px)+14px)] pt-1.5',
+        : 'inset-x-0 max-h-[calc(100%-48px)] touch-none pb-[calc(env(safe-area-inset-bottom,0px)+14px)] pt-1.5',
       open && 'is-open',
       dragging && 'is-dragging',
     ]"
@@ -94,7 +96,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
       :class="
         props.form
           ? 'flex min-h-0 flex-1 flex-col'
-          : 'touch-pan-y overflow-y-auto [scrollbar-width:none]'
+          : 'touch-pan-y overflow-y-auto px-[18px] [scrollbar-width:none]'
       "
     >
       <slot />

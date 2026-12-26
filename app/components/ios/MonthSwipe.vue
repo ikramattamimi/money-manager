@@ -237,14 +237,14 @@ watch(
   >
     <div
       ref="hintL"
-      class="month-hint pointer-events-none absolute left-3 top-10 z-[3] rounded-full bg-card px-3 py-[7px] text-meta font-semibold text-primary-accent opacity-0"
+      class="month-hint pointer-events-none absolute left-3 top-10 z-[3] rounded-full bg-foreground px-3 py-[7px] text-meta font-bold text-background opacity-0"
       aria-hidden="true"
     >
       ‹ {{ prevLabel }}
     </div>
     <div
       ref="hintR"
-      class="month-hint pointer-events-none absolute right-3 top-10 z-[3] rounded-full bg-card px-3 py-[7px] text-meta font-semibold text-primary-accent opacity-0"
+      class="month-hint pointer-events-none absolute right-3 top-10 z-[3] rounded-full bg-foreground px-3 py-[7px] text-meta font-bold text-background opacity-0"
       aria-hidden="true"
     >
       {{ nextLabel }} ›

@@ -5,11 +5,7 @@ withDefaults(defineProps<{ form: string; label?: string }>(), { label: 'Simpan' 
 </script>
 
 <template>
-  <button
-    type="submit"
-    :form="form"
-    class="h-11 px-3 text-bar font-semibold text-primary-accent active:opacity-50"
-  >
+  <button type="submit" :form="form" class="h-11 px-[18px] text-bar font-bold active:opacity-50">
     {{ label }}
   </button>
 </template>

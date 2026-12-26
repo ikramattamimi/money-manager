@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import AccountRow from '@/components/money/AccountRow.vue';
+import { formatMove } from '@/features/accounts/view';
 import { useAccountNet } from '@/features/stats/useAccountNet';
-import { formatChange } from '@/lib/format';
 
 // Isi Statistik saat Selisih dipilih: selisih dirinci per akun, jumlahnya sama
 // persis dengan angka di header. Transfer ikut, jadi terlihat uangnya sekarang
@@ -27,9 +27,7 @@ function openAccount(id: string) {
     title="Selisih per akun belum tersedia"
     :description="query.error.value.message"
   />
-  <p v-else-if="!list" class="m-0 bg-card px-4 py-3.5 text-meta text-muted-foreground">
-    Memuat akun…
-  </p>
+  <p v-else-if="!list" class="m-0 px-[18px] py-3.5 text-body text-muted-foreground">Memuat akun…</p>
   <EmptyCard
     v-else-if="!list.length"
     title="Belum ada selisih"
@@ -38,7 +36,7 @@ function openAccount(id: string) {
   <div
     v-else
     :class="[
-      'mt-3 bg-card transition-opacity duration-200',
+      'py-1.5 transition-opacity duration-200',
       query.isPlaceholderData.value && 'opacity-60',
     ]"
   >
@@ -46,11 +44,10 @@ function openAccount(id: string) {
       v-for="a in list"
       :key="a.id"
       :icon="style(a.id).icon"
-      :tone="style(a.id).tone"
       :name="a.name"
       :subtitle="a.archived ? 'Diarsipkan' : undefined"
-      :balance="formatChange(a.net)"
-      :negative="a.net < 0"
+      :balance="formatMove(a.net)"
+      :gain="a.net > 0"
       :selectable="false"
       @open="openAccount(a.id)"
     />

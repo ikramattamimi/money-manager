@@ -1,24 +1,21 @@
-// Kelas bersama form gaya grup iOS (form akun, grup, total, sesuaikan saldo).
+// Kelas bersama form gaya grup baris (form akun, grup, total, sesuaikan saldo).
 // Ditulis utuh supaya terbaca pemindai Tailwind.
 
-/** Judul grup di atas kartu (mockup .sh) */
+/** Judul bagian di atas grup baris */
 export const FORM_SH =
-  'm-0 px-[var(--form-text,1rem)] pb-1.5 pt-5 text-meta uppercase tracking-[0.02em] text-muted-foreground';
+  'm-0 px-[var(--form-text,0px)] pb-1 pt-5 text-[19px] font-extrabold leading-tight';
 
-/** Keterangan di bawah kartu (mockup .imfoot) */
+/** Keterangan di bawah grup baris */
 export const FORM_NOTE =
-  'm-0 px-[var(--form-text,1rem)] pt-1.5 text-meta leading-[1.4] text-muted-foreground';
+  'm-0 px-[var(--form-text,0px)] pt-1.5 text-label leading-[1.4] text-muted-foreground';
 
-/** Isian teks rata kanan di baris (mockup .fin) */
+/** Isian teks rata kanan di baris */
 export const FORM_INPUT =
-  'h-[34px] min-w-0 flex-1 bg-transparent text-right text-amount outline-none placeholder:text-ter';
+  'h-9 min-w-0 flex-1 bg-transparent text-right text-row font-semibold outline-none placeholder:font-medium placeholder:text-ter';
 
 /** Pilihan bawaan (roda iOS) rata kanan di baris */
 export const FORM_SELECT =
-  'max-w-[55%] appearance-none bg-transparent text-right text-amount text-muted-foreground outline-none [text-align-last:right] focus-visible:text-primary-accent';
+  'max-w-[55%] appearance-none bg-transparent text-right text-row text-muted-foreground outline-none [text-align-last:right] focus-visible:text-foreground';
 
-/** Kartu grup: putih selebar layar di halaman, abu bersudut bulat di dialog/lembar */
-export const formGroup = (page?: boolean) => [
-  'overflow-hidden',
-  page ? '-mx-3.5 bg-card' : 'rounded-group bg-background',
-];
+/** Grup baris melebar ke tepi halaman (14px) atau tepi dialog (18px) */
+export const formGroup = (page?: boolean) => ['overflow-hidden', page ? '-mx-3.5' : '-mx-[18px]'];

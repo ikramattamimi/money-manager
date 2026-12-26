@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { dayParts, groupByDay, mondayOffset, sumsByDay, weekdayOf, weeksOf } from './grouping';
+import {
+  dayParts,
+  groupByDay,
+  mondayOffset,
+  sumsByDay,
+  weekdayOf,
+  weeksOf,
+  dayRange,
+} from './grouping';
 
 // 08:00 WIB = 01:00 UTC
 const at = (day: string, hour = 8) =>
@@ -69,5 +77,13 @@ describe('weeks', () => {
       monthYear: 'Okt 2026',
       sunday: false,
     });
+  });
+});
+
+describe('dayRange', () => {
+  it('nama bulan sekali saja kalau bulannya sama', () => {
+    expect(dayRange('2026-12-21', '2026-12-27')).toBe('21 – 27 Des');
+    expect(dayRange('2026-11-30', '2026-12-06')).toBe('30 Nov – 6 Des');
+    expect(dayRange('2026-12-31', '2026-12-31')).toBe('31 Des');
   });
 });

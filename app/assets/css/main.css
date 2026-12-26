@@ -3,6 +3,17 @@
 @import './tokens.css';
 @import './effects.css';
 
+/* Halaman selebar layar: membatalkan jarak tepi <main> di AppShell */
+@utility page-bleed {
+  margin: calc(-1 * (env(safe-area-inset-top, 0px) + 8px)) -0.75rem 0;
+  @variant md {
+    margin: 0 -1.5rem;
+  }
+  @variant xl {
+    margin: -1.25rem -1.75rem 0;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import Toaster from '@/components/base/Toaster.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
+import GroupRow from '@/components/ios/GroupRow.vue';
+import NavBar from '@/components/ios/NavBar.vue';
+import TxMark from '@/components/money/TxMark.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useCategories } from '@/features/categories/useCategories';
 import type { Template } from '@/features/templates/api';
 import { useTemplateMutations, useTemplates } from '@/features/templates/useTemplates';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 
-// Bookmark (mockup bookmark; datanya tabel templates): modal dari menu tahan
+// Bookmark (datanya tabel templates): modal dari menu tahan
 // tombol +. Ketuk = form catat terisi dengan tanggal hari ini. Kelola (ubah,
 // hapus, urutkan) lewat "Ubah" yang membuka Lainnya → Bookmark.
 definePageMeta({ layout: false });
 useHead({ title: 'Bookmark' });
-if (useBreakpoint().md.value) setPageLayout('app');
+const { md } = useBreakpoint();
+if (md.value) setPageLayout('app');
 
 const { closePage } = useFormPage();
 const close = () => closePage('/');
@@ -28,8 +33,7 @@ const caption = (t: Template) =>
     ? `${accounts.name(t.account_id)} → ${accounts.name(t.to_account_id)}`
     : [categories.label(t.category_id, true), accounts.name(t.account_id)]
         .filter(Boolean)
-        .join(' · ');
-const TONE = { income: 'text-inc', expense: 'text-exp', transfer: 'text-muted-foreground' };
+        .join(', ');
 
 function use(t: Template) {
   mutations.bump.mutate(t.id);
@@ -46,70 +50,53 @@ function use(t: Template) {
 </script>
 
 <template>
-  <div data-page-stage class="flex min-h-dvh flex-col bg-background">
-    <header
-      class="sticky top-0 z-30 bg-card pt-[env(safe-area-inset-top,0px)] shadow-[0_0.5px_0_var(--sep)]"
-    >
-      <div class="grid h-11 grid-cols-[1fr_auto_1fr] items-center px-1">
+  <div data-page-stage class="min-h-dvh bg-background md:page-bleed">
+    <NavBar title="Bookmark" :back="md ? 'Transaksi' : undefined" line>
+      <template #left>
         <button
+          v-if="!md"
           type="button"
-          class="h-11 justify-self-start px-3 text-bar text-primary-accent active:opacity-50"
+          class="h-11 px-3.5 text-row font-semibold active:opacity-50"
           @click="close"
         >
           Tutup
         </button>
-        <h1 class="m-0 text-bar font-semibold tracking-[-0.02em]">Bookmark</h1>
+      </template>
+      <template #right>
         <NuxtLink
           to="/settings/templates"
-          class="grid h-11 place-items-center justify-self-end px-3 text-bar font-semibold text-primary-accent active:opacity-50"
+          class="grid h-11 place-items-center px-3.5 text-row font-semibold active:opacity-50"
           >Ubah</NuxtLink
         >
-      </div>
-    </header>
+      </template>
+    </NavBar>
 
-    <main class="mx-auto w-full max-w-[640px] flex-1 pb-10">
-      <p class="mx-4 mb-2 mt-3.5 text-meta text-muted-foreground">
+    <div class="w-full pb-10 md:max-w-[640px] md:px-[18px]">
+      <SettingsNote class="pt-3!">
         Ketuk untuk mencatat dengan isian yang sama, tanggalnya jadi hari ini.
-      </p>
+      </SettingsNote>
       <EmptyCard
         v-if="!templates.data.value?.length"
         :title="templates.isPending.value ? 'Memuat…' : 'Belum ada bookmark'"
         description="Buka transaksi yang sering dicatat, lalu ketuk Jadikan bookmark."
       />
-      <div v-else class="overflow-hidden bg-card">
-        <button
+      <template v-else>
+        <GroupRow
           v-for="t in templates.data.value"
           :key="t.id"
-          type="button"
-          class="bm-row flex min-h-14 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
+          :title="t.note || t.name"
+          :subtitle="caption(t)"
+          :value="t.amount ? formatPlain(t.amount) : 'Isi nominal'"
+          :strong="!!t.amount"
+          :value-tone="t.amount && t.type === 'income' ? 'inc' : undefined"
           @click="use(t)"
         >
-          <span class="flex min-w-0 flex-1 flex-col">
-            <b class="truncate text-row font-medium">{{ t.note || t.name }}</b>
-            <span class="truncate text-meta text-muted-foreground">{{ caption(t) }}</span>
-          </span>
-          <span :class="['shrink-0 text-amount font-semibold', TONE[t.type]]">{{
-            t.amount ? formatRupiah(t.amount) : 'Isi nominal'
-          }}</span>
-        </button>
-      </div>
-    </main>
+          <template #icon>
+            <TxMark :tone="categories.tone(t.category_id)" :transfer="t.type === 'transfer'" />
+          </template>
+        </GroupRow>
+      </template>
+    </div>
     <Toaster />
   </div>
 </template>
-
-<style scoped>
-.bm-row {
-  position: relative;
-  transition: background-color 120ms ease;
-}
-.bm-row + .bm-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 64px;
-  right: 0;
-  height: 0.5px;
-  background: var(--sep);
-}
-</style>

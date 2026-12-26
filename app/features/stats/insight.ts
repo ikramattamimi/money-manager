@@ -1,5 +1,5 @@
 import type { Tone } from '@/components/data/tone';
-import { formatRupiah } from '@/lib/format';
+import { formatPlain } from '@/lib/format';
 import { DAYS_SHORT, jakartaParts, MONTHS_SHORT } from '@/lib/time';
 import type { InsightRow } from './api';
 
@@ -43,7 +43,7 @@ export function buildInsights(row: InsightRow | null, ctx: Context): InsightLine
   lines.push({
     kind: 'net',
     tone: net >= 0 ? 'ok' : 'bad',
-    title: `Selisih ${net >= 0 ? '+' : '−'}${formatRupiah(Math.abs(net))}`,
+    title: `Selisih ${net >= 0 ? '+' : '−'}${formatPlain(Math.abs(net))}`,
     detail: row.income
       ? net >= 0
         ? `${pct(net / row.income)} dari pemasukan tersisa`
@@ -64,7 +64,7 @@ export function buildInsights(row: InsightRow | null, ctx: Context): InsightLine
       title: flat
         ? `${subject} sama dengan ${ctx.prevLabel}`
         : `${subject} ${change > 0 ? 'naik' : 'turun'} ${pct(Math.abs(change))} dibanding ${ctx.prevLabel}`,
-      detail: `${ctx.prevLabel} ${formatRupiah(row.prev_expense)} → ${running ? 'sejauh ini ' : ''}${formatRupiah(row.expense)}`,
+      detail: `${ctx.prevLabel} ${formatPlain(row.prev_expense)} → ${running ? 'sejauh ini ' : ''}${formatPlain(row.expense)}`,
     });
   }
 
@@ -81,10 +81,10 @@ export function buildInsights(row: InsightRow | null, ctx: Context): InsightLine
     lines.push({
       kind: 'pace',
       tone: 'neutral',
-      title: `Rata-rata ${formatRupiah(Math.round(perDay))} per hari`,
+      title: `Rata-rata ${formatPlain(Math.round(perDay))} per hari`,
       detail:
         ongoing && elapsed < totalDays
-          ? `Kalau berlanjut, sekitar ${formatRupiah(Math.round(perDay * totalDays))} sampai akhir periode`
+          ? `Kalau berlanjut, sekitar ${formatPlain(Math.round(perDay * totalDays))} sampai akhir periode`
           : `${row.expense_days} dari ${totalDays} hari ada pengeluaran`,
     });
   }
@@ -95,8 +95,8 @@ export function buildInsights(row: InsightRow | null, ctx: Context): InsightLine
       lines.push({
         kind: 'rise',
         tone: 'warn',
-        title: `${ctx.categoryLabel(row.rise_category_id) || 'Satu kategori'} naik ${formatRupiah(diff)}`,
-        detail: `Kenaikan terbesar dibanding ${ctx.prevLabel}: ${formatRupiah(row.rise_prev)} → ${formatRupiah(row.rise_now)}`,
+        title: `${ctx.categoryLabel(row.rise_category_id) || 'Satu kategori'} naik ${formatPlain(diff)}`,
+        detail: `Kenaikan terbesar dibanding ${ctx.prevLabel}: ${formatPlain(row.rise_prev)} → ${formatPlain(row.rise_now)}`,
       });
     }
   }
@@ -106,7 +106,7 @@ export function buildInsights(row: InsightRow | null, ctx: Context): InsightLine
       kind: 'peak',
       tone: 'neutral',
       title: `Hari terbesar: ${dayName(row.peak_day)}`,
-      detail: `${formatRupiah(row.peak_expense)} keluar dalam sehari${
+      detail: `${formatPlain(row.peak_expense)} keluar dalam sehari${
         row.expense ? ` (${pct(row.peak_expense / row.expense)} dari periode ini)` : ''
       }`,
     });

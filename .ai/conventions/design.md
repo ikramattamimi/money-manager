@@ -1,13 +1,10 @@
 # Konvensi Desain
 
 Acuan visual: arah **Topi**, diturunkan dari ikon koin bertopi (kanvas "Desain
-Duitektif", https://claude.ai/artifact/2UvHFfHsMaPZWpkjRDWk3B). Warna, huruf, ikon,
-dan layar Transaksi Harian sudah memakainya; layar lain baru ikut warna dan
-hurufnya. Navigasi, gestur, dan gerak tetap dari mockup iOS di `design/ios/`
+Duitektif", https://claude.ai/artifact/2UvHFfHsMaPZWpkjRDWk3B). Semua layar
+memakainya di HP, tablet, dan desktop. Navigasi, gestur, dan gerak tetap dari mockup iOS di `design/ios/`
 (rencana di `.ai/plans/redesign-ios/`). Token dan komponen ada di `app/`, katalognya di
-`/prototype/ui` dan `/prototype/tokens`. Halaman yang belum digambar ulang
-masih memakai komponen tema lama (`PageHeader`, kaca opnamix) sampai fasenya
-(R3–R7); komponen itu dihapus di R8.
+`/prototype/ui` dan `/prototype/tokens`.
 
 ## Token
 
@@ -23,7 +20,10 @@ teks ≥ 4,5:1 di keduanya. Jangan menulis nilai literal di komponen atau halama
 | Kebutuhan | Pakai |
 |---|---|
 | Latar halaman / kartu / grup | `bg-background` / `bg-card` |
-| Garis pemisah | `var(--sep)` (0,5px, `shadow-[…_var(--sep)]` atau `::before`) |
+| Garis pemisah | `border-sep`, 1px, selebar layar |
+| Isi garis dan batang yang belum terpakai | `bg-track` |
+| Penanda bukti | `--marker` + `--marker-ink`; boros = `--primary` |
+| Sorotan hasil cari / kertas struk / map bukti | `--highlight` / `--paper*` / `--folder*` |
 | Isian chip, segmented, tombol abu / tekan baris | `bg-fill` / `bg-fill-2` / `active:bg-fill-press` |
 | Teks utama / sekunder / meta | `text-foreground` / `text-muted-foreground` / `text-faint` |
 | Placeholder, chevron | `text-ter`, `text-chevron` |
@@ -32,9 +32,10 @@ teks ≥ 4,5:1 di keduanya. Jangan menulis nilai literal di komponen atau halama
 | Latar lembut aksen | `bg-primary-soft` + `text-primary-accent` |
 | Topi / koin | `bg-hat`, `bg-coin` (atau `var(--hat)`, `var(--coin)`) |
 | Pilihan aktif (tab, segmented, chip) | `bg-foreground` + `text-background` |
-| Nominal | Pemasukan `text-inc` dengan tanda "+", pengeluaran `text-exp` (tinta, bukan merah), transfer `text-muted-foreground`. Daftar transaksi tanpa "Rp" (`formatPlain`). Angka sudah `tabular-nums` dari `body` |
+| Nominal | Pemasukan `text-inc` dengan tanda "+", pengeluaran `text-exp` (tinta, bukan merah), transfer `text-muted-foreground`. Di layar tanpa "Rp" (`formatPlain`); toast dan dialog memakai `formatRupiah`. Angka sudah `tabular-nums` dari `body` |
 | Status | `ok` / `warn` / `bad` (+ `-soft`). Kesalahan, hapus, lewat budget, Minggu = `bad`, jangan `exp` |
-| Ikon akun/pengaturan | `ToneIcon` dengan nada. Kategori tidak punya ikon: emojinya ditulis di nama, warnanya hanya untuk grafik. Database: `r1`–`r6`, `neutral` (dipetakan ke biru, oranye, hijau, kuning, merah muda, ungu, abu). Ikon sistem: nama iOS (`blue`, `teal`, `indigo`, …). `solid` = ikon putih di kotak berwarna seperti Pengaturan iOS |
+| Ikon akun/pengaturan | `ToneIcon`: ikon tinta di bulatan `bg-fill`, berwarna hanya untuk `ok`/`warn`/`bad`; `plain` = tanpa bulatan |
+| Kategori | `CatCoin`: koin sewarna kategori dengan titik mata. Tidak punya ikon; emoji ditulis di namanya. Sub-kategori memakai warna induknya. Database: `r1`–`r6`, `neutral` |
 | Papan angka, grid pilihan | `--kb-*` |
 
 Font: **Gabarito** 400–900 di semua perangkat (di-host lewat `@nuxt/fonts`),
@@ -78,15 +79,36 @@ untuk PWA. Karena itu user memilih Terang/Gelap di Gaya & warna (`useAppIcon`),
   lebar wadahnya, bukan lebar layar. Prop `month` menulis bulan di judul hari.
 - Jangan mengulang bentuk (topi, tapak, dll.) sebagai pola: cepat ramai.
 
+## Benda detektif
+
+Satu benda satu arti. Jangan dipakai sebagai hiasan atau untuk arti lain.
+
+| Benda | Arti | Komponen |
+|---|---|---|
+| Topi dan koin | Sisa budget | `HatBrim` |
+| Penanda bukti bernomor | Tanggal yang sudah dicapai uangnya. Kuning di kiri hari ini = hemat, merah di kanan = boros | `BudgetLine` |
+| Kaca pembesar | Memeriksa: donat Statistik, kolom Cari, membaca struk | `Donut`, `pages/search.vue` |
+| Benang merah | Dua hal yang terhubung: transfer, transaksi bertaut, hasil impor yang mirip catatan lama | `TxMark`, `ImportMatchRow` |
+| Map | Bukti struk dan mutasi | `EvidenceFolder`, `ReadingFolder` |
+| Lubang kunci | Kunci PIN | `LockScreen` |
+
+`BudgetLine` menerima `SlotTimeline` dari `features/budgets/timeline.ts`, yang juga
+menyusun kalimatnya (`budgetSummary`, `reachedText`). Tabel budget di layar lebar
+memakai `:tick="false"` dan menggambar satu garis hari ini untuk semua baris.
+
 ## Komponen iOS (`app/components/ios/`)
 
 | Komponen | Mockup | Catatan |
 |---|---|---|
-| `NavBar` | `.nav`/`.navrow` | `back` = label tombol kembali; slot `#right`, slot default untuk baris kedua (bulan, `SubTabs`); `large` untuk judul 34px |
+| `NavBar` | `.nav`/`.navrow` | 46px HP, 56px tablet, 64px desktop. `back` = nama layar sebelumnya; slot `#title` (judul dengan koin), `#center` (navigasi bulan), `#tabs` (`SubTabs`, di dalam bar mulai 1024px), `#aside` (navigasi bulan halaman rincian, baris kedua di HP), `#right`, default = baris di bawah bar |
+| `StepNav` | | "‹ Desember 2026 ›" untuk rincian; `MonthNav` untuk yang punya lembar pemilih |
 | `IconButton` | `.ib` | 44px, `accent` untuk aksi utama bar, `label` wajib |
 | `SubTabs` | `.subtabs` | Harian/Kalender/…, pil tinta, tanpa animasi |
 | `SummaryStrip` | `.strip` | 3 kolom dengan nada `inc`/`exp` |
-| `GroupedList` + `GroupRow` | `.grp`/`.row`/`.sh` | Kartu selebar header, sudut lurus, judul sejajar isi (16px). Baris jadi tautan (`to`), tombol (`@click`), atau div. Slot `#icon`, `#value`, `#end` (saklar) |
+| `SectionHeader`, `GroupedList` + `GroupRow` | `.grp`/`.row`/`.sh` | Judul bagian, lalu baris ≥ 54px dengan garis selebar layar (`bare` = tanpa garis). Baris jadi tautan (`to`), tombol (`@click`), atau div. Slot `#icon`, `#value`, `#end` (saklar) |
+| `FormGroup` + `FieldRow` (`data/`) | | Isian form: baris melebar ke tepi, tanpa kotak, di halaman maupun dialog. Kelas isian di `data/field.ts`, minimal 16px supaya iPhone tidak memperbesar halaman |
+| `SettingsPage`, `MoreMenu` (`layout/`) | | Halaman pengaturan. Mulai 768px menu Lainnya menetap di kiri dan isi di kanan |
+| `SaveBar` (`data/`) | | Bilah simpan melayang untuk impor dan pilih banyak |
 | `Segmented`, `Chip`, `IosButton`, `IosSwitch`, `EmptyCard` | `.seg`, `.chip`, `.btn`, `.sw`, `.empty` | Bulat penuh. `Segmented` `quiet` = pil terang untuk pilihan sampingan |
 | `IosSheet` | `.sheet` | Lembar melayang, tarik turun dengan momentum |
 | `Dock` | `.dock` | Panel bawah gaya keyboard untuk papan angka/grid |
@@ -112,11 +134,15 @@ form solid. `prefers-reduced-transparency` → solid. Kaca opnamix (`bg-glass*`,
 
 - Breakpoint di `useBreakpoint()` dan Tailwind `md`/`lg`/`xl` (768/1024/1180).
 - Halaman digulir oleh window. Konten maks 1120px di tengah (`AppShell`).
-- Setiap halaman diawali `PageHeader`. Bar judul ringkas muncul otomatis saat
-  pita tergulir keluar; isi `summary` dengan angka terpenting halaman.
-- Kartu dan daftar di halaman selalu **selebar header dengan sudut lurus**, termasuk
-  `EmptyCard` dan grup form di `FormPage`. Sudut bulat hanya di lapisan melayang
-  (lembar, dialog, bilah kaca).
+- Setiap halaman diawali `NavBar` di dalam pembungkus `page-bleed` (isi selebar
+  layar, tanpa padding `AppShell`). Isi sejajar di 18px (HP) dan 36px (layar lebar).
+- Daftar dan bagian selebar layar, dipisah garis. Sudut bulat hanya di lapisan
+  melayang (lembar, dialog, dock, bilah kaca) dan isian (chip, baris terpilih).
+- **Layar lebar memakai dua kolom** lewat `SplitPane`: ringkasan atau daftar di kiri,
+  rincian di kanan, satu garis di antaranya. `from="lg"` kalau kolomnya baru muat di
+  1024px, `full` kalau langsung di bawah bar halaman.
+- Nominal besar mengecil sendiri dengan `fitText` + `useElementWidth`; uji dengan
+  nominal 10 angka di layar 360px.
 - Target sentuh ≥ 44px di HP (tombol `size="touch"`), input 16px.
 
 ## Form

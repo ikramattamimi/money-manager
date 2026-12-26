@@ -1,29 +1,30 @@
 <script setup lang="ts">
-import { ChevronRight, PiggyBank, TriangleAlert } from '@lucide/vue';
+import { ChevronDown, Layers } from '@lucide/vue';
+import HatBrim from '@/components/base/HatBrim.vue';
+import BudgetLine from '@/components/charts/BudgetLine.vue';
+import CatCoin from '@/components/data/CatCoin.vue';
 import ToneIcon from '@/components/data/ToneIcon.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
+import GroupRow from '@/components/ios/GroupRow.vue';
 import IosButton from '@/components/ios/IosButton.vue';
+import SectionHeader from '@/components/ios/SectionHeader.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
-import {
-  BUDGET_WORDS,
-  slotLabel,
-  slotProgress,
-  slotQuery,
-  type BudgetSlot,
-} from '@/features/budgets/period';
-import { budgetTotal } from '@/features/budgets/pace';
+import { budgetTotal, paceDays, paceLabel } from '@/features/budgets/pace';
+import { BUDGET_WORDS, slotLabel, slotQuery, type BudgetSlot } from '@/features/budgets/period';
+import { budgetSummary, slotTimeline } from '@/features/budgets/timeline';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
-import { formatRupiah } from '@/lib/format';
+import { useCategories } from '@/features/categories/useCategories';
+import { fitText } from '@/lib/fitText';
+import { formatPlain } from '@/lib/format';
+import BudgetRow from './BudgetRow.vue';
 
-// Tab Budget di Statistik (mockup stats-budget): kartu "Sisa (mingguan/bulanan/tahunan)" +
-// Atur budget, lalu baris per budget (nama, nominal, bar persen, terpakai,
-// sisa); merah kalau lewat. "Lainnya" = pengeluaran di luar kategori yang
-// punya budget. Jenis budget mengikuti jenis periode Statistik.
-// Periode yang sedang berjalan: garis tegak di tiap bar menandai kemajuan
-// periode sampai hari ini (hari ke-n dari seluruh hari), dengan penanda
-// "Hari ini" di atas bar pertama. Di atas daftar, kartu "Melebihi budget"
-// mendaftar kategori yang sudah lewat budgetnya, terbesar dulu (budget total tidak ikut). Bar yang sudah melewati garis = lebih
-// cepat dari laju hari.
+// Tab Budget di Statistik: sisa periode ini dengan koin bertopi, lajunya dalam
+// hari, lalu garis periode dengan penanda bukti di tanggal yang sudah dicapai
+// uangnya. HP: satu garis besar untuk semuanya dan daftar per kategori; dari
+// 768px tabel dengan satu garis "hari ini" menembus semua baris.
+// "Lewat budget" mendaftar kategori yang sudah lewat, terbesar dulu. "Lainnya" =
+// pengeluaran di luar kategori yang punya budget. Jenis budget mengikuti jenis
+// periode Statistik.
 const props = defineProps<{
   budgetSlot: BudgetSlot;
   /** Total pengeluaran periode itu (untuk baris Lainnya); null = tidak diketahui */
@@ -31,319 +32,301 @@ const props = defineProps<{
 }>();
 
 const { canEdit, monthStartDay } = useActiveBook();
+const { md } = useBreakpoint();
+const categories = useCategories();
 const slot = computed(() => props.budgetSlot);
 const words = computed(() => BUDGET_WORDS[slot.value.period]);
 const { query, views } = useBudgetStatus(slot);
 
-const range = computed(() => slotLabel(slot.value, monthStartDay.value));
-const total = computed(() => views.value.find((v) => !v.category_id) ?? null);
+const time = computed(() => slotTimeline(slot.value, monthStartDay.value));
+const total = computed(() => budgetTotal(views.value));
+const summary = computed(() =>
+  total.value
+    ? budgetSummary(total.value, time.value, {
+        unit: words.value.unit,
+        label: slotLabel(slot.value, monthStartDay.value),
+      })
+    : null,
+);
+const over = computed(() => (total.value?.remaining ?? 0) < 0);
+const hero = computed(() => formatPlain(Math.abs(total.value?.remaining ?? 0)));
+const visible = computed(() =>
+  total.value?.limit ? Math.max(0, total.value.remaining / total.value.limit) : 0,
+);
+
 const perCategory = computed(() => views.value.filter((v) => v.category_id));
-const sum = computed(() => budgetTotal(views.value));
-const remaining = computed(() => sum.value?.remaining ?? 0);
 const other = computed(() => {
   if (props.expenseTotal === null || !perCategory.value.length) return null;
-  const covered = perCategory.value.reduce((s, v) => s + v.spent, 0);
-  return Math.max(0, props.expenseTotal - covered);
+  return Math.max(0, props.expenseTotal - perCategory.value.reduce((s, v) => s + v.spent, 0));
 });
+const href = (key: string) => `/stats/budget/${key}?${slotQuery(slot.value)}`;
+const settings = computed(() => `/stats/budget?${slotQuery(slot.value)}`);
 
-/** Kemajuan periode (0–100) sampai hari ini; null kalau periode ini bukan yang sedang berjalan */
-const todayPct = computed(() => slotProgress(slot.value, monthStartDay.value));
-
-/** Kategori yang budgetnya sudah terlampaui, selisih terbesar dulu; ketuk = rincian */
+/** Kategori yang budgetnya sudah terlampaui, selisih terbesar dulu */
 const overRows = computed(() =>
-  views.value
-    .filter((b) => !!b.category_id && b.remaining < 0)
-    .map((b) => ({
-      key: b.category_id ?? 'total',
-      label: b.label,
-      over: -b.remaining,
-      overText: formatRupiah(-b.remaining),
-      detail: `${formatRupiah(b.spent)} dari ${formatRupiah(b.limit)}`,
-    }))
-    .sort((a, b) => b.over - a.over),
+  perCategory.value.filter((b) => b.remaining < 0).sort((a, b) => a.remaining - b.remaining),
 );
-
-// Daftar kategori yang melebihi budget: tertutup sampai diketuk
 const overOpen = ref(false);
-/** Total budget berdiri sendiri di atas, lalu kategori (seperti Realbyte) */
-const groups = computed(() => {
-  const total = rows.value.filter((b) => b.key === 'total');
-  const cats = rows.value.filter((b) => b.key !== 'total');
-  return [total, cats].filter((g) => g.length);
-});
-/** Indeks kelompok kategori: kartu Melebihi budget diselipkan tepat sebelumnya */
-const catGroup = computed(() => (rows.value.some((b) => b.key === 'total') ? 1 : 0));
-/** Sisa seharusnya: jumlah sisa kategori yang belum melebihi budget (kelebihan tidak mengurangi) */
+const overTotal = computed(() => overRows.value.reduce((s, o) => s - o.remaining, 0));
+/** Sisa kalau tidak ada yang lewat: jumlah sisa kategori yang masih punya sisa */
 const remainingIfOk = computed(() =>
-  formatRupiah(perCategory.value.reduce((s, v) => s + Math.max(0, v.remaining), 0)),
+  perCategory.value.reduce((s, v) => s + Math.max(0, v.remaining), 0),
 );
-/** Jumlah selisih semua kategori yang melebihi budget */
-const overTotal = computed(() => formatRupiah(overRows.value.reduce((s, o) => s + o.over, 0)));
-
-/**
- * Budget total. Belum diatur = jumlah semua budget kategori, sama dengan
- * angka Sisa di atas, supaya barisnya tetap tampil.
- */
-const totalRow = computed(() => {
-  if (total.value) return total.value;
-  if (!sum.value) return null;
-  const { limit, spent } = sum.value;
-  return {
-    category_id: null,
-    label: 'Semua pengeluaran',
-    ...sum.value,
-    ratio: limit ? spent / limit : 0,
-  };
-});
 
 const rows = computed(() =>
-  [...(totalRow.value ? [totalRow.value] : []), ...perCategory.value].map((b) => {
-    const pct = Math.round(b.ratio * 100);
+  perCategory.value.map((b) => {
+    const pace = time.value.running ? paceDays(b, time.value.today, time.value.days) : null;
     return {
-      key: b.category_id ?? 'total',
+      key: b.category_id,
       label: b.label,
-      budget: formatRupiah(b.limit),
-      width: Math.min(100, b.ratio * 100),
-      pct: `${pct}%`,
-      // Teks persen putih di atas bar yang sudah melewatinya
-      pctOnBar: pct >= 85,
+      limit: b.limit,
+      spent: b.spent,
+      tone: categories.tone(categories.byId.value.get(b.category_id)?.parent_id ?? b.category_id),
+      status: pace === null ? '' : pace ? paceLabel(pace) : 'pas',
+      bad: (pace ?? 0) < 0,
+      value: `${b.remaining < 0 ? 'lewat' : 'sisa'} ${formatPlain(Math.abs(b.remaining))}`,
       over: b.remaining < 0,
-      spent: formatRupiah(b.spent),
-      left: formatRupiah(b.remaining),
     };
   }),
+);
+
+// Letak topi di kepala: koin penuh tidak menyentuh garis periode di bawahnya
+const PHONE = { height: 210, right: 76, y: 74, size: 96, brim: 13 };
+const WIDE = { height: 290, right: 160, y: 122, size: 136, brim: 14 };
+const box = computed(() => (md.value ? WIDE : PHONE));
+const root = ref<HTMLElement>();
+const width = useElementWidth(root, 390);
+const heroSize = computed(() =>
+  md.value
+    ? fitText(hero.value, width.value - 330, 62, 36)
+    : fitText(hero.value, width.value - 166, 47, 26),
 );
 </script>
 
 <template>
-  <div>
-    <div class="bg-card pb-0.5 pt-2.5 text-center text-label font-semibold tracking-[-0.01em]">
-      {{ range }}
-    </div>
-    <EmptyCard
-      v-if="!query.isPending.value && !views.length"
-      :title="`Belum ada budget ${words.adj}`"
-      :description="`Atur budget total atau per kategori. Budget berlaku terus ke ${words.unit} berikutnya sampai diubah.`"
-    >
-      <IosButton v-if="canEdit" variant="soft" :to="`/stats/budget?${slotQuery(slot)}`"
-        >Atur budget</IosButton
-      >
-    </EmptyCard>
-    <!-- Data periode sebelumnya sambil menunggu: redup, sama seperti donat dan Ringkasan -->
-    <div
-      v-else
-      :class="['transition-opacity duration-200', query.isPlaceholderData.value && 'opacity-60']"
-    >
+  <EmptyCard
+    v-if="!query.isPending.value && !views.length"
+    :title="`Belum ada budget ${words.adj}`"
+    :description="`Atur budget total atau per kategori. Budget berlaku terus ke ${words.unit} berikutnya sampai diubah.`"
+  >
+    <IosButton v-if="canEdit" variant="soft" :to="settings">Atur budget</IosButton>
+  </EmptyCard>
+  <!-- Data periode sebelumnya sambil menunggu: redup, sama seperti donat -->
+  <div
+    v-else-if="total && summary"
+    :class="['transition-opacity duration-200', query.isPlaceholderData.value && 'opacity-60']"
+  >
+    <div ref="root" class="relative h-[176px] md:h-[236px]">
+      <HatBrim v-bind="box" :width="width" :visible="visible" />
+      <div class="absolute left-[18px] top-1 md:left-9 md:top-3.5">
+        <p class="m-0 text-body text-muted-foreground md:text-bar">{{ summary.caption }}</p>
+        <p
+          :class="['m-0 font-extrabold leading-[1.1] tracking-[-0.03em]', over && 'text-bad']"
+          :style="{ fontSize: `${heroSize}px` }"
+        >
+          {{ hero }}
+        </p>
+      </div>
       <div
-        class="flex items-end gap-3 bg-card px-4 pb-3.5 pt-4 shadow-[inset_0_-0.5px_0_var(--sep)]"
+        class="absolute left-[18px] top-[114px] flex items-center gap-7 md:left-9 md:top-[160px]"
       >
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <small class="text-note text-muted-foreground">Sisa ({{ words.adj }})</small>
+        <div>
+          <p
+            :class="[
+              'm-0 text-2xl font-extrabold leading-[1.15] tracking-[-0.01em] md:text-[27px]',
+              summary.bad && 'text-bad',
+            ]"
+          >
+            {{ summary.headline }}
+          </p>
+          <p class="m-0 mt-0.5 text-body text-muted-foreground md:text-row">{{ summary.detail }}</p>
+        </div>
+        <IosButton v-if="canEdit && md" variant="soft" :to="settings">Atur budget</IosButton>
+      </div>
+    </div>
+
+    <!-- HP: satu garis besar, lalu daftar kategori -->
+    <template v-if="!md">
+      <NuxtLink
+        :to="href('total')"
+        class="block px-[18px] pb-2 active:opacity-60"
+        aria-label="Rincian semua pengeluaran"
+      >
+        <BudgetLine :amounts="total" :time="time" :marker="40" :bar="7" labels />
+      </NuxtLink>
+      <div v-if="overRows.length" class="border-t border-sep">
+        <button
+          type="button"
+          :aria-expanded="overOpen"
+          class="flex min-h-[52px] w-full items-center gap-2 px-[18px] text-left active:bg-fill-press"
+          @click="overOpen = !overOpen"
+        >
+          <span class="min-w-0 flex-1 truncate text-bar font-semibold"
+            >{{ overRows.length }} kategori lewat budget</span
+          >
+          <b class="shrink-0 text-lg font-bold tracking-[-0.01em] text-bad">{{
+            formatPlain(overTotal)
+          }}</b>
+          <ChevronDown
+            :class="['chev size-[18px] shrink-0 text-muted-foreground', overOpen && 'rotate-180']"
+            stroke-width="2.4"
+            aria-hidden="true"
+          />
+        </button>
+        <div v-if="overOpen" class="mx-3 mb-3 rounded-[18px] bg-fill px-3.5 py-1.5">
+          <NuxtLink
+            v-for="o in overRows"
+            :key="o.category_id"
+            :to="href(o.category_id)"
+            class="flex min-h-[42px] items-center gap-3 text-row active:opacity-60"
+          >
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ o.label }}</span>
+            <b class="shrink-0 font-bold text-bad">{{ formatPlain(-o.remaining) }}</b>
+          </NuxtLink>
+          <p class="m-0 border-t border-sep py-2 text-label text-muted-foreground">
+            Tanpa kelebihan ini masih ada sisa {{ formatPlain(remainingIfOk) }}.
+          </p>
+        </div>
+      </div>
+      <div class="border-t border-sep">
+        <SectionHeader label="Per kategori">
+          <template v-if="canEdit" #aside>
+            <NuxtLink
+              :to="settings"
+              class="relative text-body font-bold text-foreground after:absolute after:-inset-3"
+              >Atur</NuxtLink
+            >
+          </template>
+        </SectionHeader>
+        <BudgetRow
+          v-for="b in rows"
+          :key="b.key"
+          :label="b.label"
+          :limit="b.limit"
+          :spent="b.spent"
+          :time="time"
+          :to="href(b.key)"
+        />
+        <p v-if="!rows.length" class="m-0 px-[18px] py-2 text-body text-muted-foreground">
+          Belum ada budget per kategori.
+        </p>
+      </div>
+    </template>
+
+    <!-- Tablet dan desktop: tabel, satu garis hari ini untuk semua baris -->
+    <div v-else class="relative border-t border-sep">
+      <div v-if="time.running" class="budget-cols absolute inset-x-0 bottom-0 top-[88px]">
+        <span />
+        <span class="relative mx-4 self-stretch"
+          ><i
+            class="absolute inset-y-0 w-[1.5px] -translate-x-1/2 bg-track"
+            :style="{ left: `${(time.today / time.days) * 100}%` }"
+        /></span>
+      </div>
+      <NuxtLink :to="href('total')" class="budget-cols budget-row min-h-24">
+        <span>
+          <b class="block text-[21px] font-extrabold leading-tight">Semua</b>
+          <small
+            :class="['text-label', summary.bad ? 'font-bold text-bad' : 'text-muted-foreground']"
+            >{{ time.running ? summary.headline.toLowerCase() : '' }}</small
+          >
+        </span>
+        <BudgetLine class="mx-4" :amounts="total" :time="time" :marker="44" :bar="8" labels />
+        <span class="text-right">
+          <b class="block text-[21px] font-bold leading-snug tracking-[-0.01em]">{{
+            formatPlain(total.spent)
+          }}</b>
+          <small class="text-label text-muted-foreground"
+            >dari {{ formatPlain(total.limit) }}</small
+          >
+        </span>
+      </NuxtLink>
+      <NuxtLink
+        v-for="b in rows"
+        :key="b.key"
+        :to="href(b.key)"
+        class="budget-cols budget-row min-h-[84px]"
+      >
+        <span class="flex min-w-0 items-center gap-3">
+          <CatCoin :tone="b.tone" />
+          <span class="min-w-0">
+            <b class="block truncate text-lg font-semibold leading-tight">{{ b.label }}</b>
+            <small
+              :class="['text-label', b.bad ? 'font-bold text-bad' : 'text-muted-foreground']"
+              >{{ b.status }}</small
+            >
+          </span>
+        </span>
+        <BudgetLine
+          class="relative mx-4 -mt-2"
+          :amounts="b"
+          :time="time"
+          :marker="36"
+          :bar="6"
+          :tick="false"
+        />
+        <span class="text-right">
           <b
             :class="[
-              'text-[32px] font-bold leading-[1.1] tracking-[-0.035em]',
-              remaining < 0 && 'text-bad',
+              'block text-[19px] font-bold leading-snug tracking-[-0.01em]',
+              b.over && 'text-bad',
             ]"
-            >{{ formatRupiah(remaining) }}</b
+            >{{ b.value }}</b
           >
-          <small v-if="overRows.length" class="text-note text-muted-foreground">
-            Seharusnya <b class="font-semibold text-inc">{{ remainingIfOk }}</b> jika tidak melebihi
-          </small>
-        </div>
-        <NuxtLink
-          :to="`/stats/budget?${slotQuery(slot)}`"
-          class="budget-set mb-1 inline-flex h-[38px] items-center gap-1 rounded-[10px] bg-fill pl-3.5 pr-2.5 text-label font-semibold active:scale-[0.96]"
-        >
-          Atur budget<ChevronRight class="size-3.5" stroke-width="2.6" aria-hidden="true" />
-        </NuxtLink>
-      </div>
-      <!-- Total budget di bawah Sisa, terpisah dari daftar kategori -->
-      <template v-for="(g, gi) in groups" :key="gi">
-        <!-- Melebihi budget -->
-        <div
-          v-if="overRows.length && gi === catGroup"
-          class="mt-2.5 bg-card"
-          role="region"
-          aria-label="Melebihi budget"
-        >
-          <button
-            type="button"
-            :aria-expanded="overOpen"
-            class="over-head flex min-h-11 w-full items-center gap-1.5 px-4 py-2.5 text-left text-note font-semibold text-bad active:bg-fill-press"
-            @click="overOpen = !overOpen"
-          >
-            <TriangleAlert class="size-3.5 shrink-0" stroke-width="2.6" aria-hidden="true" />
-            <span class="min-w-0 flex-1 truncate">
-              Melebihi budget · {{ overRows.length }} kategori
-            </span>
-            <span class="shrink-0">{{ overTotal }}</span>
-            <ChevronRight
-              :class="['over-chevron size-3.5 shrink-0', overOpen && 'rotate-90']"
-              stroke-width="3"
-              aria-hidden="true"
-            />
-          </button>
-          <NuxtLink
-            v-for="o in overOpen ? overRows : []"
-            :key="o.key"
-            :to="`/stats/budget/${o.key}?${slotQuery(slot)}`"
-            class="over-row flex min-h-12 items-center gap-3 px-4 py-2 active:bg-fill-press"
-          >
-            <span class="flex min-w-0 flex-1 flex-col">
-              <b class="truncate text-label font-medium">{{ o.label }}</b>
-              <span class="truncate text-meta text-muted-foreground">{{ o.detail }}</span>
-            </span>
-            <b class="shrink-0 text-amount font-semibold text-bad">+{{ o.overText }}</b>
-            <ChevronRight
-              class="-ml-1 size-4 shrink-0 text-chevron"
-              stroke-width="2.6"
-              aria-hidden="true"
-            />
-          </NuxtLink>
-        </div>
-        <div :class="['bg-card', gi > 0 && 'mt-2.5']">
-          <!-- Penanda hari ini sejajar dengan kolom bar -->
-          <div
-            v-if="todayPct !== null && gi === 0"
-            class="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] gap-3.5 px-4 pt-3"
-            aria-hidden="true"
-          >
-            <span />
-            <span class="relative h-[22px]">
-              <span
-                class="today-tag absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-fill-2 px-2.5 py-[3px] text-2xs font-semibold text-muted-foreground"
-                :style="{ left: `${todayPct}%` }"
-                >Hari ini</span
-              >
-            </span>
-          </div>
-          <NuxtLink
-            v-for="b in g"
-            :key="b.key"
-            :to="`/stats/budget/${b.key}?${slotQuery(slot)}`"
-            :class="[
-              'budget-row grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] items-center gap-3.5 px-4 py-3 active:bg-fill-press',
-            ]"
-          >
-            <span class="flex min-w-0 flex-col gap-1">
-              <span class="flex items-center gap-1.5 truncate text-note text-muted-foreground">
-                <ToneIcon v-if="b.key === 'total'" :icon="PiggyBank" tone="primary" size="xs" />{{
-                  b.label
-                }}
-              </span>
-              <b class="whitespace-nowrap text-amount font-semibold tracking-[-0.01em]">{{
-                b.budget
-              }}</b>
-            </span>
-            <span class="flex min-w-0 flex-col gap-[5px]">
-              <span
-                class="relative h-[26px] overflow-hidden rounded-[7px] bg-fill-2"
-                role="meter"
-                :aria-label="`${b.label}: ${b.pct} terpakai`"
-                :aria-valuenow="Math.round(b.width)"
-                aria-valuemin="0"
-                aria-valuemax="100"
-              >
-                <i
-                  :class="[
-                    'budget-fill absolute inset-0',
-                    b.over ? 'bg-[var(--tone-red)]' : 'bg-[var(--tone-blue)]',
-                  ]"
-                  :style="{ '--w': `${b.width}%` }"
-                />
-                <i
-                  v-if="todayPct !== null"
-                  class="today-line absolute inset-y-0 w-px -translate-x-1/2"
-                  :style="{ left: `${todayPct}%` }"
-                  aria-hidden="true"
-                />
-                <em
-                  :class="[
-                    'absolute right-2 top-1/2 -translate-y-1/2 text-label font-semibold not-italic',
-                    b.pctOnBar ? 'text-white' : 'text-foreground',
-                  ]"
-                  >{{ b.pct }}</em
-                >
-              </span>
-              <span class="flex justify-between gap-2 whitespace-nowrap text-label font-medium">
-                <span :class="b.over ? 'text-bad' : 'text-muted-foreground'">{{ b.spent }}</span>
-                <span>{{ b.left }}</span>
-              </span>
-            </span>
-          </NuxtLink>
-          <NuxtLink
-            v-if="other !== null && gi === groups.length - 1"
-            :to="`/stats/budget/other?${slotQuery(slot)}`"
-            class="budget-row grid grid-cols-[minmax(0,40%)_minmax(0,1fr)_auto] items-center gap-x-2 px-4 py-3 active:bg-fill-press"
-          >
-            <b class="text-label font-medium">Lainnya</b>
-            <span
-              class="flex justify-between gap-2 whitespace-nowrap pl-1.5 text-label font-medium"
-            >
-              <span class="text-muted-foreground">Tanpa budget</span>
-              <span>{{ formatRupiah(other) }}</span>
-            </span>
-            <ChevronRight class="-ml-2 size-4 text-chevron" stroke-width="2.6" aria-hidden="true" />
-          </NuxtLink>
-        </div>
-      </template>
+          <small class="text-label text-muted-foreground">dari {{ formatPlain(b.limit) }}</small>
+        </span>
+      </NuxtLink>
     </div>
+
+    <div v-if="other !== null" class="border-t border-sep bg-background md:px-[18px]">
+      <GroupRow
+        title="Lainnya"
+        subtitle="Kategori tanpa budget"
+        :value="formatPlain(other)"
+        strong
+        chevron
+        :to="href('other')"
+        class="relative md:min-h-[68px]!"
+      >
+        <template v-if="md" #icon><ToneIcon :icon="Layers" size="sm" /></template>
+      </GroupRow>
+    </div>
+    <p v-if="md && overRows.length" class="m-0 px-9 py-3 text-body text-muted-foreground">
+      {{ overRows.length }} kategori lewat budget, jumlahnya
+      <b class="font-bold text-bad">{{ formatPlain(overTotal) }}</b
+      >. Tanpa kelebihan ini masih ada sisa {{ formatPlain(remainingIfOk) }}.
+    </p>
   </div>
 </template>
 
 <style scoped>
-.budget-set {
-  transition: transform 140ms var(--ease-out);
+.budget-cols {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 150px;
+  align-items: center;
+  padding-inline: 36px;
 }
-/* Isi bar selebar penuh lalu dipotong (bukan scaleX supaya sudut 7px tidak
-   gepeng). Hanya bergerak saat nilai berganti, mis. data bulan baru tiba;
-   Reduce Motion: langsung ke nilai baru seperti grafik tren. */
-.budget-fill {
-  clip-path: inset(0 calc(100% - var(--w)) 0 0 round 7px);
-  transition: clip-path 300ms var(--ease-out);
-}
-@media (prefers-reduced-motion: reduce) {
-  .budget-fill {
-    transition: none;
+@media (min-width: 1024px) {
+  .budget-cols {
+    grid-template-columns: 230px minmax(0, 1fr) 180px;
   }
-}
-/* Garis hari ini: abu semi-transparan, terbaca di atas bar biru maupun merah */
-.today-line {
-  background: color-mix(in srgb, var(--muted-foreground, #888) 85%, transparent);
-}
-.today-tag::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  margin-left: -4px;
-  border: 4px solid transparent;
-  border-top-color: var(--fill-2);
-  border-bottom: 0;
 }
 .budget-row {
   position: relative;
   transition: background-color 120ms ease;
 }
-.over-row,
-.over-head {
-  transition: background-color 120ms ease;
+.budget-row + .budget-row {
+  border-top: 1px solid var(--sep);
 }
-.over-chevron {
+.budget-row:active {
+  background: var(--fill-press);
+}
+.chev {
   transition: transform 200ms var(--ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
-  .over-chevron {
+  .chev {
     transition: none;
   }
-}
-.budget-row + .budget-row::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 0;
-  height: 0.5px;
-  background: var(--sep);
 }
 </style>

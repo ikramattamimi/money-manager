@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { PiggyBank } from '@lucide/vue';
-import Toaster from '@/components/base/Toaster.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import Dock from '@/components/ios/Dock.vue';
-import IosAlert from '@/components/ios/IosAlert.vue';
+import GroupRow from '@/components/ios/GroupRow.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
 import IosSwitch from '@/components/ios/IosSwitch.vue';
 import MonthPickerSheet from '@/components/ios/MonthPickerSheet.vue';
 import SummaryStrip from '@/components/ios/SummaryStrip.vue';
+import FormPage from '@/components/layout/FormPage.vue';
 import Keypad from '@/components/money/Keypad.vue';
+import { dailyShare } from '@/features/budgets/pace';
 import {
   BUDGET_WORDS,
   shiftSlot,
@@ -17,6 +16,7 @@ import {
   slotOn,
   type BudgetSlot,
 } from '@/features/budgets/period';
+import { slotTimeline } from '@/features/budgets/timeline';
 import { useBudgetSlot } from '@/features/budgets/useBudgetSlot';
 import { useBudgetMutations, useBudgetStatus } from '@/features/budgets/useBudgets';
 import { useCategories } from '@/features/categories/useCategories';
@@ -29,10 +29,11 @@ import {
   press,
   type CalcKey,
 } from '@/features/transactions/calculator';
-import { formatRupiah } from '@/lib/format';
+import { fitText } from '@/lib/fitText';
+import { formatPlain } from '@/lib/format';
 
-// Isi nominal budget (mockup budget-amount + budget-detail): halaman penuh
-// dengan papan angka berkalkulator. Terpakai dan sisa periode ini di atas.
+// Isi nominal budget: halaman form dengan papan angka berkalkulator dan jatah
+// hariannya langsung di bawah nominal. Terpakai dan sisa periode ini di atas.
 // /stats/budget/total/edit atau /stats/budget/<id kategori>/edit,
 // ?period=weekly&start=2026-12-21. Nominal baru berlaku mulai periode itu;
 // hapus = semua periode sejenis (dialog).
@@ -127,6 +128,12 @@ onMounted(() => window.addEventListener('keydown', onKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
 const startLabel = computed(() => slotBounds(startSlot.value, monthStartDay.value).label);
+const share = computed(() =>
+  dailyShare(amount.value, slotTimeline(startSlot.value, monthStartDay.value).days),
+);
+const root = ref<HTMLElement>();
+const width = useElementWidth(root, 354);
+const size = computed(() => fitText(formatPlain(amount.value), width.value - 12, 47, 28));
 
 function save() {
   if (amount.value <= 0) return;
@@ -161,97 +168,84 @@ async function remove() {
 </script>
 
 <template>
-  <div data-page-stage class="flex min-h-dvh flex-col bg-background">
-    <header
-      class="sticky top-0 z-30 bg-card pt-[env(safe-area-inset-top,0px)] shadow-[0_0.5px_0_var(--sep)]"
-    >
-      <div class="grid h-11 grid-cols-[1fr_auto_1fr] items-center px-1">
-        <button
-          type="button"
-          class="h-11 justify-self-start px-3 text-bar text-primary-accent active:opacity-50"
-          @click="back"
-        >
-          Batal
-        </button>
-        <h1
-          class="m-0 flex items-center gap-1.5 truncate text-bar font-semibold tracking-[-0.02em]"
-        >
-          <ToneIcon v-if="!categoryId" :icon="PiggyBank" tone="primary" size="xs" />{{ title }}
-        </h1>
-        <span />
-      </div>
-    </header>
+  <FormPage :title="title" title-id="budget-title" @back="back">
+    <template #action>
+      <button
+        type="button"
+        :disabled="amount <= 0"
+        class="h-11 px-[18px] text-bar font-bold active:opacity-50 disabled:opacity-40"
+        @click="save"
+      >
+        Simpan
+      </button>
+    </template>
 
     <SummaryStrip
       v-if="budget"
+      class="-mx-3.5 -mt-3"
       :items="[
-        { label: 'Budget', value: formatRupiah(budget.limit) },
-        { label: 'Terpakai', value: formatRupiah(budget.spent), tone: 'exp' },
+        { label: 'Budget', value: formatPlain(budget.limit) },
+        { label: 'Terpakai', value: formatPlain(budget.spent) },
         {
           label: 'Sisa',
-          value: formatRupiah(budget.remaining),
-          tone: budget.remaining < 0 ? 'exp' : undefined,
+          value: formatPlain(budget.remaining),
+          tone: budget.remaining < 0 ? 'bad' : undefined,
         },
       ]"
     />
 
-    <main :class="['mx-auto w-full max-w-[560px] flex-1', keypad && 'pb-[360px]']">
+    <div ref="root" :class="['-mx-3.5', keypad && 'pb-[380px]']">
       <button
         type="button"
         :aria-expanded="keypad"
-        class="flex w-full flex-col items-center gap-1 bg-card px-5 pb-4 pt-6"
+        :aria-label="`Nominal budget ${formatPlain(amount)}, ubah`"
+        class="block w-full px-[18px] pb-4 pt-4 text-left"
         @click="keypad = true"
       >
-        <span class="text-note text-muted-foreground"
-          >Batas per {{ words.unit }} mulai {{ startLabel }}</span
+        <span class="flex justify-between gap-3 text-body text-muted-foreground"
+          >Batas per {{ words.unit }}<span v-if="keypad" class="truncate">{{ expr }}</span></span
         >
-        <span class="min-h-[17px] text-note text-muted-foreground">{{ keypad ? expr : '' }}</span>
-        <span class="flex items-center text-[32px] font-bold tracking-[-0.03em]">
-          {{ formatRupiah(amount) }}
+        <span
+          class="flex items-center font-extrabold leading-[1.15] tracking-[-0.03em]"
+          :style="{ fontSize: `${size}px` }"
+        >
+          {{ formatPlain(amount) }}
           <span v-if="keypad" class="budget-caret" aria-hidden="true" />
         </span>
+        <span class="mt-1 block text-row text-muted-foreground"
+          >Jatah <b class="font-bold text-foreground">{{ formatPlain(share) }}</b> per hari</span
+        >
       </button>
 
-      <div class="mt-3.5 overflow-hidden bg-card">
-        <button
-          type="button"
-          class="flex min-h-12 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
+      <div class="border-t border-sep">
+        <GroupRow
+          title="Berlaku mulai"
+          subtitle="Sebelumnya tetap nominal lama"
+          class="min-h-[62px]!"
+          chevron
           @click="startOpen = true"
         >
-          <span class="flex min-w-0 flex-1 flex-col">
-            <b class="text-label font-medium">Berlaku mulai</b>
-            <span class="text-note text-muted-foreground"
-              >{{ words.Unit }} sebelum ini tetap memakai nominal lama</span
-            >
-          </span>
-          <span class="shrink-0 text-row font-medium text-primary-accent">{{ startLabel }}</span>
-        </button>
-        <div class="flex min-h-12 items-center gap-3 py-2 pl-4 pr-3.5">
-          <span class="flex min-w-0 flex-1 flex-col">
-            <b class="text-label font-medium">Bawa sisa ke {{ words.unit }} berikutnya</b>
-            <span class="text-note text-muted-foreground"
-              >Sisa {{ words.unit }} lalu ditambahkan ke batas {{ words.unit }} ini</span
-            >
-          </span>
-          <IosSwitch v-model="carryOver" :label="`Bawa sisa ke ${words.unit} berikutnya`" />
-        </div>
+          <template #value>
+            <b class="shrink-0 text-row font-bold">{{ startLabel }}</b>
+          </template>
+        </GroupRow>
+        <GroupRow
+          :title="`Bawa sisa ke ${words.unit} berikutnya`"
+          :subtitle="`Sisa ${words.unit} lalu menambah batas ${words.unit} ini`"
+          class="min-h-[62px]!"
+        >
+          <template #end>
+            <IosSwitch v-model="carryOver" :label="`Bawa sisa ke ${words.unit} berikutnya`" />
+          </template>
+        </GroupRow>
       </div>
 
-      <div v-if="!keypad" class="flex flex-col gap-2.5 px-4 pt-[18px]">
-        <IosButton block :disabled="amount <= 0" @click="save">Simpan</IosButton>
-        <IosButton v-if="budget" block variant="red" @click="remove">Hapus budget</IosButton>
+      <div v-if="budget && !keypad" class="border-t border-sep px-[18px] pt-4">
+        <IosButton block variant="red" @click="remove">Hapus budget</IosButton>
       </div>
-      <p class="mx-4 mt-3 text-note text-muted-foreground">
-        Berlaku mulai {{ startLabel }}; {{ words.unit }} sebelumnya tetap memakai nominal lama.
-      </p>
-    </main>
+    </div>
 
-    <Dock
-      v-if="keypad"
-      title="Nominal"
-      hint="+ − × ÷ bisa dipakai untuk menghitung"
-      @close="keypad = false"
-    >
+    <Dock v-if="keypad" title="Nominal" hint="Bisa sambil menghitung" @close="keypad = false">
       <Keypad :has-operator="hasOperator(tokens)" @press="onKey" />
     </Dock>
     <MonthPickerSheet
@@ -293,19 +287,17 @@ async function remove() {
         </button>
       </div>
     </IosSheet>
-    <Toaster />
-    <IosAlert />
-  </div>
+  </FormPage>
 </template>
 
 <style scoped>
 .budget-caret {
   display: inline-block;
   width: 2px;
-  height: 30px;
-  margin-left: 3px;
+  height: 0.85em;
+  margin-left: 4px;
   border-radius: 2px;
-  background: var(--primary-accent);
+  background: var(--primary);
   animation: budget-blink 1.1s steps(1) infinite;
 }
 @keyframes budget-blink {

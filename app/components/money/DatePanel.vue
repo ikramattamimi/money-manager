@@ -2,11 +2,11 @@
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import WheelPicker from '@/components/ios/WheelPicker.vue';
 import { mondayOffset } from '@/features/transactions/grouping';
-import { addMonths, daysInMonth, jakartaParts, MONTHS_LONG } from '@/lib/time';
+import { addMonths, daysInMonth, jakartaParts, MONTHS_SHORT } from '@/lib/time';
 
-// Panel tanggal & jam di dock (mockup .dp): kalender bulan dengan ‹ ›, chip
-// Kemarin / Hari ini, roda jam & menit (seperti alarm), dan chip jam cepat. Memilih tanggal
-// langsung mengubah form; tidak menutup panel supaya jam bisa diatur juga.
+// Isi panel tanggal & jam: kalender bulan dengan ‹ ›, pil Kemarin / Hari ini,
+// roda jam & menit (seperti alarm), dan pil jam cepat. Memilih tanggal langsung
+// mengubah form; tidak menutup panel supaya jam bisa diatur juga.
 const date = defineModel<string>('date', { required: true });
 const time = defineModel<string>('time', { required: true });
 
@@ -41,54 +41,37 @@ const minute = computed({
 });
 const QUICK = ['07:00', '12:00', '15:00', '18:00', '21:00'];
 const label = (t: string) => t.replace(':', '.');
+
+const NAV =
+  'grid h-11 w-10 shrink-0 place-items-center rounded-full active:bg-[var(--kb-key-press)]';
+const chip = (on: boolean) => [
+  'h-9 shrink-0 rounded-full px-2.5 text-label font-semibold active:scale-95',
+  on ? 'bg-foreground text-background' : 'bg-[var(--kb-key)]',
+];
 </script>
 
 <template>
-  <div class="bg-[var(--kb-head)] px-2.5 pb-[30px] pt-2">
-    <div class="flex items-center gap-1.5 pb-2">
-      <button
-        type="button"
-        aria-label="Bulan sebelumnya"
-        class="grid size-9 place-items-center rounded-[10px] bg-fill active:bg-fill-press"
-        @click="shift(-1)"
-      >
-        <ChevronLeft class="size-4" stroke-width="2.4" aria-hidden="true" />
+  <div class="px-1 pb-1">
+    <div class="flex items-center gap-1 pb-1">
+      <button type="button" aria-label="Bulan sebelumnya" :class="NAV" @click="shift(-1)">
+        <ChevronLeft class="size-5" stroke-width="2.4" aria-hidden="true" />
       </button>
-      <b class="flex-1 text-body">{{ MONTHS_LONG[shown.month - 1] }} {{ shown.year }}</b>
-      <button
-        type="button"
-        :class="[
-          'h-[30px] rounded-full px-[11px] text-meta font-semibold',
-          date === yesterday ? 'bg-primary-soft text-primary-accent' : 'bg-fill',
-        ]"
-        @click="date = yesterday"
+      <b class="min-w-0 flex-1 truncate text-bar font-bold"
+        >{{ MONTHS_SHORT[shown.month - 1] }} {{ shown.year }}</b
       >
+      <button type="button" :class="chip(date === yesterday)" @click="date = yesterday">
         Kemarin
       </button>
-      <button
-        type="button"
-        :class="[
-          'h-[30px] rounded-full px-[11px] text-meta font-semibold',
-          date === today ? 'bg-primary-soft text-primary-accent' : 'bg-fill',
-        ]"
-        @click="date = today"
-      >
-        Hari ini
-      </button>
-      <button
-        type="button"
-        aria-label="Bulan berikutnya"
-        class="grid size-9 place-items-center rounded-[10px] bg-fill active:bg-fill-press"
-        @click="shift(1)"
-      >
-        <ChevronRight class="size-4" stroke-width="2.4" aria-hidden="true" />
+      <button type="button" :class="chip(date === today)" @click="date = today">Hari ini</button>
+      <button type="button" aria-label="Bulan berikutnya" :class="NAV" @click="shift(1)">
+        <ChevronRight class="size-5" stroke-width="2.4" aria-hidden="true" />
       </button>
     </div>
     <div class="grid grid-cols-7 gap-0.5">
       <span
         v-for="h in ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']"
         :key="h"
-        class="pb-1 pt-0.5 text-center text-2xs font-semibold text-muted-foreground"
+        class="pb-1 text-center text-note font-medium text-muted-foreground"
         >{{ h }}</span
       >
       <span v-for="n in blanks" :key="`b${n}`" />
@@ -99,30 +82,27 @@ const label = (t: string) => t.replace(':', '.');
         :aria-pressed="d.key === date"
         :aria-current="d.key === today ? 'date' : undefined"
         :class="[
-          'h-9 rounded-full text-center text-body',
+          'mx-auto h-9 w-full max-w-11 rounded-full text-center text-bar font-semibold',
           d.key === date
-            ? 'bg-foreground font-semibold text-background'
+            ? 'bg-foreground text-background'
             : d.key === today
-              ? 'font-bold text-primary-accent'
-              : 'active:bg-fill-press',
+              ? 'ring-2 ring-inset ring-foreground'
+              : 'active:bg-[var(--kb-key-press)]',
         ]"
         @click="date = d.key"
       >
         {{ d.n }}
       </button>
     </div>
-    <div class="mt-2 flex items-center gap-3 border-t-[0.5px] border-sep px-0.5 pt-2.5">
+    <div class="mt-2 flex items-center gap-3 border-t border-[var(--kb-head-line)] pt-2">
       <div class="min-w-0 flex-1">
-        <b class="text-label font-semibold text-muted-foreground">Jam</b>
-        <div class="flex flex-wrap gap-1.5 pt-2">
+        <b class="text-body font-bold">Jam</b>
+        <div class="flex flex-wrap gap-1.5 pt-1.5">
           <button
             v-for="t in QUICK"
             :key="t"
             type="button"
-            :class="[
-              'h-[30px] shrink-0 rounded-full px-[11px] text-meta font-semibold',
-              time === t ? 'bg-primary-soft text-primary-accent' : 'bg-fill',
-            ]"
+            :class="chip(time === t)"
             @click="time = t"
           >
             {{ label(t) }}
@@ -130,10 +110,10 @@ const label = (t: string) => t.replace(':', '.');
         </div>
       </div>
       <!-- Roda jam : menit; pita di belakang menandai baris terpilih -->
-      <div class="relative flex shrink-0 items-center px-1">
+      <div class="relative flex shrink-0 items-center px-1.5">
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute inset-x-0 top-1/2 h-[34px] -translate-y-1/2 rounded-[10px] bg-[var(--kb-key)] shadow-[0_1px_0_var(--kb-shadow)]"
+          class="pointer-events-none absolute inset-x-0 top-1/2 h-[38px] -translate-y-1/2 rounded-full bg-[var(--kb-key)]"
         />
         <WheelPicker v-model="hour" :count="24" label="Jam" class="relative w-12" />
         <b class="relative pb-0.5 text-[21px] font-semibold" aria-hidden="true">:</b>

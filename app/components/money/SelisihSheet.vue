@@ -2,7 +2,7 @@
 import GroupRow from '@/components/ios/GroupRow.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
 import type { AccountSelisih } from '@/features/accounts/selisih';
-import { formatChange } from '@/lib/format';
+import { formatMove } from '@/features/accounts/view';
 
 // Lembar rincian Selisih akun: uang keluar masuk, lalu tiap transaksi yang
 // membuatnya berbeda dari Statistik beserta pasangan kaitannya. Ketuk
@@ -15,37 +15,32 @@ const emit = defineEmits<{ open: [txId: string] }>();
 <template>
   <IosSheet v-model:open="open" title="Selisih">
     <template #header>
-      <span :class="['text-row font-bold', selisih.net < 0 && 'text-exp']">{{
-        formatChange(selisih.net)
-      }}</span>
+      <span class="text-lg font-bold tracking-[-0.01em]">{{ formatMove(selisih.net) }}</span>
     </template>
-    <div class="overflow-hidden rounded-[14px] bg-surface-2">
+    <div class="-mx-4">
       <GroupRow
         title="Uang keluar masuk"
-        :subtitle="`Setoran − penarikan, ${period}`"
-        :value="formatChange(selisih.flow)"
+        :subtitle="`Setoran dikurangi penarikan, ${period}`"
+        :value="formatMove(selisih.flow)"
         strong
       />
+      <div v-for="l in selisih.lines" :key="l.key" class="border-t border-sep">
+        <GroupRow
+          :title="l.label"
+          :subtitle="l.detail"
+          :value="formatMove(l.amount)"
+          strong
+          chevron
+          @click="emit('open', l.txId)"
+        />
+        <!-- Pasangan kaitannya: menjorok, tanpa garis, supaya terbaca satu kelompok -->
+        <GroupRow v-if="l.other" bare chevron class="pl-9!" @click="emit('open', l.other.txId)">
+          <span class="truncate text-body font-semibold">{{ l.other.label }}</span>
+          <span class="truncate text-label text-muted-foreground">{{ l.other.detail }}</span>
+        </GroupRow>
+      </div>
     </div>
-    <div
-      v-for="l in selisih.lines"
-      :key="l.key"
-      class="mt-2.5 overflow-hidden rounded-[14px] bg-surface-2"
-    >
-      <GroupRow
-        :title="l.label"
-        :subtitle="l.detail"
-        :value="formatChange(l.amount)"
-        strong
-        chevron
-        @click="emit('open', l.txId)"
-      />
-      <GroupRow v-if="l.other" chevron @click="emit('open', l.other.txId)">
-        <span class="text-label font-medium tracking-[-0.01em]">{{ l.other.label }}</span>
-        <span class="text-note text-muted-foreground">{{ l.other.detail }}</span>
-      </GroupRow>
-    </div>
-    <p class="mx-1 mb-0 mt-3 text-meta text-muted-foreground">
+    <p class="mb-0 mt-3 text-label text-muted-foreground">
       {{
         selisih.lines.length
           ? 'Uang yang diganti, koreksi saldo, dan biaya transfer tidak dihitung, sama seperti di Statistik.'

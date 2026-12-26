@@ -30,7 +30,7 @@ describe('ringkasan insight', () => {
     const [net] = buildInsights(row(), SEP);
     expect(net).toMatchObject({
       kind: 'net',
-      title: 'Selisih +Rp 345.341',
+      title: 'Selisih +345.341',
       detail: '5% dari pemasukan tersisa',
     });
   });
@@ -40,10 +40,10 @@ describe('ringkasan insight', () => {
     expect(lines.map((l) => l.kind)).toEqual(['net', 'compare', 'pace', 'rise', 'peak']);
     expect(lines[1]!.title).toBe('Pengeluaran turun 59% dibanding Agustus 2026');
     expect(lines[2]).toMatchObject({
-      title: 'Rata-rata Rp 213.489 per hari',
+      title: 'Rata-rata 213.489 per hari',
       detail: '19 dari 30 hari ada pengeluaran',
     });
-    expect(lines[3]!.title).toBe('Food naik Rp 240.992');
+    expect(lines[3]!.title).toBe('Food naik 240.992');
     expect(lines[4]!.title).toBe('Hari terbesar: Kam, 17 Sep');
   });
 
@@ -56,8 +56,8 @@ describe('ringkasan insight', () => {
       'Sejauh ini pengeluaran turun 94% dibanding Agustus 2026',
     );
     expect(lines.find((l) => l.kind === 'pace')).toMatchObject({
-      title: 'Rata-rata Rp 100.000 per hari',
-      detail: 'Kalau berlanjut, sekitar Rp 3.000.000 sampai akhir periode',
+      title: 'Rata-rata 100.000 per hari',
+      detail: 'Kalau berlanjut, sekitar 3.000.000 sampai akhir periode',
     });
   });
 

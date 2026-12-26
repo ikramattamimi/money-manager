@@ -9,7 +9,8 @@ import GroupedList from '@/components/ios/GroupedList.vue';
 import IconButton from '@/components/ios/IconButton.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
-import NavBar from '@/components/ios/NavBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import MonthStartSheet from '@/components/money/MonthStartSheet.vue';
 import { booksApi, type BookInvite, type BookMember, type BookRole } from '@/features/books/api';
@@ -190,21 +191,17 @@ async function deleteBook() {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <NavBar :title="book?.name ?? 'Buku'" back="Buku" back-to="/settings/books" line>
-      <template #right>
-        <button
-          v-if="book && book.id !== activeId"
-          type="button"
-          class="h-11 px-3 text-bar font-semibold text-primary-accent active:opacity-50"
-          @click="openBook"
-        >
-          Buka
-        </button>
-      </template>
-    </NavBar>
+  <SettingsPage :title="book?.name ?? 'Buku'" back="Buku" back-to="/settings/books">
+    <template #right>
+      <button
+        v-if="book && book.id !== activeId"
+        type="button"
+        class="h-11 px-3 text-row font-semibold active:opacity-50"
+        @click="openBook"
+      >
+        Buka
+      </button>
+    </template>
 
     <EmptyCard
       v-if="!book && !members.isPending.value"
@@ -212,7 +209,7 @@ async function deleteBook() {
       description="Mungkin sudah dihapus atau kamu sudah keluar."
     />
 
-    <div v-else class="pb-8">
+    <template v-else>
       <GroupedList label="Buku">
         <FieldRow v-if="isOwner" label="Nama" for="book-rename" :label-width="64">
           <input
@@ -228,7 +225,7 @@ async function deleteBook() {
           <button
             v-if="nameChanged"
             type="button"
-            class="shrink-0 text-body font-semibold text-primary-accent active:opacity-50"
+            class="shrink-0 text-body font-semibold active:opacity-50"
             @click="rename"
           >
             Simpan
@@ -243,13 +240,13 @@ async function deleteBook() {
           v-on="isOwner ? { click: () => (startOpen = true) } : {}"
         />
       </GroupedList>
-      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
+      <SettingsNote>
         Tanggal awal bulan berlaku untuk semua anggota: transaksi, statistik, dan budget.<template
           v-if="!isOwner"
         >
           Hanya pemilik yang bisa mengubahnya.</template
         >
-      </p>
+      </SettingsNote>
 
       <!-- Anggota -->
       <GroupedList label="Anggota" :aside="`${members.data.value?.length ?? 0} orang`">
@@ -261,7 +258,6 @@ async function deleteBook() {
           :subtitle="m.email ?? undefined"
           :value="ROLE_LABEL[m.role]"
           :chevron="canManage(m)"
-          :inset="64"
           v-on="canManage(m) ? { click: () => (member = m) } : {}"
         >
           <template #icon><Avatar :name="m.display_name" :url="m.avatar_url" /></template>
@@ -288,13 +284,15 @@ async function deleteBook() {
           </FieldRow>
           <GroupRow>
             <Segmented v-model="inviteRole" :options="INVITE_ROLES" label="Peran" />
-            <span class="pt-1.5 text-meta text-muted-foreground">{{ ROLE_HINT[inviteRole] }}.</span>
+            <span class="pt-1.5 text-label text-muted-foreground"
+              >{{ ROLE_HINT[inviteRole] }}.</span
+            >
           </GroupRow>
         </GroupedList>
-        <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
+        <SettingsNote>
           Penerima masuk ke app dengan email ini untuk menerima undangan.
-        </p>
-        <div class="px-4 pt-3">
+        </SettingsNote>
+        <div class="px-[18px] pb-4 pt-1">
           <IosButton block :disabled="mutations.invite.isPending.value" @click="sendInvite"
             >Undang</IosButton
           >
@@ -302,12 +300,12 @@ async function deleteBook() {
 
         <section
           v-if="lastInvite"
-          class="mt-3.5 flex flex-col gap-2.5 bg-card p-4"
+          class="flex flex-col gap-2.5 border-t border-sep px-[18px] py-4"
           aria-live="polite"
         >
           <span class="text-label">{{ lastInvite.detail }}</span>
           <code
-            class="select-all break-all rounded-[10px] bg-fill px-2.5 py-2 font-mono text-meta"
+            class="select-all break-all rounded-[14px] bg-fill px-3.5 py-2.5 font-mono text-meta"
             >{{ inviteLink(lastInvite.invite.token) }}</code
           >
           <div class="flex gap-2">
@@ -333,7 +331,7 @@ async function deleteBook() {
             v-for="inv in invites.data.value"
             :key="inv.id"
             :title="inv.email"
-            :subtitle="`${ROLE_LABEL[inv.role]} · berlaku sampai ${expires(inv.expires_at)}`"
+            :subtitle="`${ROLE_LABEL[inv.role]}, berlaku sampai ${expires(inv.expires_at)}`"
           >
             <template #end>
               <IconButton
@@ -360,14 +358,14 @@ async function deleteBook() {
       </template>
 
       <!-- Keluar / hapus -->
-      <GroupedList class="mt-[26px]">
+      <GroupedList>
         <GroupRow
           v-if="me"
           :class="!canLeave && 'opacity-60'"
           v-on="canLeave ? { click: () => me && remove(me) } : {}"
         >
-          <b class="text-row font-medium text-bad">Keluar dari buku ini</b>
-          <span class="truncate text-meta text-muted-foreground">{{
+          <b class="text-bar font-semibold text-bad">Keluar dari buku ini</b>
+          <span class="truncate text-label text-muted-foreground">{{
             canLeave
               ? 'Kamu tidak bisa melihat buku ini lagi sampai diundang ulang'
               : 'Jadikan anggota lain pemilik dulu'
@@ -378,15 +376,15 @@ async function deleteBook() {
           :class="isLastBook && 'opacity-60'"
           v-on="isLastBook ? {} : { click: deleteBook }"
         >
-          <b class="text-row font-medium text-bad">Hapus buku</b>
-          <span class="truncate text-meta text-muted-foreground">{{
+          <b class="text-bar font-semibold text-bad">Hapus buku</b>
+          <span class="truncate text-label text-muted-foreground">{{
             isLastBook
               ? 'Buku satu-satunya tidak bisa dihapus'
               : 'Semua akun, kategori, dan transaksinya ikut terhapus'
           }}</span>
         </GroupRow>
       </GroupedList>
-    </div>
+    </template>
 
     <MonthStartSheet
       v-if="book"
@@ -396,7 +394,7 @@ async function deleteBook() {
     />
 
     <IosSheet v-model:open="memberOpen" :title="member ? `Peran ${member.display_name}` : ''">
-      <div v-if="member" class="overflow-hidden rounded-group bg-surface-2">
+      <div v-if="member">
         <GroupRow
           v-for="r in ROLES"
           :key="r"
@@ -407,7 +405,7 @@ async function deleteBook() {
           <template #end>
             <Check
               v-if="member.role === r"
-              class="size-5 shrink-0 text-primary-accent"
+              class="size-5 shrink-0"
               stroke-width="2.6"
               aria-hidden="true"
             />
@@ -420,5 +418,5 @@ async function deleteBook() {
         >
       </template>
     </IosSheet>
-  </div>
+  </SettingsPage>
 </template>

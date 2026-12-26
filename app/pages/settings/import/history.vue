@@ -4,7 +4,8 @@ import Chip from '@/components/ios/Chip.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
-import NavBar from '@/components/ios/NavBar.vue';
+import SettingsPage from '@/components/layout/SettingsPage.vue';
+import SettingsNote from '@/components/settings/SettingsNote.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import type { ImportBatch } from '@/features/import/api';
 import { batchWhen, IMPORT_SOURCE } from '@/features/import/batchStyle';
@@ -35,47 +36,39 @@ async function ask(batch: ImportBatch) {
 </script>
 
 <template>
-  <div
-    class="-mx-3 -mt-[calc(env(safe-area-inset-top,0px)+8px)] md:mx-auto md:mt-0 md:max-w-[680px] md:flow-root md:overflow-clip md:rounded-2xl"
-  >
-    <NavBar title="Riwayat impor" back="Kembali" back-to="/settings/import" line />
-
-    <div class="pb-8">
-      <EmptyCard
-        v-if="!history.data.value?.length"
-        :title="history.isPending.value ? 'Memuat…' : 'Belum ada impor'"
-        description="Impor Realbyte, mutasi, atau struk akan muncul di sini."
-      />
-      <GroupedList v-else label="Impor" :aside="`${history.data.value.length} kali`">
-        <GroupRow
-          v-for="b in history.data.value"
-          :key="b.id"
-          :title="b.filename || IMPORT_SOURCE[b.source].label"
-          :subtitle="`${batchWhen(b.created_at)} · ${n(b.row_count)} transaksi`"
-          :inset="62"
-          :class="b.status === 'reverted' && 'opacity-60'"
-        >
-          <template #icon>
-            <ToneIcon
-              :icon="IMPORT_SOURCE[b.source].icon"
-              :tone="b.status === 'reverted' ? 'gray' : IMPORT_SOURCE[b.source].tone"
-              solid
-            />
-          </template>
-          <template #end>
-            <span v-if="b.status === 'reverted'" class="shrink-0 text-meta text-muted-foreground"
-              >Dibatalkan</span
-            >
-            <Chip v-else-if="canEdit && !revert.isPending.value" danger @click="ask(b)"
-              >Batalkan</Chip
-            >
-          </template>
-        </GroupRow>
-      </GroupedList>
-      <p class="mx-4 mt-2 text-meta leading-[1.45] text-muted-foreground">
-        Membatalkan impor menghapus semua transaksi dari impor itu, dan tidak bisa diurungkan. Akun
-        dan kategori yang dibuat impor tetap ada.
-      </p>
-    </div>
-  </div>
+  <SettingsPage title="Riwayat impor" back="Kembali" back-to="/settings/import">
+    <EmptyCard
+      v-if="!history.data.value?.length"
+      :title="history.isPending.value ? 'Memuat…' : 'Belum ada impor'"
+      description="Impor Realbyte, mutasi, atau struk akan muncul di sini."
+    />
+    <GroupedList v-else label="Impor" :aside="`${history.data.value.length} kali`">
+      <GroupRow
+        v-for="b in history.data.value"
+        :key="b.id"
+        :title="b.filename || IMPORT_SOURCE[b.source].label"
+        :subtitle="`${batchWhen(b.created_at)}, ${n(b.row_count)} transaksi`"
+        :class="b.status === 'reverted' && 'opacity-60'"
+      >
+        <template #icon>
+          <ToneIcon
+            :icon="IMPORT_SOURCE[b.source].icon"
+            :tone="b.status === 'reverted' ? 'gray' : IMPORT_SOURCE[b.source].tone"
+          />
+        </template>
+        <template #end>
+          <span v-if="b.status === 'reverted'" class="shrink-0 text-meta text-muted-foreground"
+            >Dibatalkan</span
+          >
+          <Chip v-else-if="canEdit && !revert.isPending.value" danger @click="ask(b)"
+            >Batalkan</Chip
+          >
+        </template>
+      </GroupRow>
+    </GroupedList>
+    <SettingsNote>
+      Membatalkan impor menghapus semua transaksi dari impor itu, dan tidak bisa diurungkan. Akun
+      dan kategori yang dibuat impor tetap ada.
+    </SettingsNote>
+  </SettingsPage>
 </template>

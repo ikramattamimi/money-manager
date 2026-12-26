@@ -47,6 +47,8 @@ const active = computed(() => {
 // Disembunyikan saat memilih banyak (transaksi, akun): bilah aksi ada di tempat yang sama
 const txSelecting = useState('ui:selecting', () => false);
 const showAdd = computed(() => props.canAdd && !txSelecting.value);
+// Layar yang perlu diselesaikan dulu (memeriksa hasil baca struk): tanpa tab bar
+const focus = useState('ui:fokus', () => false);
 
 /**
  * Ketuk ulang tab aktif = kembali ke bulan ini. Penghitung per tab
@@ -113,15 +115,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
   <main
     data-page-stage
-    class="min-h-dvh bg-background px-3 pb-[calc(env(safe-area-inset-bottom,0px)+120px)] pt-[calc(env(safe-area-inset-top,0px)+8px)] md:px-6 md:pt-[calc(env(safe-area-inset-top,0px)+16px)] xl:overflow-x-clip xl:pb-10 xl:pl-[calc(232px+28px)] xl:pr-7 xl:pt-5"
+    :class="[
+      'min-h-dvh bg-background px-3 pt-[calc(env(safe-area-inset-top,0px)+8px)] md:px-6 md:pt-[calc(env(safe-area-inset-top,0px)+16px)] xl:overflow-x-clip xl:pl-[calc(232px+28px)] xl:pr-7 xl:pt-5',
+      focus
+        ? 'pb-[calc(env(safe-area-inset-bottom,0px)+20px)]'
+        : 'pb-[calc(env(safe-area-inset-bottom,0px)+120px)] xl:pb-10',
+    ]"
   >
     <div class="mx-auto max-w-[1120px]">
       <slot />
     </div>
   </main>
 
-  <TabBar :base="base" :active="active" :with-add="showAdd" @retap="onRetap" />
-  <AddButton v-if="showAdd" @press="startQuickAdd()" @quick="onQuick" />
+  <TabBar v-if="!focus" :base="base" :active="active" :with-add="showAdd" @retap="onRetap" />
+  <AddButton v-if="showAdd && !focus" @press="startQuickAdd()" @quick="onQuick" />
   <Toaster />
   <IosAlert />
 </template>

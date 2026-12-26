@@ -126,7 +126,7 @@ const TONE_NAME: Record<string, string> = {
       @close="emit('close')"
     />
 
-    <p class="m-0 text-center text-meta text-muted-foreground">
+    <p class="m-0 text-center text-label text-muted-foreground">
       {{ kind === 'income' ? 'Kategori pemasukan' : 'Kategori pengeluaran' }}
     </p>
 
@@ -164,7 +164,7 @@ const TONE_NAME: Record<string, string> = {
     </FormGroup>
 
     <FormGroup label="Warna" :page="page">
-      <div class="flex flex-wrap gap-2.5 px-4 py-3" role="radiogroup" aria-label="Warna">
+      <div class="flex flex-wrap gap-2.5 px-[18px] py-3" role="radiogroup" aria-label="Warna">
         <button
           v-for="t in CATEGORY_TONES"
           :key="t"
@@ -172,7 +172,10 @@ const TONE_NAME: Record<string, string> = {
           role="radio"
           :aria-checked="form.tone === t"
           :aria-label="TONE_NAME[t] ?? t"
-          :class="['cat-pick grid size-9 place-items-center rounded-full text-white', TONE_FILL[t]]"
+          :class="[
+            'cat-pick grid size-9 place-items-center rounded-full text-background',
+            TONE_FILL[t],
+          ]"
           @click="form.tone = t"
         >
           <Check v-if="form.tone === t" class="size-4" stroke-width="3" aria-hidden="true" />
@@ -184,7 +187,7 @@ const TONE_NAME: Record<string, string> = {
       <IosButton variant="gray" block class="mt-2" @click="toggleArchive">
         {{ category.archived ? 'Pulihkan kategori' : 'Arsipkan kategori' }}
       </IosButton>
-      <p class="m-0 -mt-1.5 px-4 text-center text-meta text-muted-foreground">
+      <p class="m-0 -mt-1.5 px-4 text-center text-label text-muted-foreground">
         {{
           category.archived
             ? 'Muncul lagi di pilihan kategori.'
@@ -194,28 +197,21 @@ const TONE_NAME: Record<string, string> = {
     </template>
 
     <IosSheet v-model:open="parentOpen" title="Induk">
-      <div class="overflow-hidden rounded-group bg-surface-2">
-        <GroupRow title="Kategori utama" subtitle="Tanpa induk" @click="pickParent('')">
-          <template #end>
-            <Check
-              v-if="!form.parentId"
-              class="size-5 text-primary-accent"
-              stroke-width="2.6"
-              aria-hidden="true"
-            />
-          </template>
-        </GroupRow>
-        <GroupRow v-for="p in parents" :key="p.id" :title="p.name" @click="pickParent(p.id)">
-          <template #end>
-            <Check
-              v-if="form.parentId === p.id"
-              class="size-5 text-primary-accent"
-              stroke-width="2.6"
-              aria-hidden="true"
-            />
-          </template>
-        </GroupRow>
-      </div>
+      <GroupRow title="Kategori utama" subtitle="Tanpa induk" @click="pickParent('')">
+        <template #end>
+          <Check v-if="!form.parentId" class="size-5" stroke-width="2.6" aria-hidden="true" />
+        </template>
+      </GroupRow>
+      <GroupRow v-for="p in parents" :key="p.id" :title="p.name" @click="pickParent(p.id)">
+        <template #end>
+          <Check
+            v-if="form.parentId === p.id"
+            class="size-5"
+            stroke-width="2.6"
+            aria-hidden="true"
+          />
+        </template>
+      </GroupRow>
     </IosSheet>
   </form>
 </template>

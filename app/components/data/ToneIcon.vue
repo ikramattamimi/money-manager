@@ -1,49 +1,46 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import { cn } from '@/lib/utils';
-import { TONE_CLASS, TONE_FILL, type Tone } from './tone';
+import { TONE_CLASS, type Tone } from './tone';
 
-// Ikon kategori/akun (mockup Icon.dc.html): kotak lembut berwarna, atau solid
-// dengan ikon putih seperti baris Pengaturan iOS. Warna hanya dari token.
+// Ikon akun dan pengaturan: garis tinta di lingkaran isian. Warna hanya untuk
+// status (`tone` ok/warn/bad). `plain` = tanpa lingkaran, untuk baris menu.
 const props = withDefaults(
   defineProps<{
     icon: Component;
     tone?: Tone;
     size?: 'xs' | 'sm' | 'md' | 'lg';
-    solid?: boolean;
+    plain?: boolean;
     class?: string;
   }>(),
-  { tone: 'primary', size: 'md', solid: false, class: '' },
+  { tone: 'neutral', size: 'md', plain: false, class: '' },
 );
 
-// Radius 30% (lembut) atau 24% (solid), ikon 50% / 58% dari kotak
 const SIZE = {
-  xs: 'size-[22px] rounded-[7px] [&_svg]:size-3',
-  sm: 'size-7.5 rounded-[9px] [&_svg]:size-[15px]',
-  md: 'size-9 rounded-[11px] [&_svg]:size-[18px]',
-  lg: 'size-[38px] rounded-[11px] [&_svg]:size-[20px]',
+  xs: 'size-[22px] [&_svg]:size-3',
+  sm: 'size-[34px] [&_svg]:size-[18px]',
+  md: 'size-[38px] [&_svg]:size-[19px]',
+  lg: 'size-11 [&_svg]:size-[22px]',
 } as const;
-const SOLID_SIZE = {
-  xs: 'size-[22px] rounded-[6px] [&_svg]:size-[13px]',
-  sm: 'size-7.5 rounded-[7px] [&_svg]:size-[17px]',
-  md: 'size-9 rounded-[9px] [&_svg]:size-[21px]',
-  lg: 'size-[38px] rounded-[9px] [&_svg]:size-[22px]',
-} as const;
+const STATUS: Tone[] = ['ok', 'warn', 'bad'];
+const color = computed(() =>
+  STATUS.includes(props.tone) ? TONE_CLASS[props.tone] : 'bg-fill text-foreground',
+);
 </script>
 
 <template>
   <span
     :class="
       cn(
-        'grid shrink-0 place-items-center',
-        props.solid
-          ? [TONE_FILL[props.tone], 'text-white [&_svg]:stroke-[2.2]', SOLID_SIZE[props.size]]
-          : [TONE_CLASS[props.tone], SIZE[props.size]],
+        'grid shrink-0 place-items-center [&_svg]:stroke-[2.1]',
+        plain
+          ? 'w-[22px] text-foreground [&_svg]:size-[21px]'
+          : ['rounded-full', color, SIZE[size]],
         props.class,
       )
     "
     aria-hidden="true"
   >
-    <component :is="props.icon" />
+    <component :is="icon" />
   </span>
 </template>

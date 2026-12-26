@@ -1,44 +1,55 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
+import ReadingFolder from './ReadingFolder.vue';
 
-// Kartu tahap impor (mockup .impick): pilih file (ikon besar), membaca
-// (spinner), menyimpan (bar progres), selesai (lingkaran hijau dengan
-// centang yang digambar sekali: mmPop 460ms + mmDraw 380ms). Server tidak
-// melaporkan progres, jadi bar merayap pelan ke 90% dan penuh saat selesai.
-// Reduce Motion: centang langsung tampil, bar tanpa gerak.
+// Tahap impor satu layar: pilih file (ikon besar), membaca (map dan kaca
+// pembesar), menyimpan (bar progres), selesai (centang yang digambar sekali:
+// 460ms + 380ms). Server tidak melaporkan progres, jadi bar merayap pelan ke
+// 90% dan penuh saat selesai. Reduce Motion: centang langsung tampil.
 withDefaults(
   defineProps<{
     state: 'pick' | 'reading' | 'saving' | 'done';
     title: string;
     text?: string;
     icon?: Component;
+    /** Membaca: foto yang diperiksa, atau nama file kalau bukan gambar */
+    photo?: string;
+    name?: string;
   }>(),
-  { text: '', icon: undefined },
+  { text: '', icon: undefined, photo: '', name: '' },
 );
 </script>
 
 <template>
   <section
-    class="my-4 flex flex-col items-center gap-2.5 bg-card px-5 pb-6 pt-7 text-center"
+    :class="[
+      'mx-auto flex max-w-[440px] flex-col items-center gap-2.5 px-6 pb-6 text-center',
+      state === 'reading' ? 'pt-6 md:pt-14' : 'pt-14 md:pt-24',
+    ]"
     :aria-live="state === 'pick' ? undefined : 'polite'"
     :aria-busy="state === 'reading' || state === 'saving' || undefined"
   >
     <span
       v-if="state === 'pick' && icon"
-      class="mb-1 grid size-16 place-items-center rounded-[18px] bg-ok-soft text-[var(--tone-green-ink)] [&_svg]:size-[30px]"
+      class="mb-1 grid size-[72px] place-items-center rounded-full bg-fill [&_svg]:size-8"
       aria-hidden="true"
     >
-      <component :is="icon" stroke-width="1.9" />
+      <component :is="icon" stroke-width="2" />
     </span>
-    <span v-else-if="state === 'reading'" class="imp-spin mb-1.5" aria-hidden="true" />
+    <ReadingFolder
+      v-else-if="state === 'reading'"
+      :photo="photo"
+      :name="name"
+      class="mb-6 max-[359px]:-mx-6"
+    />
     <span
       v-else-if="state === 'done'"
-      class="imp-ok mb-1 grid size-[72px] place-items-center rounded-full bg-ok-soft text-[var(--tone-green-ink)]"
+      class="imp-ok mb-1 grid size-[76px] place-items-center rounded-full bg-foreground text-background"
       aria-hidden="true"
     >
       <svg
-        width="34"
-        height="34"
+        width="36"
+        height="36"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -50,16 +61,16 @@ withDefaults(
       </svg>
     </span>
 
-    <b class="text-sheet font-bold tracking-[-0.02em]">{{ title }}</b>
+    <b class="text-[28px] font-extrabold leading-[1.15] tracking-[-0.01em]">{{ title }}</b>
     <div
       v-if="state === 'saving'"
-      class="my-1.5 h-2 w-full overflow-hidden rounded-full bg-fill"
+      class="my-2 h-2 w-full overflow-hidden rounded-full bg-fill-2"
       role="progressbar"
       :aria-label="title"
     >
       <i class="imp-prog block h-full rounded-full bg-foreground" />
     </div>
-    <p v-if="text" class="m-0 max-w-[320px] text-label leading-[1.45] text-muted-foreground">
+    <p v-if="text" class="m-0 max-w-[330px] text-bar leading-[1.4] text-muted-foreground">
       {{ text }}
     </p>
     <slot />
@@ -67,14 +78,6 @@ withDefaults(
 </template>
 
 <style scoped>
-.imp-spin {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 3px solid var(--fill-2);
-  border-top-color: var(--primary-accent);
-  animation: imp-spin 650ms linear infinite;
-}
 .imp-ok {
   animation: imp-pop 460ms var(--ease-spring);
 }
@@ -91,11 +94,6 @@ withDefaults(
 @starting-style {
   .imp-prog {
     transform: scaleX(0.04);
-  }
-}
-@keyframes imp-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 @keyframes imp-pop {
@@ -116,9 +114,6 @@ withDefaults(
   }
   .imp-prog {
     transition: none;
-  }
-  .imp-spin {
-    animation: imp-spin 1.6s linear infinite !important;
   }
 }
 </style>

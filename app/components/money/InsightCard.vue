@@ -12,7 +12,7 @@ import { buildInsights, type InsightKind } from '@/features/stats/insight';
 import { useInsight } from '@/features/stats/useStats';
 
 // Ringkasan di Statistik (fase 10 T5): gabungan pemasukan dan pengeluaran
-// periode terpilih, dibanding periode sebelumnya. Kalimat netral. Grup iOS.
+// periode terpilih, dibanding periode sebelumnya. Kalimat netral.
 const { query, bounds, previous, period } = useInsight();
 const { monthStartDay } = useActiveBook();
 const categories = useCategories();
@@ -60,34 +60,30 @@ const iconFor = (kind: InsightKind, tone: Tone) =>
     <div
       :class="['transition-opacity duration-200', query.isPlaceholderData.value && 'opacity-60']"
     >
-      <p v-if="query.isPending.value" class="m-0 px-4 py-3.5 text-meta text-muted-foreground">
+      <p v-if="query.isPending.value" class="m-0 px-[18px] py-2 text-body text-muted-foreground">
         Memuat ringkasan…
       </p>
-      <p v-else-if="!lines.length" class="m-0 px-4 py-3.5 text-meta text-muted-foreground">
+      <p v-else-if="!lines.length" class="m-0 px-[18px] py-2 text-body text-muted-foreground">
         Tidak ada pemasukan atau pengeluaran di {{ bounds.label }}.
       </p>
       <ul v-else class="m-0 list-none p-0">
-        <li v-for="l in lines" :key="l.kind" class="insight-row flex items-start gap-3 px-4 py-2.5">
+        <li v-for="l in lines" :key="l.kind" class="flex items-center gap-3 px-[18px] py-2">
           <ToneIcon :icon="iconFor(l.kind, l.tone)" :tone="l.tone" size="sm" />
           <span class="flex min-w-0 flex-col">
-            <b class="text-body font-semibold">{{ l.title }}</b>
-            <small class="text-meta text-muted-foreground">{{ l.detail }}</small>
+            <b class="text-bar font-semibold leading-snug">{{ l.title }}</b>
+            <small class="text-label leading-snug text-muted-foreground">{{ l.detail }}</small>
           </span>
         </li>
-        <li v-if="budgetLine" class="insight-row flex items-start gap-3 px-4 py-2.5">
+        <li v-if="budgetLine" class="flex items-center gap-3 px-[18px] py-2">
           <ToneIcon :icon="PiggyBank" :tone="budgetLine.tone" size="sm" />
           <span class="flex min-w-0 flex-col">
-            <b class="text-body font-semibold">{{ budgetLine.title }}</b>
-            <small class="text-meta text-muted-foreground">{{ budgetLine.detail }}</small>
+            <b class="text-bar font-semibold leading-snug">{{ budgetLine.title }}</b>
+            <small class="text-label leading-snug text-muted-foreground">{{
+              budgetLine.detail
+            }}</small>
           </span>
         </li>
       </ul>
     </div>
   </GroupedList>
 </template>
-
-<style scoped>
-.insight-row + .insight-row {
-  box-shadow: inset 0 0.5px 0 var(--sep);
-}
-</style>

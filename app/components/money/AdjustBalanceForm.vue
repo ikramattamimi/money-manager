@@ -3,7 +3,8 @@ import GroupRow from '@/components/ios/GroupRow.vue';
 import IosSwitch from '@/components/ios/IosSwitch.vue';
 import type { Account } from '@/features/accounts/api';
 import { useAccountMutations } from '@/features/accounts/useAccounts';
-import { formatRupiah } from '@/lib/format';
+import { formatMove } from '@/features/accounts/view';
+import { formatPlain, formatRupiah } from '@/lib/format';
 import AdjustChoiceAlert from './AdjustChoiceAlert.vue';
 import FormDialogHeader from './FormDialogHeader.vue';
 import { FORM_NOTE, FORM_SH, formGroup } from './formStyles';
@@ -25,7 +26,6 @@ const negative = ref(props.account.balance < 0);
 const choosing = ref(false);
 const actual = computed(() => (negative.value ? -amount.value : amount.value));
 const diff = computed(() => actual.value - props.account.balance);
-const diffLabel = computed(() => (diff.value > 0 ? '+' : '−') + formatRupiah(Math.abs(diff.value)));
 
 function save() {
   // Saldo sudah sama: tidak ada koreksi, tetap di form
@@ -60,7 +60,7 @@ function commit(asTransaction: boolean) {
       <GroupRow
         :title="account.name"
         subtitle="Saldo tercatat"
-        :value="formatRupiah(account.balance)"
+        :value="formatPlain(account.balance)"
         strong
       />
     </div>
@@ -69,7 +69,7 @@ function commit(asTransaction: boolean) {
     <div :class="formGroup(page)">
       <GroupRow>
         <label class="flex items-center gap-3">
-          <b class="shrink-0 text-row font-medium">Saldo</b>
+          <b class="shrink-0 text-bar font-semibold">Saldo</b>
           <span class="flex min-w-0 flex-1 items-center justify-end gap-1">
             <InlineAmount id="adj-amount" v-model="amount" label="Saldo sebenarnya" />
           </span>
@@ -91,7 +91,7 @@ function commit(asTransaction: boolean) {
         v-else
         title="Selisih"
         subtitle="Dicatat saat menyimpan"
-        :value="diffLabel"
+        :value="formatMove(diff)"
         :value-tone="diff > 0 ? 'inc' : 'exp'"
       />
     </div>

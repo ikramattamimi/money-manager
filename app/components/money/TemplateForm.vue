@@ -228,17 +228,14 @@ function remove() {
     >
 
     <IosSheet v-model:open="pickerOpen" :title="picker ? PICKER_TITLE[picker] : ''">
-      <div class="overflow-hidden rounded-[14px] bg-[var(--kb-bg)]">
-        <ChoiceGrid
-          v-if="picker"
-          :key="picker + form.type"
-          :items="items"
-          :model-value="pickerValue"
-          :label="PICKER_TITLE[picker]"
-          class="pb-1.5!"
-          @select="choose"
-        />
-      </div>
+      <ChoiceGrid
+        v-if="picker"
+        :key="picker + form.type"
+        :items="items"
+        :model-value="pickerValue"
+        :label="PICKER_TITLE[picker]"
+        @select="choose"
+      />
     </IosSheet>
   </form>
 </template>
