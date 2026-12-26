@@ -2,7 +2,8 @@
 // Dua kolom di bawah kepala layar lebar: daftar di kiri, rincian pilihannya di
 // kanan (slot #side), dipisah satu garis. Di bawah `from` keduanya bertumpuk;
 // pemakai yang menentukan apakah #side ditampilkan di sana. Kolom kanan
-// menempel saat daftar kiri yang panjang digulir.
+// menempel saat daftar kiri yang panjang digulir. Di kolom kanan Lainnya
+// (budget) tempatnya tidak cukup untuk dua kolom, jadi selalu bertumpuk.
 withDefaults(
   defineProps<{
     /** Lebar kolom kiri dan kanan (nilai grid) */
@@ -20,13 +21,14 @@ withDefaults(
     full: false,
   },
 );
+const { pane } = usePane();
 </script>
 
 <template>
   <div
     :class="[
       'split',
-      from === 'lg' ? 'split-lg' : 'split-md',
+      !pane && (from === 'lg' ? 'split-lg' : 'split-md'),
       line && 'border-t border-sep',
       full && 'split-full',
     ]"

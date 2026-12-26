@@ -35,7 +35,7 @@ teks ≥ 4,5:1 di keduanya. Jangan menulis nilai literal di komponen atau halama
 | Nominal | Pemasukan `text-inc` dengan tanda "+", pengeluaran `text-exp` (tinta, bukan merah), transfer `text-muted-foreground`. Di layar tanpa "Rp" (`formatPlain`); toast dan dialog memakai `formatRupiah`. Angka sudah `tabular-nums` dari `body` |
 | Status | `ok` / `warn` / `bad` (+ `-soft`). Kesalahan, hapus, lewat budget, Minggu = `bad`, jangan `exp` |
 | Ikon akun/pengaturan | `ToneIcon`: ikon tinta di bulatan `bg-fill`, berwarna hanya untuk `ok`/`warn`/`bad`; `plain` = tanpa bulatan |
-| Kategori | `CatCoin`: koin sewarna kategori dengan titik mata. Tidak punya ikon; emoji ditulis di namanya. Sub-kategori memakai warna induknya. Database: `r1`–`r6`, `neutral` |
+| Kategori | `CatMark` dengan isi `categories.mark(id)`: emoji di lingkaran `bg-fill`, ikon sewarna latar di koin warna kategori, atau `CatCoin` polos kalau belum dipilih (lihat Tanda kategori). Database: `r1`–`r6`, `neutral` |
 | Papan angka, grid pilihan | `--kb-*` |
 
 Font: **Gabarito** 400–900 di semua perangkat (di-host lewat `@nuxt/fonts`),
@@ -67,17 +67,36 @@ untuk PWA. Karena itu user memilih Terang/Gelap di Gaya & warna (`useAppIcon`),
 
 ## Topi
 
-- **Bagian koin yang terlihat = sisa budget.** Koin penuh = belum terpakai atau
-  belum ada budget, koin hilang = habis. Jangan dipakai sebagai hiasan tanpa arti.
+- **Bagian koin yang terlihat = sisa budget.** Paling banyak setara ikon aplikasi
+  (`ICON_VISIBLE` di `lib/hat.ts`, dua pertiga koin) = belum terpakai atau belum ada
+  budget, koin hilang = habis. Bagian atas koin selalu tertutup topi; jangan pernah
+  menggambar koin utuh. Jangan dipakai sebagai hiasan tanpa arti.
 - `HatBrim` menggambar pinggiran topi, mahkota, dan koin; hitungannya di
   `lib/hat.ts` (miring maks 4°, turun maks 25px). Satu topi per layar.
 - `TxHead` (layar Transaksi) = bar, `SubTabs`, sisa budget, tiga jumlah, dan topi
   kecil yang menempel saat digulir. "Hemat/boros N hari" dari
   `features/budgets/pace.ts`, hanya bulan berjalan, tampil dari 768px.
-- `TxMark`: koin warna kategori, atau benang merah untuk transfer.
+- `TxMark`: tanda kategori (`CatMark`), atau benang merah untuk transfer.
 - `DayGroup` adalah container CSS; `TxRow` jadi kolom tabel mulai `@3xl` (768px)
   lebar wadahnya, bukan lebar layar. Prop `month` menulis bulan di judul hari.
+- Baris kedua `TxRow` di HP: `Induk › Sub, Akun`. Tanpa catatan judulnya sudah nama
+  kategori, jadi cukup `Induk, Akun`. Kalau sempit, keterangan lalu kategori yang
+  terpotong dulu; nama akun tetap terbaca.
 - Jangan mengulang bentuk (topi, tapak, dll.) sebagai pola: cepat ramai.
+
+## Tanda kategori
+
+Urutannya di `features/categories/mark.ts`: kolom `emoji`, emoji di depan nama, kolom
+`icon` (selain `tag` = belum dipilih), tanda milik induk, lalu koin warna polos.
+
+- **Nama tampil tanpa emoji di depannya** (`categories.label()` atau `displayName()`),
+  karena emojinya sudah jadi tanda. Nama asli di `byId` hanya untuk mencocokkan,
+  ekspor, dan cadangan.
+- Sub-kategori selalu memakai warna induknya, dan tanda induknya selama belum punya sendiri.
+- Daftar yang jadi legenda grafik (Statistik, rincian kategori) memakai `ring` supaya
+  kategori beremoji tetap menunjukkan warnanya.
+- Memilih tanda lewat `MarkPicker` di form kategori. Ikon baru: tambah di
+  `CATEGORY_ICONS` beserta label dan kata kunci Indonesianya di `markChoices.ts`.
 
 ## Benda detektif
 
@@ -107,7 +126,7 @@ memakai `:tick="false"` dan menggambar satu garis hari ini untuk semua baris.
 | `SummaryStrip` | `.strip` | 3 kolom dengan nada `inc`/`exp` |
 | `SectionHeader`, `GroupedList` + `GroupRow` | `.grp`/`.row`/`.sh` | Judul bagian, lalu baris ≥ 54px dengan garis selebar layar (`bare` = tanpa garis). Baris jadi tautan (`to`), tombol (`@click`), atau div. Slot `#icon`, `#value`, `#end` (saklar) |
 | `FormGroup` + `FieldRow` (`data/`) | | Isian form: baris melebar ke tepi, tanpa kotak, di halaman maupun dialog. Kelas isian di `data/field.ts`, minimal 16px supaya iPhone tidak memperbesar halaman |
-| `SettingsPage`, `MoreMenu` (`layout/`) | | Halaman pengaturan. Mulai 768px menu Lainnya menetap di kiri dan isi di kanan |
+| `SettingsPage`, `MoreMenu` (`layout/`) | | Halaman pengaturan. Mulai 768px menu Lainnya menetap di kiri dan isi di kanan (`usePane`) |
 | `SaveBar` (`data/`) | | Bilah simpan melayang untuk impor dan pilih banyak |
 | `Segmented`, `Chip`, `IosButton`, `IosSwitch`, `EmptyCard` | `.seg`, `.chip`, `.btn`, `.sw`, `.empty` | Bulat penuh. `Segmented` `quiet` = pil terang untuk pilihan sampingan |
 | `IosSheet` | `.sheet` | Lembar melayang, tarik turun dengan momentum |
@@ -141,6 +160,21 @@ form solid. `prefers-reduced-transparency` → solid. Kaca opnamix (`bg-glass*`,
 - **Layar lebar memakai dua kolom** lewat `SplitPane`: ringkasan atau daftar di kiri,
   rincian di kanan, satu garis di antaranya. `from="lg"` kalau kolomnya baru muat di
   1024px, `full` kalau langsung di bawah bar halaman.
+- **Lainnya dan Akun mulai 768px**: menu atau daftar akun menetap di kolom kiri
+  (`layouts/app.vue`, `usePane`), semua yang dibuka tampil di kolom kanan. Kolom kiri
+  digulir sendiri, kolom kanan digulir bersama layar. Kolom kiri mengikuti asal
+  pengguna: Budget atau Total akun yang dibuka dari Lainnya tetap bersama menunya.
+  Rute baru yang dibuka dari dua layar ini didaftarkan di `paneOf`
+  (`features/settings/menu.ts`).
+- Grup akun di daftar Akun tertutup sampai diketuk, di semua ukuran layar. Selama
+  memilih banyak semuanya terbuka.
+- Semua total akun ada di atas daftar Akun (`AccountTotals`), satu baris per total:
+  saldo, perubahan sejak bulan pertama di grafik, dan garis kecil. Satu baris selalu
+  terbuka dengan grafiknya dan menyaring grup di bawahnya. Total boleh berisi akun
+  yang sama, jadi jangan dijumlah atau ditumpuk dalam satu grafik.
+- Grafik yang diseret (`BalanceLine`): angka di layar ikut jari, bulannya baru
+  dipasang saat jari dilepas supaya kolom lain tidak memuat data tiap bulan yang
+  dilewati. Menggulir layar dari atas grafik tidak mengganti bulan.
 - Nominal besar mengecil sendiri dengan `fitText` + `useElementWidth`; uji dengan
   nominal 10 angka di layar 360px.
 - Target sentuh ≥ 44px di HP (tombol `size="touch"`), input 16px.

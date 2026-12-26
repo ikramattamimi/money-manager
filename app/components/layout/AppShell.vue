@@ -34,7 +34,10 @@ const route = useRoute();
 const { md } = useBreakpoint();
 const editor = useTxEditor();
 
+const { origin } = usePane();
 const active = computed(() => {
+  // Halaman bersama (grup akun, budget, buku) tetap di tab asalnya
+  if (origin.value) return origin.value;
   const match = [...NAV_ITEMS]
     .reverse()
     .find((item) =>

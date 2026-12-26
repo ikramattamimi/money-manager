@@ -19,10 +19,15 @@ const props = withDefaults(
     nextLabel: string;
     canNext?: boolean;
     disabled?: boolean;
+    /**
+     * Isinya sama tiap bulan, hanya angkanya yang berganti (daftar akun): ganti bulan dari
+     * luar (grafik, pemilih bulan) tidak dianimasikan dan layar tidak digulir ke atas
+     */
+    quiet?: boolean;
     /** Data bulan baru belum tiba (placeholder/pending): isi masuk setelah data datang, bukan sebelumnya */
     loading?: boolean;
   }>(),
-  { canNext: true, disabled: false, loading: false },
+  { canNext: true, disabled: false, quiet: false, loading: false },
 );
 const emit = defineEmits<{ shift: [dir: 1 | -1] }>();
 
@@ -188,6 +193,7 @@ watch(
   async (key, old) => {
     const el = slide.value;
     if (!el || !old) return;
+    const swiped = pendingDir !== 0;
     const dir: 1 | -1 = pendingDir || (key > old ? 1 : -1);
     pendingDir = 0;
     clearTimeout(fallback);
@@ -196,9 +202,9 @@ watch(
     const token = ++enterToken;
     // Mulai dari atas daftar seperti mockup, tanpa animasi gulir
     const top = root.value ? root.value.getBoundingClientRect().top + window.scrollY - 120 : 0;
-    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top) });
+    if (!props.quiet && window.scrollY > top) window.scrollTo({ top: Math.max(0, top) });
     for (const anim of el.getAnimations()) anim.cancel();
-    if (reduceMotion()) {
+    if (reduceMotion() || (props.quiet && !swiped)) {
       el.style.transition = 'none';
       el.style.transform = '';
       el.style.opacity = '';

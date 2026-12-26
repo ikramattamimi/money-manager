@@ -11,6 +11,7 @@ import NavBar from '@/components/ios/NavBar.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import SummaryStrip from '@/components/ios/SummaryStrip.vue';
 import AccountForm from '@/components/money/AccountForm.vue';
+import AccountMonths from '@/components/money/AccountMonths.vue';
 import CardBill from '@/components/money/CardBill.vue';
 import DayGroup from '@/components/money/DayGroup.vue';
 import SelisihSheet from '@/components/money/SelisihSheet.vue';
@@ -34,18 +35,17 @@ import { useTxDisplay } from '@/features/transactions/useTxDisplay';
 import { useTxEditor } from '@/features/transactions/useTxEditor';
 import { useMonthTransactions } from '@/features/transactions/useTransactions';
 import { formatPlain } from '@/lib/format';
-import { dayKey, jakartaParts, MONTHS_LONG, periodRangeLabel } from '@/lib/time';
+import { dayKey, jakartaParts, MONTHS_LONG } from '@/lib/time';
 
-// Rincian satu akun. Dipakai dua kali: halaman /accounts/[id] (bar kembali,
-// judul, bulan, pensil) dan panel di sebelah daftar akun mulai iPad (`panel`:
-// judul 26px dengan tab dan pensil sebaris; bulannya mengikuti bar halaman Akun).
+// Rincian satu akun: bar kembali, judul, bulan, dan pensil. Di HP satu halaman;
+// mulai 768px tampil di kolom kanan, di samping daftar akun (layouts/app.vue).
 // Bulan sama dengan layar Akun (useSelectedMonth('accounts')). Empat jumlah:
 // Setoran / Penarikan / Selisih / Saldo (kartu kredit: Tagihan / Berjalan, yaitu
 // belanja yang belum dicetak / Selisih / Saldo). Selisih = angka akun ini di Statistik, ketuk untuk rinciannya.
 // Harian = transaksi bulan itu dengan saldo berjalan di bawah nominal; kepala
-// tanggal = catat dengan akun ini. Bulanan = 6 bulan dengan saldo akhir. Geser
-// isi = pindah bulan.
-const props = withDefaults(defineProps<{ id: string; panel?: boolean }>(), { panel: false });
+// tanggal = catat dengan akun ini. Bulanan = AccountMonths. Geser isi = pindah
+// bulan.
+const props = defineProps<{ id: string }>();
 
 const id = toRef(props, 'id');
 const { canEdit, monthStartDay } = useActiveBook();
@@ -227,16 +227,11 @@ function addOn(key: string) {
   });
 }
 
-/** Bulanan: ketuk bulan = Harian bulan itu */
-function openMonth(m: MonthBalance) {
-  selected.set(m.year, m.month);
+/** Bulanan: ketuk minggu = Harian, digulir ke hari terbaru minggu itu (sama dengan Transaksi) */
+function openDaily(day: string | null) {
   tab.value = 'daily';
+  if (day) nextTick(() => document.getElementById(`day-${day}`)?.scrollIntoView());
 }
-const monthRows = computed(() =>
-  monthPlan(year.value, month.value, TREND_MONTHS, monthStartDay.value)
-    .months.map((m, k) => ({ ...m, data: months.value[k] ?? null }))
-    .reverse(),
-);
 
 // ---------- form ----------
 // Sesuaikan saldo lewat form ubah akun (isian saldo), tidak ada baris terpisah
@@ -249,14 +244,12 @@ function openForm() {
   formOpen.value = true;
 }
 
-/** Mulai iPad isi halaman sejajar judul bar (36px); di panel kanan sudah dari kolomnya */
-const INSET = computed(() => (props.panel ? 'max-lg:px-[18px]' : 'md:px-[18px]'));
 const NOTE = 'm-0 px-[18px] pb-3 text-label text-muted-foreground';
 </script>
 
 <template>
-  <div :class="!panel && 'page-bleed'">
-    <NavBar v-if="!panel" :title="account?.name ?? 'Akun'" back="Akun" back-to="/accounts">
+  <div class="page-bleed">
+    <NavBar :title="account?.name ?? 'Akun'" back="Akun" back-to="/accounts">
       <template #aside>
         <MonthNav
           :label="selected.label.value"
@@ -284,24 +277,6 @@ const NOTE = 'm-0 px-[18px] pb-3 text-label text-muted-foreground';
         <SummaryStrip :items="strip" class="pt-3!" @select="selisihOpen = true" />
       </div>
     </NavBar>
-    <template v-else-if="account">
-      <div class="flex items-center gap-1.5 pb-1 pl-[18px] pt-2.5 lg:pt-3.5">
-        <h2 class="m-0 min-w-0 flex-1 truncate text-[26px] font-extrabold tracking-[-0.01em]">
-          {{ account.name }}
-        </h2>
-        <Segmented
-          v-model="tab"
-          :options="TABS"
-          label="Tampilan rincian akun"
-          class="w-[210px] shrink-0"
-        />
-        <IconButton v-if="canEdit" label="Ubah akun" @click="openForm()">
-          <Pencil aria-hidden="true" />
-        </IconButton>
-      </div>
-      <SummaryStrip :items="strip" class="pb-3.5!" @select="selisihOpen = true" />
-    </template>
-
     <EmptyCard v-if="accounts.isPending.value" title="Memuat akun…" />
     <EmptyCard
       v-else-if="!account"
@@ -311,14 +286,14 @@ const NOTE = 'm-0 px-[18px] pb-3 text-label text-muted-foreground';
       <IosButton variant="soft" to="/accounts">Ke daftar akun</IosButton>
     </EmptyCard>
 
-    <!-- Panel di bawah daftar (iPad tegak): hari-hari selebar layar, sejajar layar lain -->
+    <!-- Mulai iPad isinya sejajar judul bar (36px) -->
     <MonthSwipe
       v-else
       :month-key="swipeKey"
       :prev-label="selected.neighborLabel(-1)"
       :next-label="selected.neighborLabel(1)"
       :can-next="selected.canNext.value"
-      :class="['min-h-[50dvh] pb-6', panel && 'max-lg:-mx-[18px]']"
+      class="min-h-[50dvh] pb-6 md:px-[18px]"
       @shift="selected.shift"
     >
       <p v-if="account.archived" :class="NOTE">
@@ -330,7 +305,6 @@ const NOTE = 'm-0 px-[18px] pb-3 text-label text-muted-foreground';
         :account="account"
         :bill="bill"
         :payer-id="payerId"
-        :class="INSET"
         @settings="openForm()"
       />
 
@@ -369,45 +343,17 @@ const NOTE = 'm-0 px-[18px] pb-3 text-label text-muted-foreground';
         </DayGroup>
       </template>
 
-      <!-- Bulanan: 6 bulan sampai bulan terpilih, saldo akhir tiap bulan -->
-      <div v-else :class="['border-t border-sep pt-1.5', panel ? 'px-0' : 'px-1.5 md:px-[18px]']">
-        <button
-          v-for="m in monthRows"
-          :key="`${m.year}-${m.month}`"
-          type="button"
-          :aria-current="m.year === year && m.month === month ? 'true' : undefined"
-          :class="[
-            'flex min-h-[58px] w-full items-center gap-3 rounded-[18px] px-3 py-1.5 text-left active:bg-fill-press md:px-[18px]',
-            m.year === year && m.month === month && 'bg-fill',
-          ]"
-          @click="m.data && openMonth(m.data)"
-        >
-          <span class="flex min-w-0 flex-1 flex-col">
-            <b class="truncate text-bar font-semibold leading-snug"
-              >{{ MONTHS_LONG[m.month - 1] }} {{ m.year }}</b
-            >
-            <span class="truncate text-label leading-snug text-muted-foreground">
-              {{
-                m.data
-                  ? `saldo akhir ${formatPlain(m.data.end)}`
-                  : periodRangeLabel(m.year, m.month, monthStartDay) || 'Saldo belum bisa dihitung'
-              }}
-            </span>
-          </span>
-          <span v-if="m.data" class="flex shrink-0 flex-col items-end whitespace-nowrap font-bold">
-            <span class="text-bar leading-snug text-inc">+{{ formatPlain(m.data.inflow) }}</span>
-            <span class="text-bar leading-snug">{{ formatPlain(m.data.outflow) }}</span>
-          </span>
-        </button>
-        <p v-if="!monthly.available.value" :class="[NOTE, 'px-3!']">
-          Saldo per bulan dihitung dari riwayat akun terbaru. Bulan yang lebih lama tampil setelah
-          pembaruan database.
-        </p>
-      </div>
+      <!-- Bulanan: bulan terpilih terbuka per minggu, lalu jumlah per tahun -->
+      <AccountMonths
+        v-else
+        :account="account"
+        :rows="monthTx.data.value ? rows : null"
+        class="border-t border-sep"
+        @open="openDaily"
+      />
     </MonthSwipe>
 
     <MonthPickerSheet
-      v-if="!panel"
       v-model:open="pickerOpen"
       :year="year"
       :month="month"

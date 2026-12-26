@@ -4,6 +4,8 @@ import { formatPlain } from '@/lib/format';
 // Baris rentang waktu (minggu, bulan, hari, tahun): nama besar di kiri, masuk
 // dan keluar di kanan, totalnya di bawah kalau ada pemasukan. `on` = sedang
 // dipilih (isian; `round` = bersudut bulat di kolom kiri layar lebar).
+// `balance` = saldo akhir untuk rincian satu akun: ditulis kecil di samping
+// totalnya, dan nominal yang tidak muat sebaris turun ke bawah.
 withDefaults(
   defineProps<{
     title: string;
@@ -15,8 +17,9 @@ withDefaults(
     /** Judul 17px untuk daftar rincian */
     small?: boolean;
     sunday?: boolean;
+    balance?: number;
   }>(),
-  { sub: '', on: false, round: false, small: false, sunday: false },
+  { sub: '', on: false, round: false, small: false, sunday: false, balance: undefined },
 );
 </script>
 
@@ -29,7 +32,7 @@ withDefaults(
       on && round && 'is-round',
     ]"
   >
-    <span class="min-w-0">
+    <span :class="balance === undefined ? 'min-w-0' : 'shrink-0'">
       <b
         :class="[
           'block truncate leading-snug',
@@ -42,7 +45,7 @@ withDefaults(
         sub
       }}</small>
     </span>
-    <span class="flex shrink-0 flex-col items-end">
+    <span :class="['flex flex-col items-end', balance === undefined ? 'shrink-0' : 'min-w-0']">
       <span
         class="flex flex-wrap justify-end gap-x-3 text-lg font-bold leading-snug tracking-[-0.01em]"
       >
@@ -51,9 +54,13 @@ withDefaults(
           formatPlain(expense)
         }}</span>
       </span>
-      <small v-if="income" class="text-label leading-snug text-muted-foreground"
-        >total {{ formatPlain(income - expense) }}</small
+      <small
+        v-if="income || balance !== undefined"
+        class="flex flex-wrap justify-end gap-x-2.5 text-label leading-snug text-muted-foreground"
       >
+        <span v-if="income">total {{ formatPlain(income - expense) }}</span>
+        <span v-if="balance !== undefined">saldo {{ formatPlain(balance) }}</span>
+      </small>
     </span>
   </button>
 </template>

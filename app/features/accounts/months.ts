@@ -1,8 +1,10 @@
-import { addMonths, periodRange } from '@/lib/time';
+import type { Sums } from '@/features/transactions/grouping';
+import { addMonths, dayKey, periodRange } from '@/lib/time';
 
 /*
  * Saldo akun per bulan (redesign R6): saldo per akhir bulan terpilih di daftar
- * akun, tren aset bersih, tab Bulanan dan saldo berjalan di rincian akun.
+ * akun, tren aset bersih, tab Bulanan (per bulan, minggu, tahun) dan saldo
+ * berjalan di rincian akun.
  * Fungsi murni supaya bisa diuji tanpa Vue. Cara hitung saldo tetap sama:
  * saldo awal + transaksi (transfer keluar termasuk biaya).
  */
@@ -36,6 +38,28 @@ export function monthPlan(year: number, month: number, count: number, startDay =
   const cuts = months.map((m) => periodRange(m.year, m.month, startDay).from);
   cuts.push(periodRange(year, month, startDay).to);
   return { months, cuts };
+}
+
+export interface YearPlan extends MonthPlan {
+  /** Tahun yang diminta, terlama dulu */
+  years: number[];
+}
+
+/**
+ * Batas jumlah per tahun: tahun = periode Januari s.d. Desember, sama dengan
+ * years_overview. `months` berisi satu masa per tahun (`month` = 1) supaya
+ * fromBalancesAt dan fromLedger bisa dipakai apa adanya. Tahun kosong di antara
+ * dua tahun jadi satu masa saja, jadi satu transaksi bertahun 2006 tidak
+ * menambah belasan batas; masa itu dibuang di yearBalances.
+ */
+export function yearPlan(years: readonly number[], startDay = 1): YearPlan {
+  const list = [...new Set(years)].sort((a, b) => a - b);
+  const edges = [...new Set(list.flatMap((y) => [y, y + 1]))];
+  return {
+    years: list,
+    months: edges.slice(0, -1).map((year) => ({ year, month: 1 })),
+    cuts: edges.map((y) => periodRange(y, 1, startDay).from),
+  };
 }
 
 export interface BalanceAtLike {
@@ -79,6 +103,30 @@ export function fromBalancesAt(
     out.set(id, months);
   }
   return out;
+}
+
+const moved = (m: MonthBalance) => m.inflow > 0 || m.outflow > 0;
+
+/** Bulan yang ada gerakannya, terbaru dulu (null = tidak diketahui, dilewati) */
+export function movedMonths(months: readonly (MonthBalance | null)[]): MonthBalance[] {
+  return months.filter((m): m is MonthBalance => !!m && moved(m)).reverse();
+}
+
+/**
+ * Tahun untuk "Per tahun", terbaru dulu: ada gerakan atau masih ada saldo.
+ * Tahun sebelum gerakan pertama dilewati, karena saldonya hanya saldo awal akun.
+ */
+export function yearBalances(
+  periods: readonly (MonthBalance | null)[],
+  years: readonly number[],
+): MonthBalance[] {
+  const list = periods.filter((p): p is MonthBalance => !!p && years.includes(p.year));
+  const first = list.findIndex(moved);
+  if (first < 0) return [];
+  return list
+    .slice(first)
+    .filter((p) => moved(p) || p.end !== 0)
+    .reverse();
 }
 
 export interface LedgerLikeRow {
@@ -141,6 +189,18 @@ export function deltaFor(t: TxLike, accountId: string): number {
   if (t.type === 'expense') return t.account_id === accountId ? -t.amount : 0;
   if (t.account_id === accountId) return -(t.amount + t.fee);
   return t.to_account_id === accountId ? t.amount : 0;
+}
+
+/** Masuk/keluar akun per hari, termasuk transfer dan koreksi (sama dengan inflow/outflow RPC) */
+export function flowByDay(list: readonly TxLike[], accountId: string): Record<string, Sums> {
+  const out: Record<string, Sums> = {};
+  for (const t of list) {
+    const sums = (out[dayKey(t.occurred_at)] ??= { income: 0, expense: 0 });
+    const delta = deltaFor(t, accountId);
+    if (delta > 0) sums.income += delta;
+    else sums.expense -= delta;
+  }
+  return out;
 }
 
 /** Urutan riwayat akun: terbaru dulu (sama dengan account_ledger) */

@@ -1,0 +1,1221 @@
+diff --git a/app/components/prototype/akun/AccountsHead.vue b/app/components/prototype/akun/AccountsHead.vue
+new file mode 100644
+index 0000000..ff8a200
+--- /dev/null
++++ b/app/components/prototype/akun/AccountsHead.vue
+@@ -0,0 +1,73 @@
++<script setup lang="ts">
++import { ChevronDown } from '@lucide/vue';
++import { fitText } from '@/lib/fitText';
++import { formatPlain } from '@/lib/format';
++
++// Kepala layar Akun: "Total, per akhir Desember" (ketuk = pilih bulan), nominal
++// besar yang mengecil kalau panjang, lalu Aset dan Liabilitas sebaris. `name` =
++// nama total akun kalau daftar sedang disaring ke satu total.
++const props = defineProps<{
++  name?: string;
++  /** "per akhir Desember" */
++  period: string;
++  /** undefined = belum termuat */
++  assets?: number;
++  debts?: number;
++  /** Bulan yang tampil bukan bulan berjalan */
++  past?: boolean;
++}>();
++defineEmits<{ pick: []; today: [] }>();
++
++const root = ref<HTMLElement>();
++const width = useElementWidth(root, 390);
++const { md } = useBreakpoint();
++
++const total = computed(() =>
++  props.assets === undefined ? '' : formatPlain(props.assets - (props.debts ?? 0)),
++);
++const size = computed(() => fitText(total.value, width.value - 36, md.value ? 54 : 47, 26));
++</script>
++
++<template>
++  <div ref="root" class="px-[18px] pb-3.5 pt-2 md:pt-0.5 lg:pb-2.5 lg:pt-2.5">
++    <div class="flex items-baseline justify-between gap-3">
++      <button
++        type="button"
++        aria-haspopup="dialog"
++        class="relative flex min-w-0 items-center gap-1 text-left text-body text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-3 active:opacity-60 md:text-row"
++        @click="$emit('pick')"
++      >
++        <span class="truncate">{{ name ?? 'Total' }}, {{ period }}</span>
++        <ChevronDown class="size-3.5 shrink-0" stroke-width="2.6" aria-hidden="true" />
++      </button>
++      <button
++        v-if="past"
++        type="button"
++        class="relative shrink-0 text-label font-semibold underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 active:opacity-60"
++        @click="$emit('today')"
++      >
++        Bulan ini
++      </button>
++    </div>
++    <p
++      class="m-0 -ml-0.5 whitespace-nowrap font-extrabold leading-[1.12] tracking-[-0.03em]"
++      :style="{ fontSize: `${size}px` }"
++      aria-live="polite"
++    >
++      {{ total || '\u00A0' }}
++    </p>
++    <dl
++      class="m-0 flex flex-wrap gap-x-[22px] pt-[5px] text-row text-muted-foreground [&_dd]:m-0 [&_dd]:font-bold [&_dd]:text-foreground [&>div]:flex [&>div]:gap-[5px]"
++    >
++      <div>
++        <dt>Aset</dt>
++        <dd>{{ formatPlain(assets ?? 0) }}</dd>
++      </div>
++      <div>
++        <dt>Liabilitas</dt>
++        <dd>{{ formatPlain(debts ?? 0) }}</dd>
++      </div>
++    </dl>
++    <slot />
++  </div>
++</template>
+diff --git a/app/components/prototype/akun/Banding.vue b/app/components/prototype/akun/Banding.vue
+new file mode 100644
+index 0000000..d9a9d71
+--- /dev/null
++++ b/app/components/prototype/akun/Banding.vue
+@@ -0,0 +1,98 @@
++<script setup lang="ts">
++import { ChevronDown } from '@lucide/vue';
++import { TOTALS, useAkunDemo } from './data';
++import DaftarGrup from './DaftarGrup.vue';
++import Grafik from './Grafik.vue';
++import TahunNav from './TahunNav.vue';
++import MonthPickerSheet from '@/components/ios/MonthPickerSheet.vue';
++import { formatPlain } from '@/lib/format';
++
++// Varian "Banding": semua total di satu grafik dengan satu skala. Baris di
++// bawahnya sekaligus legenda, diurutkan dari yang terbesar seperti urutan
++// garisnya. Ketuk baris = garis itu ditebalkan dan daftar mengikutinya.
++const demo = useAkunDemo();
++const { at, totalId, picked, year, month, start, period } = demo;
++const pickerOpen = ref(false);
++const lines = computed(() =>
++  TOTALS.map((t) => ({ id: t.id, name: t.name, values: demo.yearOf(t.values) })),
++);
++const rows = computed(() =>
++  TOTALS.map((t) => ({ ...t, value: t.values[at.value]! })).sort((a, b) => b.value - a.value),
++);
++</script>
++
++<template>
++  <div>
++    <div class="px-[18px]">
++      <div class="flex items-center justify-between gap-3">
++        <button
++          type="button"
++          aria-haspopup="dialog"
++          class="flex h-11 min-w-0 items-center gap-1 text-body text-muted-foreground active:opacity-60 md:text-row"
++          @click="pickerOpen = true"
++        >
++          <span class="truncate">Total, {{ period }}</span>
++          <ChevronDown class="size-3.5 shrink-0" stroke-width="2.6" aria-hidden="true" />
++        </button>
++        <TahunNav :year="year" :min="2025" :max="2026" @shift="demo.shiftYear" />
++      </div>
++      <Grafik
++        :lines="lines"
++        :on="totalId"
++        :labels="demo.labels"
++        :active="at - start"
++        :year="year"
++        :height="188"
++        axis
++        @pick="(k) => (at = start + k)"
++      />
++    </div>
++    <div class="px-1.5 pb-2.5 pt-2.5" role="group" aria-label="Total yang ditebalkan">
++      <button
++        v-for="t in rows"
++        :key="t.id"
++        type="button"
++        :aria-pressed="t.id === totalId"
++        :class="[
++          'flex min-h-[48px] w-full items-center gap-3 rounded-[16px] px-3 text-left transition-colors duration-150 active:bg-fill-press',
++          t.id === totalId && 'bg-fill',
++        ]"
++        @click="totalId = t.id"
++      >
++        <span
++          :class="[
++            'h-[3px] w-4 shrink-0 rounded-full transition-colors duration-150',
++            t.id === totalId ? 'bg-foreground' : 'key-off',
++          ]"
++          aria-hidden="true"
++        />
++        <span class="flex min-w-0 flex-1 items-baseline gap-2">
++          <b :class="['truncate text-bar', t.id === totalId ? 'font-bold' : 'font-semibold']">{{
++            t.name
++          }}</b>
++          <span class="shrink-0 text-label text-muted-foreground"
++            >{{ t.accounts.length }} akun</span
++          >
++        </span>
++        <b class="shrink-0 text-[21px] font-extrabold tracking-[-0.02em]">{{
++          formatPlain(t.value)
++        }}</b>
++      </button>
++    </div>
++    <DaftarGrup :total="picked" :at="at" />
++    <MonthPickerSheet
++      v-model:open="pickerOpen"
++      :year="year"
++      :month="month"
++      :current="{ year: 2026, month: 12 }"
++      :max-index="2026 * 12 + 11"
++      @pick="demo.setMonth"
++    />
++  </div>
++</template>
++
++<style scoped>
++.key-off {
++  background: color-mix(in oklab, var(--muted-foreground) 45%, var(--background));
++}
++</style>
+diff --git a/app/components/prototype/akun/Daftar.vue b/app/components/prototype/akun/Daftar.vue
+new file mode 100644
+index 0000000..55e5a36
+--- /dev/null
++++ b/app/components/prototype/akun/Daftar.vue
+@@ -0,0 +1,165 @@
++<script setup lang="ts">
++import { ChevronDown } from '@lucide/vue';
++import { TOTALS, useAkunDemo } from './data';
++import DaftarGrup from './DaftarGrup.vue';
++import Grafik from './Grafik.vue';
++import TahunNav from './TahunNav.vue';
++import MonthPickerSheet from '@/components/ios/MonthPickerSheet.vue';
++import { formatPlain, formatShort } from '@/lib/format';
++
++// Varian "Daftar": semua total terlihat sekaligus sebagai baris dengan garis
++// kecil. Ketuk baris = grafiknya terbuka di tempat, satu baris pada satu waktu.
++const demo = useAkunDemo();
++const { at, totalId, picked, year, month, start, period } = demo;
++const pickerOpen = ref(false);
++const SW = 64;
++const SH = 26;
++const rows = computed(() =>
++  TOTALS.map((t) => {
++    const v = demo.yearOf(t.values);
++    const lo = Math.min(...v);
++    const hi = Math.max(...v);
++    const py = (n: number) => SH - 4 - ((n - lo) / (hi - lo || 1)) * (SH - 8);
++    const px = (k: number) => 4 + (k * (SW - 8)) / (v.length - 1);
++    return {
++      ...t,
++      value: t.values[at.value]!,
++      change: demo.change(t),
++      sums: demo.sums(t),
++      year: v,
++      path: v.map((n, k) => `${px(k).toFixed(1)},${py(n).toFixed(1)}`).join(' '),
++      dot: { x: px(at.value - start.value), y: py(t.values[at.value]!) },
++    };
++  }),
++);
++</script>
++
++<template>
++  <div>
++    <div class="flex items-center justify-between gap-3 px-[18px]">
++      <button
++        type="button"
++        aria-haspopup="dialog"
++        class="flex h-11 items-center gap-1 text-body text-muted-foreground active:opacity-60 md:text-row"
++        @click="pickerOpen = true"
++      >
++        <span>Total, {{ period }}</span>
++        <ChevronDown class="size-3.5" stroke-width="2.6" aria-hidden="true" />
++      </button>
++      <button
++        v-if="at !== 23"
++        type="button"
++        class="h-11 text-label font-semibold underline underline-offset-4 active:opacity-60"
++        @click="demo.setMonth(2026, 12)"
++      >
++        Bulan ini
++      </button>
++    </div>
++    <section
++      v-for="t in rows"
++      :key="t.id"
++      :class="['border-t border-sep first-of-type:border-t-0', t.id === totalId && 'pb-1']"
++    >
++      <h2 class="m-0">
++        <button
++          type="button"
++          :aria-expanded="t.id === totalId"
++          class="flex min-h-[62px] w-full items-center gap-3 px-[18px] py-2 text-left active:bg-fill-press"
++          @click="totalId = t.id"
++        >
++          <span class="flex min-w-0 flex-1 flex-col">
++            <b class="truncate text-bar font-bold leading-snug">{{ t.name }}</b>
++            <span class="text-label font-medium leading-snug text-muted-foreground"
++              >{{ t.accounts.length }} akun</span
++            >
++          </span>
++          <svg
++            :width="SW"
++            :height="SH"
++            :class="[
++              'shrink-0 transition-opacity duration-150 max-[359px]:hidden',
++              t.id === totalId && 'opacity-0',
++            ]"
++            aria-hidden="true"
++          >
++            <polyline
++              :points="t.path"
++              fill="none"
++              stroke="var(--muted-foreground)"
++              stroke-width="2"
++              stroke-linejoin="round"
++              stroke-linecap="round"
++            />
++            <circle :cx="t.dot.x" :cy="t.dot.y" r="3.5" fill="var(--foreground)" />
++          </svg>
++          <span class="flex w-[124px] shrink-0 flex-col items-end">
++            <b class="text-[21px] font-extrabold leading-tight tracking-[-0.02em]">{{
++              formatPlain(t.value)
++            }}</b>
++            <span
++              :class="[
++                'text-label font-semibold leading-snug',
++                t.change > 0 ? 'text-inc' : 'text-muted-foreground',
++              ]"
++              >{{ t.change > 0 ? '+' : '' }}{{ formatShort(t.change) }} sejak Jan</span
++            >
++          </span>
++        </button>
++      </h2>
++      <div :class="['fold', t.id === totalId && 'fold-open']">
++        <div class="min-h-0 overflow-hidden" :inert="t.id !== totalId">
++          <div class="px-[18px] pb-2">
++            <Grafik
++              :lines="[{ id: t.id, name: t.name, values: t.year }]"
++              :on="t.id"
++              :labels="demo.labels"
++              :active="at - start"
++              :year="year"
++              :height="124"
++              @pick="(k) => (at = start + k)"
++            />
++            <div class="flex items-center justify-between gap-3 text-label text-muted-foreground">
++              <span
++                >Aset <b class="text-foreground">{{ formatPlain(t.sums.assets) }}</b
++                ><template v-if="t.sums.debts"
++                  >, liabilitas
++                  <b class="text-foreground">{{ formatPlain(t.sums.debts) }}</b></template
++                ></span
++              >
++              <TahunNav :year="year" :min="2025" :max="2026" @shift="demo.shiftYear" />
++            </div>
++          </div>
++        </div>
++      </div>
++    </section>
++    <DaftarGrup :total="picked" :at="at" />
++    <MonthPickerSheet
++      v-model:open="pickerOpen"
++      :year="year"
++      :month="month"
++      :current="{ year: 2026, month: 12 }"
++      :max-index="2026 * 12 + 11"
++      @pick="demo.setMonth"
++    />
++  </div>
++</template>
++
++<style scoped>
++.fold {
++  display: grid;
++  grid-template-rows: 0fr;
++  opacity: 0;
++  transition:
++    grid-template-rows 240ms var(--ease-out),
++    opacity 160ms ease-out;
++}
++.fold-open {
++  grid-template-rows: 1fr;
++  opacity: 1;
++}
++@media (prefers-reduced-motion: reduce) {
++  .fold {
++    transition: opacity 160ms ease-out;
++  }
++}
++</style>
+diff --git a/app/components/prototype/akun/DaftarGrup.vue b/app/components/prototype/akun/DaftarGrup.vue
+new file mode 100644
+index 0000000..ff7a1fb
+--- /dev/null
++++ b/app/components/prototype/akun/DaftarGrup.vue
+@@ -0,0 +1,54 @@
++<script setup lang="ts">
++import { balanceAt, GROUPS, type Total } from './data';
++import AccountRow from '@/components/money/AccountRow.vue';
++import AccountSection from '@/components/money/AccountSection.vue';
++import { ACCOUNT_KIND_STYLE } from '@/features/accounts/style';
++import { formatPlain } from '@/lib/format';
++
++// Grup akun di bawah bagian yang diuji: tertutup sampai diketuk, hanya akun di
++// total terpilih.
++const props = defineProps<{ total: Total; at: number }>();
++const { md } = useBreakpoint();
++const toast = useToast();
++const current = useState('proto:akun', () => 'BCA');
++const opened = ref<string[]>([]);
++const views = computed(() =>
++  GROUPS.map((g) => {
++    const items = g.accounts
++      .filter((a) => props.total.accounts.includes(a.id))
++      .map((a) => ({ ...a, balance: balanceAt(a.id, props.at) }));
++    return { ...g, items, sum: items.reduce((s, a) => s + a.balance, 0) };
++  }).filter((g) => g.items.length),
++);
++function toggle(id: string, open: boolean) {
++  opened.value = open ? [...opened.value, id] : opened.value.filter((x) => x !== id);
++}
++function openAccount(name: string) {
++  current.value = name;
++  if (!md.value) toast.show(`Rincian ${name} terbuka di halaman sendiri`);
++}
++</script>
++
++<template>
++  <div>
++    <AccountSection
++      v-for="g in views"
++      :key="g.id"
++      :label="g.name"
++      :aside="formatPlain(g.sum)"
++      :open="opened.includes(g.id)"
++      @update:open="toggle(g.id, $event)"
++    >
++      <AccountRow
++        v-for="a in g.items"
++        :key="a.id"
++        :icon="ACCOUNT_KIND_STYLE[g.kind].icon"
++        :name="a.name"
++        :balance="formatPlain(a.balance)"
++        :current="md && a.name === current"
++        :selectable="false"
++        @open="openAccount(a.name)"
++      />
++    </AccountSection>
++  </div>
++</template>
+diff --git a/app/components/prototype/akun/Grafik.vue b/app/components/prototype/akun/Grafik.vue
+new file mode 100644
+index 0000000..b4a2c25
+--- /dev/null
++++ b/app/components/prototype/akun/Grafik.vue
+@@ -0,0 +1,214 @@
++<script setup lang="ts">
++import { fitTicks } from './ticks';
++import { formatPlain, formatShort } from '@/lib/format';
++
++// Grafik garis setahun selebar wadahnya (tanpa digeser). Ketuk atau geser jari =
++// pindah bulan; angka besar di luar grafik ikut berganti. Garis terpilih tinta,
++// yang lain abu. Garis meluncur saat datanya berganti.
++const props = withDefaults(
++  defineProps<{
++    lines: readonly { id: string; name: string; values: number[] }[];
++    /** Id garis terpilih */
++    on: string;
++    labels: readonly string[];
++    /** Indeks bulan terpilih di tahun ini */
++    active: number;
++    year: number;
++    height?: number;
++    /** Garis bantu dengan angka; tanpa ini hanya titik tertinggi dan terendah yang ditulis */
++    axis?: boolean;
++  }>(),
++  { height: 128, axis: false },
++);
++const emit = defineEmits<{ pick: [index: number] }>();
++
++const root = ref<HTMLElement>();
++const width = useElementWidth(root, 354);
++const FOOT = 22;
++const TOP = computed(() => (props.axis ? 14 : 24));
++const BOTTOM = computed(() => props.height - FOOT - (props.axis ? 4 : 21));
++const PAD = 12;
++const n = computed(() => props.labels.length);
++const x = (k: number) => PAD + (k * (width.value - PAD * 2)) / (n.value - 1);
++
++const tween = useTweened(() => props.lines.flatMap((l) => l.values));
++const range = computed(() => {
++  const flat = props.lines.flatMap((l) => l.values);
++  return { lo: Math.min(...flat), hi: Math.max(...flat) };
++});
++const ticks = computed(() => (props.axis ? fitTicks(range.value.hi) : []));
++const target = computed(() =>
++  props.axis ? [0, ticks.value.at(-1)!] : [range.value.lo, range.value.hi],
++);
++const scale = useTweened(() => target.value);
++const y = (v: number) => {
++  const [lo, hi] = scale.value as [number, number];
++  return BOTTOM.value - ((v - lo) / (hi - lo || 1)) * (BOTTOM.value - TOP.value);
++};
++const drawn = computed(() =>
++  props.lines
++    .map((l, i) => {
++      const v = tween.value.slice(i * n.value, (i + 1) * n.value);
++      return {
++        ...l,
++        on: l.id === props.on,
++        path: v.map((p, k) => `${x(k).toFixed(1)},${y(p).toFixed(1)}`).join(' '),
++        dot: y(v[props.active] ?? 0),
++      };
++    })
++    // Garis terpilih digambar terakhir supaya tidak tertutup
++    .sort((a, b) => Number(a.on) - Number(b.on)),
++);
++const main = computed(() => props.lines.find((l) => l.id === props.on) ?? props.lines[0]!);
++
++/** Titik tertinggi dan terendah tahun ini, ditulis di atas dan di bawah garis */
++const marks = computed(() => {
++  if (props.axis) return [];
++  const v = main.value.values;
++  const hi = v.indexOf(Math.max(...v));
++  const lo = v.indexOf(Math.min(...v));
++  if (hi === lo) return [];
++  return [
++    { k: hi, top: y(v[hi]!) - 21, text: formatShort(v[hi]!, true) },
++    { k: lo, top: y(v[lo]!) + 5, text: formatShort(v[lo]!, true) },
++  ].map((m) => ({ ...m, left: Math.min(width.value - 24, Math.max(24, x(m.k))) }));
++});
++
++function indexAt(e: PointerEvent) {
++  const box = root.value!.getBoundingClientRect();
++  const k = Math.round(((e.clientX - box.left - PAD) / (box.width - PAD * 2)) * (n.value - 1));
++  return Math.min(n.value - 1, Math.max(0, k));
++}
++let dragging = false;
++function go(k: number) {
++  if (k !== props.active) emit('pick', k);
++}
++function down(e: PointerEvent) {
++  if (e.pointerType === 'mouse' && e.button !== 0) return;
++  dragging = true;
++  root.value?.setPointerCapture(e.pointerId);
++  go(indexAt(e));
++}
++function move(e: PointerEvent) {
++  if (dragging) go(indexAt(e));
++}
++function key(e: KeyboardEvent) {
++  const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
++  if (!d) return;
++  e.preventDefault();
++  // ← → di grafik memilih bulan, bukan varian
++  e.stopPropagation();
++  go(Math.min(n.value - 1, Math.max(0, props.active + d)));
++}
++</script>
++
++<template>
++  <div
++    ref="root"
++    role="slider"
++    tabindex="0"
++    :aria-label="`Grafik ${main.name} ${year}`"
++    aria-valuemin="1"
++    :aria-valuemax="n"
++    :aria-valuenow="active + 1"
++    :aria-valuetext="`${labels[active]} ${year}, ${formatPlain(main.values[active] ?? 0)}`"
++    class="relative cursor-pointer touch-pan-y select-none rounded-[14px] outline-offset-4"
++    :style="{ height: `${height}px` }"
++    @pointerdown="down"
++    @pointermove="move"
++    @pointerup="dragging = false"
++    @pointercancel="dragging = false"
++    @keydown="key"
++  >
++    <svg :width="width" :height="height" class="absolute inset-0" aria-hidden="true">
++      <g v-if="axis">
++        <line
++          v-for="t in ticks"
++          :key="t"
++          x1="0"
++          :x2="width"
++          :y1="y(t)"
++          :y2="y(t)"
++          stroke="var(--sep)"
++        />
++      </g>
++      <line v-else x1="0" :x2="width" :y1="height - FOOT" :y2="height - FOOT" stroke="var(--sep)" />
++      <line
++        :x1="x(active)"
++        :x2="x(active)"
++        :y1="TOP - 6"
++        :y2="height - FOOT"
++        stroke="var(--border-strong)"
++      />
++      <g v-for="l in drawn" :key="l.id">
++        <polyline
++          :points="l.path"
++          fill="none"
++          :class="['line', l.on ? 'line-on' : 'line-off']"
++          stroke-linejoin="round"
++          stroke-linecap="round"
++        />
++        <circle
++          :cx="x(active)"
++          :cy="l.dot"
++          :r="l.on ? 6 : 4"
++          :class="['dot', l.on ? 'dot-on' : 'dot-off']"
++          stroke="var(--background)"
++          stroke-width="2"
++        />
++      </g>
++    </svg>
++    <template v-if="axis">
++      <span
++        v-for="t in ticks.slice(1)"
++        :key="t"
++        class="pointer-events-none absolute left-0 bg-background pr-1.5 text-2xs font-medium leading-none text-muted-foreground"
++        :style="{ top: `${y(t) - 5}px` }"
++        aria-hidden="true"
++        >{{ formatShort(t) }}</span
++      >
++    </template>
++    <span
++      v-for="m in marks"
++      :key="m.k"
++      :class="[
++        'pointer-events-none absolute -translate-x-1/2 text-2xs tabular-nums',
++        m.k === active ? 'font-bold text-foreground' : 'font-semibold text-muted-foreground',
++      ]"
++      :style="{ left: `${m.left}px`, top: `${m.top}px` }"
++      aria-hidden="true"
++      >{{ m.text }}</span
++    >
++    <span
++      v-for="(label, k) in labels"
++      :key="label"
++      :class="[
++        'pointer-events-none absolute bottom-0 -translate-x-1/2 text-2xs leading-[22px]',
++        k === active ? 'font-bold text-foreground' : 'font-medium text-muted-foreground',
++      ]"
++      :style="{ left: `${x(k)}px` }"
++      aria-hidden="true"
++      >{{ label }}</span
++    >
++  </div>
++</template>
++
++<style scoped>
++.line {
++  transition: stroke 150ms ease-out;
++}
++.line-on {
++  stroke: var(--foreground);
++  stroke-width: 2.5;
++}
++.line-off {
++  stroke: color-mix(in oklab, var(--muted-foreground) 45%, var(--background));
++  stroke-width: 2;
++}
++.dot-on {
++  fill: var(--foreground);
++}
++.dot-off {
++  fill: color-mix(in oklab, var(--muted-foreground) 45%, var(--background));
++}
++</style>
+diff --git a/app/components/prototype/akun/Pemilih.vue b/app/components/prototype/akun/Pemilih.vue
+new file mode 100644
+index 0000000..e9faf01
+--- /dev/null
++++ b/app/components/prototype/akun/Pemilih.vue
+@@ -0,0 +1,166 @@
++<script setup lang="ts">
++// Pemilih varian prototipe. Tampilannya disalin dari spesifikasi skill
++// /prototype (PICKER.md) dan sengaja tidak mengikuti token aplikasi.
++const props = defineProps<{ names: readonly string[] }>();
++const current = defineModel<number>({ required: true });
++const nav = ref<HTMLElement>();
++const highlight = ref<HTMLElement>();
++const ready = ref(false);
++
++function moveHighlight() {
++  const el = nav.value?.querySelectorAll<HTMLElement>('.proto-picker-item')[current.value];
++  if (!el || !highlight.value) return;
++  highlight.value.style.width = `${el.offsetWidth}px`;
++  highlight.value.style.transform = `translateX(${el.offsetLeft}px)`;
++}
++watch(current, () => nextTick(moveHighlight));
++function key(e: KeyboardEvent) {
++  const t = e.target as HTMLElement;
++  if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
++  if (e.metaKey || e.ctrlKey || e.altKey) return;
++  const n = props.names.length;
++  const num = parseInt(e.key, 10);
++  if (num >= 1 && num <= n) current.value = num - 1;
++  else if (e.key === 'ArrowRight') current.value = (current.value + 1) % n;
++  else if (e.key === 'ArrowLeft') current.value = (current.value - 1 + n) % n;
++}
++onMounted(() => {
++  moveHighlight();
++  window.addEventListener('resize', moveHighlight);
++  document.addEventListener('keydown', key);
++  requestAnimationFrame(() => requestAnimationFrame(() => (ready.value = true)));
++});
++onBeforeUnmount(() => {
++  window.removeEventListener('resize', moveHighlight);
++  document.removeEventListener('keydown', key);
++});
++</script>
++
++<template>
++  <Teleport to="body">
++    <!-- Tab bar menempati tengah bawah, jadi pemilih pindah ke atas -->
++    <nav
++      ref="nav"
++      class="proto-picker"
++      aria-label="Varian prototipe"
++      data-position="top"
++      :data-ready="ready ? '' : undefined"
++    >
++      <span ref="highlight" class="proto-picker-highlight" aria-hidden="true" />
++      <button
++        v-for="(name, i) in names"
++        :key="name"
++        type="button"
++        class="proto-picker-item"
++        :data-active="i === current ? '' : undefined"
++        :aria-current="i === current ? 'true' : undefined"
++        @click="current = i"
++      >
++        {{ name }}
++      </button>
++    </nav>
++  </Teleport>
++</template>
++
++<style>
++.proto-picker {
++  position: fixed;
++  bottom: 24px;
++  left: 50%;
++  transform: translateX(-50%);
++  z-index: 2147483647;
++  display: flex;
++  align-items: center;
++  gap: 2px;
++  padding: 4px;
++  border-radius: 999px;
++  background: rgba(10, 10, 10, 0.82);
++  -webkit-backdrop-filter: blur(12px) saturate(1.4);
++  backdrop-filter: blur(12px) saturate(1.4);
++  box-shadow:
++    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
++    0 8px 24px rgba(0, 0, 0, 0.24),
++    0 2px 6px rgba(0, 0, 0, 0.12);
++  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
++  font-size: 13px;
++  line-height: 1;
++  -webkit-font-smoothing: antialiased;
++  user-select: none;
++  -webkit-user-select: none;
++}
++
++.proto-picker-highlight {
++  position: absolute;
++  top: 4px;
++  left: 0;
++  height: 28px;
++  border-radius: 999px;
++  background: rgba(255, 255, 255, 0.12);
++}
++
++/* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
++.proto-picker[data-ready] .proto-picker-highlight {
++  transition:
++    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
++    width 250ms cubic-bezier(0.23, 1, 0.32, 1);
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .proto-picker[data-ready] .proto-picker-highlight {
++    transition: none;
++  }
++}
++
++.proto-picker-item {
++  position: relative; /* sits above the highlight */
++  display: flex;
++  align-items: center;
++  height: 28px;
++  padding: 0 12px;
++  border: 0;
++  border-radius: 999px;
++  background: transparent;
++  color: rgba(255, 255, 255, 0.55);
++  font: inherit;
++  cursor: pointer;
++  transition:
++    color 150ms ease-out,
++    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
++}
++
++@media (hover: hover) and (pointer: fine) {
++  .proto-picker-item:hover {
++    color: rgba(255, 255, 255, 0.85);
++  }
++}
++
++.proto-picker-item:active {
++  transform: scale(0.97);
++}
++
++.proto-picker-item:focus-visible {
++  outline: 2px solid rgba(255, 255, 255, 0.4);
++  outline-offset: 2px;
++}
++
++.proto-picker-item[data-active] {
++  color: #fff;
++}
++
++.proto-picker-divider {
++  width: 1px;
++  height: 16px;
++  margin: 0 4px;
++  background: rgba(255, 255, 255, 0.12);
++}
++
++.proto-picker-replay {
++  padding: 0 10px;
++  font-size: 14px;
++}
++
++.proto-picker[data-position='top'] {
++  bottom: auto;
++  top: 24px;
++}
++</style>
+diff --git a/app/components/prototype/akun/Saklar.vue b/app/components/prototype/akun/Saklar.vue
+new file mode 100644
+index 0000000..f7df039
+--- /dev/null
++++ b/app/components/prototype/akun/Saklar.vue
+@@ -0,0 +1,75 @@
++<script setup lang="ts">
++import { TOTALS, useAkunDemo } from './data';
++import DaftarGrup from './DaftarGrup.vue';
++import Grafik from './Grafik.vue';
++import TahunNav from './TahunNav.vue';
++import Chip from '@/components/ios/Chip.vue';
++import MonthPickerSheet from '@/components/ios/MonthPickerSheet.vue';
++import AccountsHead from './AccountsHead.vue';
++import { formatShort } from '@/lib/format';
++
++// Varian "Saklar": satu total pada satu waktu. Pil di atas mengganti angka
++// besar, aset dan liabilitas, grafik, dan daftar di bawahnya sekaligus.
++const demo = useAkunDemo();
++const { at, totalId, picked, year, month, start, period } = demo;
++const sums = computed(() => demo.sums(picked.value));
++const change = computed(() => demo.change(picked.value));
++const pickerOpen = ref(false);
++</script>
++
++<template>
++  <div>
++    <div
++      class="flex gap-2 overflow-x-auto px-[18px] pb-1.5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
++      role="group"
++      aria-label="Total yang ditampilkan"
++    >
++      <Chip
++        v-for="t in TOTALS"
++        :key="t.id"
++        size="lg"
++        :on="t.id === totalId"
++        class="relative after:absolute after:-inset-y-1 after:inset-x-0"
++        @click="totalId = t.id"
++        >{{ t.name }}</Chip
++      >
++    </div>
++    <AccountsHead
++      :name="picked.name"
++      :period="period"
++      :assets="sums.assets"
++      :debts="sums.debts"
++      :past="at !== 23"
++      @pick="pickerOpen = true"
++      @today="demo.setMonth(2026, 12)"
++    />
++    <div class="px-[18px] pb-3">
++      <div class="-mt-2 flex items-center justify-between gap-3">
++        <span class="text-label text-muted-foreground">
++          <b :class="change > 0 ? 'text-inc' : 'text-foreground'"
++            >{{ change > 0 ? '+' : '' }}{{ formatShort(change) }}</b
++          >
++          sejak Januari
++        </span>
++        <TahunNav :year="year" :min="2025" :max="2026" @shift="demo.shiftYear" />
++      </div>
++      <Grafik
++        :lines="[{ id: 'satu', name: picked.name, values: demo.yearOf(picked.values) }]"
++        on="satu"
++        :labels="demo.labels"
++        :active="at - start"
++        :year="year"
++        @pick="(k) => (at = start + k)"
++      />
++    </div>
++    <DaftarGrup :total="picked" :at="at" />
++    <MonthPickerSheet
++      v-model:open="pickerOpen"
++      :year="year"
++      :month="month"
++      :current="{ year: 2026, month: 12 }"
++      :max-index="2026 * 12 + 11"
++      @pick="demo.setMonth"
++    />
++  </div>
++</template>
+diff --git a/app/components/prototype/akun/TahunNav.vue b/app/components/prototype/akun/TahunNav.vue
+new file mode 100644
+index 0000000..e48e547
+--- /dev/null
++++ b/app/components/prototype/akun/TahunNav.vue
+@@ -0,0 +1,33 @@
++<script setup lang="ts">
++import { ChevronLeft, ChevronRight } from '@lucide/vue';
++
++// "‹ 2026 ›" untuk grafik setahun
++defineProps<{ year: number; min: number; max: number }>();
++defineEmits<{ shift: [delta: 1 | -1] }>();
++const BTN =
++  'grid h-11 w-9 place-items-center rounded-xl active:bg-fill-press disabled:opacity-30 [&_svg]:size-[18px]';
++</script>
++
++<template>
++  <div class="-mr-2 flex shrink-0 items-center text-label font-semibold">
++    <button
++      type="button"
++      :class="BTN"
++      :disabled="year <= min"
++      :aria-label="`Tahun ${year - 1}`"
++      @click="$emit('shift', -1)"
++    >
++      <ChevronLeft stroke-width="2.4" aria-hidden="true" />
++    </button>
++    <span class="tabular-nums" aria-live="polite">{{ year }}</span>
++    <button
++      type="button"
++      :class="BTN"
++      :disabled="year >= max"
++      :aria-label="`Tahun ${year + 1}`"
++      @click="$emit('shift', 1)"
++    >
++      <ChevronRight stroke-width="2.4" aria-hidden="true" />
++    </button>
++  </div>
++</template>
+diff --git a/app/components/prototype/akun/data.ts b/app/components/prototype/akun/data.ts
+new file mode 100644
+index 0000000..213aa4b
+--- /dev/null
++++ b/app/components/prototype/akun/data.ts
+@@ -0,0 +1,158 @@
++import type { AccountKind } from '@/features/accounts/style';
++import { MONTHS_LONG, MONTHS_SHORT } from '@/lib/time';
++
++// Data contoh untuk prototipe bagian atas layar Akun: 24 bulan saldo akhir
++// (Januari 2025 sampai Desember 2026) untuk sepuluh akun dan tiga total.
++export const FIRST_YEAR = 2025;
++export const LAST = 23;
++
++interface Akun {
++  id: string;
++  name: string;
++  /** Saldo Desember 2026 */
++  end: number;
++  /** Tambahan rata-rata per bulan */
++  step: number;
++  /** Naik turun di sekitar garis itu */
++  sway: number;
++}
++export interface Grup {
++  id: string;
++  name: string;
++  kind: AccountKind;
++  accounts: Akun[];
++}
++
++export const GROUPS: Grup[] = [
++  {
++    id: 'bank',
++    name: 'Bank',
++    kind: 'bank',
++    accounts: [
++      { id: 'bca', name: 'BCA', end: 12_350_000, step: 210_000, sway: 2_400_000 },
++      { id: 'jago', name: 'Bank Jago', end: 28_400_000, step: 640_000, sway: 900_000 },
++    ],
++  },
++  {
++    id: 'tunai',
++    name: 'Tunai',
++    kind: 'cash',
++    accounts: [{ id: 'dompet', name: 'Dompet', end: 551_000, step: 4_000, sway: 210_000 }],
++  },
++  {
++    id: 'ewallet',
++    name: 'E-wallet',
++    kind: 'ewallet',
++    accounts: [
++      { id: 'gopay', name: 'GoPay', end: 214_000, step: 2_000, sway: 120_000 },
++      { id: 'shopee', name: 'ShopeePay', end: 62_500, step: 0, sway: 40_000 },
++    ],
++  },
++  {
++    id: 'tabungan',
++    name: 'Tabungan',
++    kind: 'savings',
++    accounts: [
++      { id: 'darurat', name: 'Dana darurat', end: 45_000_000, step: 1_250_000, sway: 600_000 },
++      { id: 'haji', name: 'Tabungan haji', end: 18_500_000, step: 500_000, sway: 0 },
++    ],
++  },
++  {
++    id: 'investasi',
++    name: 'Investasi',
++    kind: 'investment',
++    accounts: [
++      { id: 'reksa', name: 'Reksa dana', end: 36_200_000, step: 900_000, sway: 2_100_000 },
++      { id: 'emas', name: 'Emas', end: 14_800_000, step: 280_000, sway: 500_000 },
++    ],
++  },
++  {
++    id: 'kartu',
++    name: 'Kartu kredit',
++    kind: 'card',
++    accounts: [{ id: 'visa', name: 'BCA Visa', end: -1_745_000, step: 0, sway: 900_000 }],
++  },
++];
++
++const SWAY = [0.2, -0.5, 0.1, 0.7, -0.2, -0.8, 0.3, 0.9, -0.1, -0.6, 0.4, 0];
++const series = (a: Akun) =>
++  Array.from({ length: LAST + 1 }, (_, k) => {
++    const v = a.end - a.step * (LAST - k) + a.sway * SWAY[k % 12]!;
++    return Math.round(v / 500) * 500;
++  });
++const ALL = GROUPS.flatMap((g) => g.accounts);
++const BALANCE = new Map(ALL.map((a) => [a.id, series(a)]));
++export const balanceAt = (id: string, k: number) => BALANCE.get(id)![k]!;
++
++export interface Total {
++  id: string;
++  name: string;
++  accounts: string[];
++  values: number[];
++}
++const total = (id: string, name: string, accounts: string[]): Total => ({
++  id,
++  name,
++  accounts,
++  values: Array.from({ length: LAST + 1 }, (_, k) =>
++    accounts.reduce((s, a) => s + balanceAt(a, k), 0),
++  ),
++});
++/** "Semua akun" selalu pertama, lalu total buatan pengguna */
++export const TOTALS: Total[] = [
++  total(
++    'semua',
++    'Semua akun',
++    ALL.map((a) => a.id),
++  ),
++  total('tabungan', 'Tabungan', ['jago', 'darurat', 'haji']),
++  total('investasi', 'Investasi', ['reksa', 'emas']),
++  total('bulanan', 'Uang bulanan', ['bca', 'dompet', 'gopay', 'shopee', 'visa']),
++];
++
++/** Bulan terpilih (indeks 0–23), tahun yang tampil di grafik, dan total terpilih */
++export function useAkunDemo() {
++  const at = ref(LAST);
++  const totalId = ref('semua');
++  const picked = computed(() => TOTALS.find((t) => t.id === totalId.value)!);
++  const year = computed(() => FIRST_YEAR + Math.floor(at.value / 12));
++  const month = computed(() => (at.value % 12) + 1);
++  const start = computed(() => (year.value - FIRST_YEAR) * 12);
++  const period = computed(
++    () => `per akhir ${MONTHS_LONG[month.value - 1]}${year.value === 2026 ? '' : ` ${year.value}`}`,
++  );
++  const yearOf = (values: number[]) => values.slice(start.value, start.value + 12);
++  const setMonth = (y: number, m: number) => {
++    at.value = Math.min(LAST, Math.max(0, (y - FIRST_YEAR) * 12 + m - 1));
++  };
++  const shiftYear = (d: 1 | -1) => setMonth(year.value + d, d === 1 ? 12 : month.value);
++  const sums = (t: Total) => {
++    let assets = 0;
++    let debts = 0;
++    for (const id of t.accounts) {
++      const b = balanceAt(id, at.value);
++      if (b >= 0) assets += b;
++      else debts -= b;
++    }
++    return { assets, debts };
++  };
++  /** Perubahan sejak Januari tahun yang tampil */
++  const change = (t: Total) => t.values[at.value]! - t.values[start.value]!;
++  return {
++    at,
++    totalId,
++    picked,
++    year,
++    month,
++    start,
++    period,
++    yearOf,
++    setMonth,
++    shiftYear,
++    sums,
++    change,
++    labels: MONTHS_SHORT,
++    first: FIRST_YEAR,
++  };
++}
++export type AkunDemo = ReturnType<typeof useAkunDemo>;
+diff --git a/app/components/prototype/akun/ticks.ts b/app/components/prototype/akun/ticks.ts
+new file mode 100644
+index 0000000..220ea78
+--- /dev/null
++++ b/app/components/prototype/akun/ticks.ts
+@@ -0,0 +1,7 @@
++/** Garis bantu dari 0 sampai angka bulat di atas `max`, tiga sampai empat garis */
++export function fitTicks(max: number): number[] {
++  const rough = Math.max(1, max) / 3;
++  const pow = 10 ** Math.floor(Math.log10(rough));
++  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= rough)!;
++  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
++}
+diff --git a/app/pages/prototype/akun.vue b/app/pages/prototype/akun.vue
+new file mode 100644
+index 0000000..9babd60
+--- /dev/null
++++ b/app/pages/prototype/akun.vue
+@@ -0,0 +1,112 @@
++<script setup lang="ts">
++import { Ellipsis, Plus } from '@lucide/vue';
++import CatCoin from '@/components/data/CatCoin.vue';
++import GroupRow from '@/components/ios/GroupRow.vue';
++import IconButton from '@/components/ios/IconButton.vue';
++import NavBar from '@/components/ios/NavBar.vue';
++import SectionHeader from '@/components/ios/SectionHeader.vue';
++import Banding from '@/components/prototype/akun/Banding.vue';
++import Daftar from '@/components/prototype/akun/Daftar.vue';
++import Pemilih from '@/components/prototype/akun/Pemilih.vue';
++import Saklar from '@/components/prototype/akun/Saklar.vue';
++
++// Prototipe bagian atas layar Akun: total akun dan grafiknya di atas daftar.
++// Tiga varian di balik pemilih (1–3, ← →). Dihapus setelah satu dipilih.
++definePageMeta({ layout: 'prototype' });
++useHead({ title: 'Prototipe Akun' });
++
++const VARIANTS = [
++  { name: 'Saklar', view: Saklar },
++  { name: 'Daftar', view: Daftar },
++  { name: 'Banding', view: Banding },
++] as const;
++const route = useRoute();
++const asked = Number(route.query.v);
++const index = ref(asked >= 1 && asked <= VARIANTS.length ? asked - 1 : 0);
++watch(index, (i) => {
++  const url = new URL(location.href);
++  url.searchParams.set('v', String(i + 1));
++  history.replaceState(history.state, '', url);
++});
++
++const { md } = useBreakpoint();
++// Tab Akun tetap menyala di prototipe
++const { origin } = usePane();
++onMounted(() => (origin.value = 'accounts'));
++const toast = useToast();
++const other = () => toast.show('Tombol ini tidak ikut diuji di prototipe');
++const account = useState('proto:akun', () => 'BCA');
++const ROWS = [
++  {
++    day: 'Sabtu 26',
++    items: [
++      ['Sabun dan tisu', 'Rumah tangga', '87.500', 'r1'],
++      ['Makan siang keluarga', 'Makan', '225.000', 'r2'],
++    ],
++  },
++  {
++    day: 'Jumat 25',
++    items: [['Bioskop', 'Hiburan', '152.000', 'r5']],
++  },
++  {
++    day: 'Kamis 24',
++    items: [
++      ['Bahan makan malam Natal', 'Makan', '312.000', 'r2'],
++      ['Gaji Desember', 'Gaji', '+9.500.000', 'r3'],
++    ],
++  },
++] as const;
++</script>
++
++<template>
++  <div
++    :class="
++      md &&
++      '-mx-6 -mb-[calc(env(safe-area-inset-bottom,0px)+120px)] -mt-[calc(env(safe-area-inset-top,0px)+16px)] grid grid-cols-[370px_minmax(0,1fr)] lg:grid-cols-[440px_minmax(0,1fr)] xl:-mx-7 xl:-mb-10 xl:-mt-5'
++    "
++  >
++    <div
++      :class="
++        md
++          ? 'sticky top-0 h-dvh overflow-y-auto overscroll-contain pb-[110px] pt-4 [scrollbar-width:none] xl:pb-6 xl:pt-0'
++          : 'page-bleed pb-6'
++      "
++    >
++      <!-- Ruang untuk pemilih varian, supaya judul dan isinya tidak tertutup -->
++      <div class="h-11 xl:h-14" aria-hidden="true" />
++      <NavBar title="Akun">
++        <template #right>
++          <IconButton label="Menu akun" @click="other"><Ellipsis aria-hidden="true" /></IconButton>
++          <IconButton label="Tambah akun" @click="other">
++            <Plus stroke-width="2.2" aria-hidden="true" />
++          </IconButton>
++        </template>
++      </NavBar>
++      <div :class="md && 'px-[18px]'">
++        <component :is="VARIANTS[index]!.view" :key="index" />
++      </div>
++    </div>
++    <div v-if="md" class="min-h-dvh min-w-0 border-l border-sep px-6 pt-4 xl:px-7 xl:pt-5">
++      <div class="page-bleed">
++        <div class="h-11 xl:h-14" aria-hidden="true" />
++        <NavBar :title="account" />
++        <div class="md:px-[18px]">
++          <section v-for="d in ROWS" :key="d.day" class="border-t border-sep pb-1.5">
++            <SectionHeader :label="d.day" />
++            <GroupRow
++              v-for="[title, sub, value, tone] in d.items"
++              :key="title"
++              :title="title"
++              :subtitle="sub"
++              :value="value"
++              strong
++            >
++              <template #icon><CatCoin :tone="tone" /></template>
++            </GroupRow>
++          </section>
++        </div>
++      </div>
++    </div>
++    <Pemilih v-model="index" :names="VARIANTS.map((v) => v.name)" />
++  </div>
++</template>

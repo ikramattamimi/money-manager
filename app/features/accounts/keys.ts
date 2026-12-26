@@ -9,4 +9,7 @@ export const accountKeys = {
   /** Saldo per akhir bulan (RPC account_balances_at), `count` bulan sampai (year, month) */
   months: (bookId: string | null, year: number, month: number, count: number, startDay: number) =>
     [...accountKeys.all, 'months', bookId, year, month, count, startDay] as const,
+  /** Saldo per akhir tahun (RPC yang sama, batas awal tiap tahun) */
+  years: (bookId: string | null, years: readonly number[], startDay: number) =>
+    [...accountKeys.all, 'years', bookId, years, startDay] as const,
 };

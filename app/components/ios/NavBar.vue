@@ -22,9 +22,11 @@ const emit = defineEmits<{ back: [] }>();
 const attrs = useAttrs();
 const router = useRouter();
 
-/** Di kolom kanan layar terpisah (menu Lainnya di kiri): tanpa tombol kembali ke menu itu */
-const pane = inject<string | null>('pane', null);
-const showBack = computed(() => !!props.back && props.back !== pane);
+/** Bar di dalam kolom kiri (daftar akun): latarnya tidak diteruskan ke tepi layar */
+const inPane = inject('in-pane', false);
+/** Halaman di kolom kanan yang dibuka langsung dari kolom kiri: tanpa tombol kembali */
+const { isRoot } = usePane();
+const showBack = computed(() => !!props.back && !isRoot.value);
 
 function goBack() {
   // Pemakai bisa mengganti perilaku (mis. menutup modal) dengan @back
@@ -37,8 +39,11 @@ function goBack() {
 <template>
   <header
     :class="[
-      'sticky top-0 z-20 shrink-0 bg-background pt-[env(safe-area-inset-top,0px)]',
-      !pane && 'ios-bar',
+      'sticky top-0 z-20 shrink-0 bg-background',
+      // Kolom kiri punya jarak atasnya sendiri, supaya bar tidak bergeser saat digulir
+      inPane
+        ? 'pt-[calc(env(safe-area-inset-top,0px)+16px)] xl:pt-0'
+        : 'ios-bar pt-[env(safe-area-inset-top,0px)]',
       line && 'shadow-[0_1px_0_var(--sep)]',
     ]"
   >
