@@ -13,6 +13,7 @@ import NavBar from '@/components/ios/NavBar.vue';
 import Segmented from '@/components/ios/Segmented.vue';
 import MonthStartSheet from '@/components/money/MonthStartSheet.vue';
 import { booksApi, type BookInvite, type BookMember, type BookRole } from '@/features/books/api';
+import { inviteEmailText } from '@/features/books/inviteEmail';
 import { monthStartCaption } from '@/features/books/monthStart';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import {
@@ -125,7 +126,7 @@ const INVITE_ROLES = [
 const inviteEmail = ref('');
 const inviteRole = ref<'editor' | 'viewer'>('editor');
 const inviteError = ref('');
-const lastInvite = ref<{ invite: BookInvite; emailed: boolean } | null>(null);
+const lastInvite = ref<{ invite: BookInvite; detail: string } | null>(null);
 
 function sendInvite() {
   const email = inviteEmail.value.trim().toLowerCase();
@@ -136,9 +137,9 @@ function sendInvite() {
     {
       onSuccess: async (invite) => {
         inviteEmail.value = '';
-        const emailed = await booksApi.sendInviteEmail(invite.id);
-        lastInvite.value = { invite, emailed };
-        toast.show(emailed ? `Undangan dikirim ke ${email}` : 'Undangan dibuat. Bagikan link-nya.');
+        const text = inviteEmailText(await booksApi.sendInviteEmail(invite.id), invite.email);
+        lastInvite.value = { invite, detail: text.detail };
+        toast.show(text.toast);
       },
       onError: (error) => (inviteError.value = error.message),
     },
@@ -304,13 +305,7 @@ async function deleteBook() {
           class="mt-3.5 flex flex-col gap-2.5 bg-card p-4"
           aria-live="polite"
         >
-          <span class="text-label">
-            {{
-              lastInvite.emailed
-                ? `Email undangan terkirim ke ${lastInvite.invite.email}.`
-                : `Kirim link ini ke ${lastInvite.invite.email} (WhatsApp, dsb.):`
-            }}
-          </span>
+          <span class="text-label">{{ lastInvite.detail }}</span>
           <code
             class="select-all break-all rounded-[10px] bg-fill px-2.5 py-2 font-mono text-meta"
             >{{ inviteLink(lastInvite.invite.token) }}</code

@@ -1,3 +1,4 @@
+import type { InviteEmailResult } from '#shared/types/invite';
 import type { Database, Tables } from '@/lib/database.types';
 import { useSupabase } from '@/lib/supabase';
 
@@ -121,18 +122,17 @@ export const booksApi = {
     return data;
   },
 
-  /** Kirim email undangan lewat server route (Resend). false = belum disetel. */
-  async sendInviteEmail(inviteId: string): Promise<boolean> {
+  /** Kirim email undangan lewat server route (Resend); undangannya sudah dibuat */
+  async sendInviteEmail(inviteId: string): Promise<InviteEmailResult> {
     const { data } = await useSupabase().auth.getSession();
     try {
-      const result = await $fetch<{ sent: boolean }>('/api/books/invite-email', {
+      return await $fetch<InviteEmailResult>('/api/books/invite-email', {
         method: 'POST',
         body: { inviteId },
         headers: data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {},
       });
-      return result.sent;
     } catch {
-      return false;
+      return { sent: false, reason: 'failed' };
     }
   },
 };

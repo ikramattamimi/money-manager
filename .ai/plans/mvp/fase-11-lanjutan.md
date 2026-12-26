@@ -80,7 +80,9 @@ digabung).
   alur pencocokan yang sama dengan mutasi bank (`server/utils/bankPreview.ts`,
   dipakai PDF dan foto; dedupe_key `ph:`). Kuota harian per user di database
   (`ai_usage`, `ai_take_quota`, `ai_refund_quota`; default 30, `NUXT_OCR_DAILY_LIMIT`),
-  dikembalikan kalau panggilan AI gagal. Foto dikecilkan di HP
+  dikembalikan kalau panggilan AI gagal. **Diganti Desember 2026**: batas dan
+  penghitung pindah ke `private.daily_limits` dan `take_photo_quota`, tanpa
+  pengembalian jatah (lihat README, Batas harian). Foto dikecilkan di HP
   (`app/lib/imageCompression.ts`, sisi terpanjang 1600 px, JPEG) dan baru
   dikirim setelah tombol **Baca dengan AI**; tidak disimpan. Simpan lewat
   `commit_bank_import` dengan `kind: 'photo'` (batch `photo`, transaksi `ocr`),

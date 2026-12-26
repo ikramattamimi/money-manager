@@ -66,10 +66,9 @@ export default defineNuxtConfig({
     resendApiKey: '',
     mailFrom: 'Money Manager <noreply@ikrm.dev>',
     // Baca foto struk/screenshot (fase 11): NUXT_ANTHROPIC_API_KEY sebagai secret
-    // Worker; kosong = fitur nonaktif. Model dan kuota harian per user bisa diganti.
+    // Worker; kosong = fitur nonaktif. Batas hariannya di database (README, Batas harian).
     anthropicApiKey: '',
     ocrModel: 'claude-haiku-5-5',
-    ocrDailyLimit: 30,
     public: {
       // Diisi lewat NUXT_PUBLIC_SUPABASE_URL dan NUXT_PUBLIC_SUPABASE_ANON_KEY
       supabaseUrl: '',

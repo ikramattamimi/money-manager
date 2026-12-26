@@ -74,7 +74,6 @@ Perintah lain:
 | `NUXT_PUBLIC_SUPABASE_ANON_KEY` | ya    | **saat build**   | Publishable/anon key (aman di browser, data dilindungi RLS)        |
 | `NUXT_ANTHROPIC_API_KEY`        | tidak | runtime (secret) | Baca foto struk. Kosong = fitur nonaktif dengan pesan yang jelas   |
 | `NUXT_OCR_MODEL`                | tidak | runtime          | Default `claude-haiku-5-5`                                         |
-| `NUXT_OCR_DAILY_LIMIT`          | tidak | runtime          | Batas foto per user per hari, default `30`                         |
 | `NUXT_RESEND_API_KEY`           | tidak | runtime (secret) | Kirim email undangan buku. Kosong = link undangan dibagikan manual |
 | `NUXT_MAIL_FROM`                | tidak | runtime          | Pengirim email undangan; domainnya harus terverifikasi di Resend   |
 
@@ -109,6 +108,24 @@ Tes SQL ada di `supabase/tests/*.sql`. Jalankan di SQL Editor (sebagai
 postgres); setiap file membuat data uji di dalam transaksi lalu `rollback`, dan
 selesai dengan baris `SEMUA TEST LOLOS`.
 
+## Batas harian
+
+Baca foto AI dan email undangan dibatasi per tanggal WIB. Angkanya disimpan di
+tabel `private.daily_limits`, yang tidak bisa dibaca atau diubah user:
+
+| `name`             | Bawaan | Yang dibatasi                                               |
+| ------------------ | ------ | ----------------------------------------------------------- |
+| `photo_user`       | 30     | Foto yang dibaca AI, per user                               |
+| `photo_app`        | 100    | Foto yang dibaca AI, seluruh aplikasi                       |
+| `invite_sender`    | 3      | Email undangan, per pengirim                                |
+| `invite_recipient` | 3      | Email undangan ke satu alamat, digabung dari semua pengirim |
+
+Ganti lewat SQL Editor, langsung berlaku tanpa deploy:
+
+```sql
+update private.daily_limits set max_per_day = 50 where name = 'photo_user';
+```
+
 ## Deploy ke Cloudflare Workers
 
 App dan server route berjalan dalam satu Worker (`wrangler.jsonc`): `.output/public`
@@ -142,7 +159,7 @@ sebagai aset statis, `.output/server/index.mjs` sebagai Worker.
 
 5. Variabel non-rahasia (opsional) diisi di dashboard: **Workers & Pages →
    money-manager → Settings → Variables and Secrets** (`NUXT_OCR_MODEL`,
-   `NUXT_OCR_DAILY_LIMIT`, `NUXT_MAIL_FROM`), atau tambahkan blok `"vars"` di
+   `NUXT_MAIL_FROM`), atau tambahkan blok `"vars"` di
    `wrangler.jsonc`.
 
 ### Cara 2: otomatis dari GitHub (Workers Builds)
@@ -175,4 +192,4 @@ sebagai aset statis, `.output/server/index.mjs` sebagai Worker.
 - File yang diunggah (xlsx, PDF, foto) hanya dibaca di memori Worker selama
   permintaan dan tidak disimpan. Foto profil disimpan di Supabase Storage.
 - Biaya baca foto ditanggung akun Anthropic pemilik kunci; batasi dengan
-  `NUXT_OCR_DAILY_LIMIT` dan spend limit di Claude Console.
+  [batas harian](#batas-harian) dan spend limit di Claude Console.
