@@ -9,9 +9,9 @@ export type LoginLayout = 'phone' | 'portrait' | 'landscape';
 
 /** Ukuran acuan tiap susunan pada tinggi layar rancangannya */
 const BASE = {
-  phone: { height: 844, y: 188, size: 196, brim: 19, title: 404, rest: 378 },
-  portrait: { height: 1180, y: 268, size: 290, brim: 26, title: 596, rest: 460 },
-  landscape: { height: 800, y: 226, size: 228, brim: 22, title: 490, rest: 310 },
+  phone: { height: 780, y: 188, size: 196, brim: 19, title: 344, rest: 378 },
+  portrait: { height: 1086, y: 268, size: 290, brim: 26, title: 504, rest: 460 },
+  landscape: { height: 728, y: 226, size: 228, brim: 22, title: 418, rest: 310 },
 } as const;
 const MIN_SCALE = 0.45;
 
@@ -38,6 +38,6 @@ export function loginStage(layout: LoginLayout, width: number, height: number) {
     left,
     side: landscape ? Math.round(clamp(40, width * 0.2 - 156, 140)) : 0,
     /** Mendatar: jarak isian dari tepi atas */
-    formTop: landscape ? Math.round(330 * scale) + offset : 0,
+    formTop: landscape ? Math.round(270 * scale) + offset : 0,
   };
 }

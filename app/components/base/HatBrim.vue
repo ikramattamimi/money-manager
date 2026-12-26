@@ -2,7 +2,8 @@
 import { HAT_CROWN, hatShape } from '@/lib/hat';
 
 // Topi selebar layar dengan koin yang mengintip di bawahnya. Tugasnya satu:
-// koin yang terlihat = sisa budget (`visible` 0–1). Ditaruh absolut di dalam
+// koin yang terlihat = sisa budget (`visible` 0–1; 1 = sebanyak di ikon app,
+// atas koin tetap tertutup topi). Ditaruh absolut di dalam
 // kepala layar; teksnya di elemen lain, jadi gambar ini disembunyikan dari
 // pembaca layar. `cover` = area di atas pinggiran ditutup warna latar (kepala
 // ringkas yang menempel saat daftar digulir).
@@ -43,10 +44,22 @@ const above = computed(() => `${line.value}V0H${-OUT}Z`);
     <clipPath :id="id"><path :d="below" /></clipPath>
     <path v-if="cover" :d="above" fill="var(--background)" />
     <g :clip-path="`url(#${id})`">
-      <g class="hat-coin" :style="{ transform: `translate(${s.shift.x}px, ${s.shift.y}px)` }">
-        <circle :cx="s.coin.x" :cy="s.coin.y" :r="s.coin.r" fill="var(--coin)" />
-        <circle :cx="s.eye.x" :cy="s.eye.y" :r="s.eye.r" fill="var(--background)" />
-      </g>
+      <circle
+        class="hat-coin"
+        :style="{ transform: `translate(${s.shift.x}px, ${s.shift.y}px)` }"
+        :cx="s.coin.x"
+        :cy="s.coin.y"
+        :r="s.coin.r"
+        fill="var(--coin)"
+      />
+      <circle
+        class="hat-coin"
+        :style="{ transform: `translate(${s.eyeShift.x}px, ${s.eyeShift.y}px)` }"
+        :cx="s.eye.x"
+        :cy="s.eye.y"
+        :r="s.eye.r"
+        fill="var(--background)"
+      />
     </g>
     <path :transform="s.crown" :d="HAT_CROWN" fill="var(--hat)" />
     <path :d="line" stroke="var(--hat)" :stroke-width="brim" fill="none" />

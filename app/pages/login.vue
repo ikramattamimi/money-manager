@@ -10,7 +10,7 @@ import { safeNext } from '@/features/auth/redirect';
 
 // Masuk dengan kode OTP email, atau email + kata sandi kalau sudah diatur di
 // Profil. Kode email selalu bisa dipakai (juga untuk lupa kata sandi).
-// Topi besar dengan koin yang terlihat penuh, judul, lalu isian pil dan tombol.
+// Topi besar dengan koin sebanyak di ikon app, judul, lalu isian pil dan tombol.
 // Mendatar: dua sisi, topi dan keterangan fitur di kiri, isian di kanan.
 const FEATURES = [
   { icon: Type, text: 'Catat cepat: ketik "kopi 25rb gopay", langsung tersimpan' },
