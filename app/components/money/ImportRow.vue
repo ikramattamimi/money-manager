@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type { Component } from 'vue';
 import { Check } from '@lucide/vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
-import type { Tone } from '@/components/data/tone';
 import { createVelocityTracker, project, rubber } from '@/lib/gesture';
 
 // Baris mutasi di pratinjau impor (mockup .swrow/.rrow): ketuk = lembar
@@ -12,8 +9,6 @@ import { createVelocityTracker, project, rubber } from '@/lib/gesture';
 // Gestur: arah dikunci setelah 10px, baris ikut jari 1:1 (transform langsung),
 // lepas memakai proyeksi momentum > 40% lebar aksi, lalu kembali 260ms.
 const props = defineProps<{
-  icon: Component;
-  tone: Tone;
   title: string;
   subtitle: string;
   amount: string;
@@ -163,12 +158,6 @@ function click(event: MouseEvent) {
         class="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
         @click="click"
       >
-        <ToneIcon
-          :icon="icon"
-          :tone="tone"
-          size="sm"
-          :class="!included && !selecting ? 'opacity-45' : ''"
-        />
         <span :class="['flex min-w-0 flex-1 flex-col', !included && !selecting && 'opacity-45']">
           <b class="truncate text-row font-medium tracking-[-0.01em]">{{ title }}</b>
           <span :class="['truncate text-meta', warn ? 'text-warn' : 'text-muted-foreground']">{{

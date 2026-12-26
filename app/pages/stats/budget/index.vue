@@ -7,7 +7,6 @@ import { useActiveBook } from '@/features/books/useActiveBook';
 import { BUDGET_PERIODS, BUDGET_WORDS } from '@/features/budgets/period';
 import { useBudgetSlot } from '@/features/budgets/useBudgetSlot';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
-import { asTone, categoryIcon } from '@/features/categories/icons';
 import { useCategories } from '@/features/categories/useCategories';
 import { formatRupiah } from '@/lib/format';
 
@@ -37,8 +36,6 @@ const rows = computed(() =>
     return {
       id: p.id,
       label: p.name,
-      icon: categoryIcon(p.icon),
-      tone: asTone(p.tone),
       own,
       subs,
       subSum,
@@ -112,7 +109,6 @@ const NuxtLink = resolveComponent('NuxtLink');
             :to="canEdit ? href(r.id) : undefined"
             class="flex min-w-0 flex-1 items-center gap-3 self-stretch py-2 pl-4 active:bg-fill-press"
           >
-            <ToneIcon :icon="r.icon" :tone="r.tone" size="sm" />
             <span class="flex min-w-0 flex-1 flex-col">
               <b class="truncate text-label font-medium">{{ r.label }}</b>
               <span v-if="r.subs.length" class="truncate text-note text-muted-foreground">{{

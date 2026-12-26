@@ -4,7 +4,6 @@ import { ArrowDownUp, Check, ChevronRight, Plus } from '@lucide/vue';
 import Overlay from '@/components/base/Overlay.vue';
 import GlassBar from '@/components/data/GlassBar.vue';
 import SortableList from '@/components/data/SortableList.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import Chip from '@/components/ios/Chip.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
@@ -18,7 +17,6 @@ import CategoryForm from '@/components/money/CategoryForm.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { categoriesApi, type Category, type CategoryKind } from '@/features/categories/api';
 import { categoryKeys } from '@/features/categories/keys';
-import { asTone, categoryIcon } from '@/features/categories/icons';
 import { useCategories, useCategoryMutations } from '@/features/categories/useCategories';
 
 // Kategori: Pengeluaran/Pemasukan, per kategori utama dengan subnya. Ketuk =
@@ -132,8 +130,6 @@ function openForm(category: Category | null) {
   session.value++;
   formOpen.value = true;
 }
-
-const styleOf = (c: Category) => ({ icon: categoryIcon(c.icon), tone: asTone(c.tone) });
 </script>
 
 <template>
@@ -199,7 +195,6 @@ const styleOf = (c: Category) => ({ icon: categoryIcon(c.icon), tone: asTone(c.t
             >
               <template #default="{ item }">
                 <span class="flex min-h-12 items-center gap-3 pl-3">
-                  <ToneIcon v-bind="styleOf(item)" size="sm" />
                   <b class="truncate text-row font-medium">{{ item.name }}</b>
                 </span>
               </template>
@@ -216,7 +211,6 @@ const styleOf = (c: Category) => ({ icon: categoryIcon(c.icon), tone: asTone(c.t
             >
               <template #default="{ item }">
                 <span class="flex min-h-12 items-center gap-3 pl-3">
-                  <ToneIcon v-bind="styleOf(item)" size="xs" />
                   <b class="truncate text-row font-medium">{{ item.name }}</b>
                 </span>
               </template>
@@ -239,16 +233,12 @@ const styleOf = (c: Category) => ({ icon: categoryIcon(c.icon), tone: asTone(c.t
             :subtitle="c.id === p.id ? 'Kategori utama' : `Sub ${p.name}`"
             :chevron="canEdit && !selecting"
             :class="c.id !== p.id && 'pl-8'"
-            :inset="c.id === p.id ? 58 : 74"
+            :inset="(selecting ? 58 : 16) + (c.id === p.id ? 0 : 16)"
             :aria-pressed="selecting ? selected.includes(c.id) : undefined"
             v-on="canEdit ? { click: () => (selecting ? toggle(c.id) : openForm(c)) } : {}"
           >
-            <template #icon>
-              <span
-                v-if="selecting"
-                class="grid size-[30px] shrink-0 place-items-center"
-                aria-hidden="true"
-              >
+            <template v-if="selecting" #icon>
+              <span class="grid size-[30px] shrink-0 place-items-center" aria-hidden="true">
                 <span
                   :class="[
                     'grid size-6 place-items-center rounded-full border-[1.6px] text-white',
@@ -259,7 +249,6 @@ const styleOf = (c: Category) => ({ icon: categoryIcon(c.icon), tone: asTone(c.t
                   ><Check v-if="selected.includes(c.id)" class="size-[13px]" stroke-width="3.4"
                 /></span>
               </span>
-              <ToneIcon v-else v-bind="styleOf(c)" size="sm" />
             </template>
           </GroupRow>
         </GroupedList>
@@ -288,9 +277,7 @@ const styleOf = (c: Category) => ({ icon: categoryIcon(c.icon), tone: asTone(c.t
             :chevron="canEdit"
             class="opacity-70"
             v-on="canEdit ? { click: () => openForm(c) } : {}"
-          >
-            <template #icon><ToneIcon v-bind="styleOf(c)" size="sm" /></template>
-          </GroupRow>
+          />
         </GroupedList>
       </template>
 
@@ -329,9 +316,7 @@ const styleOf = (c: Category) => ({ icon: categoryIcon(c.icon), tone: asTone(c.t
           :title="p.name"
           :subtitle="p.children.length ? `${p.children.length} sub` : 'Belum ada sub'"
           @click="makeSubOf(p)"
-        >
-          <template #icon><ToneIcon v-bind="styleOf(p)" size="sm" /></template>
-        </GroupRow>
+        />
       </div>
     </IosSheet>
 

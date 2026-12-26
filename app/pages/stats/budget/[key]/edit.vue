@@ -89,11 +89,6 @@ const budget = computed(
 const title = computed(() =>
   categoryId.value ? categories.label(categoryId.value, true) || 'Budget' : 'Semua pengeluaran',
 );
-const style = computed(() =>
-  categoryId.value
-    ? categories.style(categoryId.value)
-    : { icon: PiggyBank, tone: 'primary' as const },
-);
 useHead({ title: () => `Budget ${title.value} · Money Manager` });
 
 const tokens = ref<string[]>([]);
@@ -181,7 +176,7 @@ async function remove() {
         <h1
           class="m-0 flex items-center gap-1.5 truncate text-bar font-semibold tracking-[-0.02em]"
         >
-          <ToneIcon :icon="style.icon" :tone="style.tone" size="xs" />{{ title }}
+          <ToneIcon v-if="!categoryId" :icon="PiggyBank" tone="primary" size="xs" />{{ title }}
         </h1>
         <span />
       </div>

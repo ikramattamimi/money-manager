@@ -3,19 +3,18 @@ import { Check } from '@lucide/vue';
 import FieldRow from '@/components/data/FieldRow.vue';
 import FormGroup from '@/components/data/FormGroup.vue';
 import { FIELD_BUTTON, FIELD_INPUT } from '@/components/data/field';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import { TONE_FILL } from '@/components/data/tone';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import type { Category, CategoryKind } from '@/features/categories/api';
-import { asTone, CATEGORY_ICONS, CATEGORY_TONES, categoryIcon } from '@/features/categories/icons';
+import { asTone, CATEGORY_TONES } from '@/features/categories/icons';
 import { useCategories, useCategoryMutations } from '@/features/categories/useCategories';
 import FormDialogHeader from './FormDialogHeader.vue';
 
-// Tambah/ubah kategori: nama, induk (2 level), warna, ikon. Subkategori baru
-// ikut warna induknya. Mengarsipkan menyembunyikan dari pilihan, transaksi
+// Tambah/ubah kategori: nama, induk (2 level), warna. Emoji ditulis langsung
+// di nama. Subkategori baru ikut warna induknya. Mengarsipkan menyembunyikan dari pilihan, transaksi
 // lama tetap menampilkan namanya (ada Urungkan).
 const props = defineProps<{
   category: Category | null;
@@ -42,7 +41,6 @@ const parents = computed(() =>
 const form = reactive({
   name: props.category?.name ?? '',
   parentId: props.category?.parent_id ?? '',
-  icon: props.category?.icon ?? 'tag',
   tone: asTone(props.category?.tone ?? 'r1'),
 });
 const error = ref('');
@@ -68,7 +66,6 @@ function save() {
   const data = {
     name: form.name.trim(),
     parent_id: form.parentId || null,
-    icon: form.icon,
     tone: form.tone,
   };
   if (props.category) {
@@ -129,17 +126,9 @@ const TONE_NAME: Record<string, string> = {
       @close="emit('close')"
     />
 
-    <div class="flex flex-col items-center gap-1.5 pt-1">
-      <ToneIcon
-        :icon="categoryIcon(form.icon)"
-        :tone="form.tone"
-        size="lg"
-        class="size-14! [&_svg]:size-7!"
-      />
-      <span class="text-meta text-muted-foreground">{{
-        kind === 'income' ? 'Kategori pemasukan' : 'Kategori pengeluaran'
-      }}</span>
-    </div>
+    <p class="m-0 text-center text-meta text-muted-foreground">
+      {{ kind === 'income' ? 'Kategori pemasukan' : 'Kategori pengeluaran' }}
+    </p>
 
     <FormGroup
       :page="page"
@@ -157,7 +146,7 @@ const TONE_NAME: Record<string, string> = {
           maxlength="60"
           :class="FIELD_INPUT"
           autocomplete="off"
-          placeholder="mis. Makan"
+          placeholder="mis. 🍔 Makan"
           :aria-invalid="!!error || undefined"
         />
       </FieldRow>
@@ -191,30 +180,6 @@ const TONE_NAME: Record<string, string> = {
       </div>
     </FormGroup>
 
-    <FormGroup label="Ikon" :page="page">
-      <div
-        class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1 p-2"
-        role="radiogroup"
-        aria-label="Ikon"
-      >
-        <button
-          v-for="(icon, key) in CATEGORY_ICONS"
-          :key="key"
-          type="button"
-          role="radio"
-          :aria-checked="form.icon === key"
-          :aria-label="String(key)"
-          :class="[
-            'cat-pick grid size-11 place-items-center rounded-[11px]',
-            form.icon === key ? 'bg-primary-soft text-primary-accent' : 'text-muted-foreground',
-          ]"
-          @click="form.icon = String(key)"
-        >
-          <component :is="icon" class="size-5" aria-hidden="true" />
-        </button>
-      </div>
-    </FormGroup>
-
     <template v-if="category">
       <IosButton variant="gray" block class="mt-2" @click="toggleArchive">
         {{ category.archived ? 'Pulihkan kategori' : 'Arsipkan kategori' }}
@@ -241,9 +206,6 @@ const TONE_NAME: Record<string, string> = {
           </template>
         </GroupRow>
         <GroupRow v-for="p in parents" :key="p.id" :title="p.name" @click="pickParent(p.id)">
-          <template #icon
-            ><ToneIcon :icon="categoryIcon(p.icon)" :tone="asTone(p.tone)" size="sm"
-          /></template>
           <template #end>
             <Check
               v-if="form.parentId === p.id"

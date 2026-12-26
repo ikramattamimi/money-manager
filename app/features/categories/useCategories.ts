@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import type { TablesInsert, TablesUpdate } from '@/lib/database.types';
 import { categoriesApi, type Category, type CategoryKind } from './api';
-import { asTone, categoryIcon } from './icons';
+import { asTone } from './icons';
 import { categoryKeys } from './keys';
 
 export interface CategoryNode extends Category {
@@ -38,12 +38,12 @@ export function useCategories() {
     return full && parent ? `${parent.name} › ${c.name}` : c.name;
   }
 
-  function style(id: string | null | undefined) {
-    const c = id ? byId.value.get(id) : undefined;
-    return { icon: categoryIcon(c?.icon), tone: asTone(c?.tone) };
+  /** Warna kategori di grafik */
+  function tone(id: string | null | undefined) {
+    return asTone(id ? byId.value.get(id)?.tone : undefined);
   }
 
-  return { ...query, byId, tree, label, style };
+  return { ...query, byId, tree, label, tone };
 }
 
 export function useCategoryMutations() {

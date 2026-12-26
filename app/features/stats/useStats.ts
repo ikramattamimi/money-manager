@@ -69,7 +69,6 @@ export interface CategorySlice {
   value: number;
   count: number;
   tone: Tone;
-  icon: ReturnType<ReturnType<typeof useCategories>['style']>['icon'];
   /** Rincian subkategori (termasuk transaksi di induknya sendiri) */
   children: { id: string; label: string; value: number; count: number }[];
 }
@@ -97,7 +96,6 @@ export function useBreakdown(type: Ref<'income' | 'expense'>) {
     const groups = new Map<string, CategorySlice>();
     for (const row of query.data.value ?? []) {
       const rootId = row.root_id ?? 'none';
-      const style = categories.style(row.root_id);
       const group =
         groups.get(rootId) ??
         ({
@@ -107,8 +105,7 @@ export function useBreakdown(type: Ref<'income' | 'expense'>) {
             : 'Tanpa kategori',
           value: 0,
           count: 0,
-          tone: row.root_id ? style.tone : 'neutral',
-          icon: style.icon,
+          tone: categories.tone(row.root_id),
           children: [],
         } satisfies CategorySlice);
       group.value += row.total;

@@ -1,6 +1,5 @@
 import type { Component } from 'vue';
 import {
-  ArrowLeftRight,
   Award,
   Baby,
   Book,
@@ -51,8 +50,8 @@ import {
 import type { Tone } from '@/components/data/tone';
 
 /**
- * Ikon kategori yang dikenali. Kolom `categories.icon` menyimpan kuncinya
- * (kebab-case). Ikon yang tidak dikenal jatuh ke `tag`.
+ * Pilihan ikon umum untuk grup akun (lihat accounts/style.ts). Kategori sendiri
+ * tidak punya ikon; emojinya ditulis di nama.
  */
 export const CATEGORY_ICONS: Record<string, Component> = {
   utensils: Utensils,
@@ -103,16 +102,8 @@ export const CATEGORY_ICONS: Record<string, Component> = {
   tag: Tag,
 };
 
-export function categoryIcon(name: string | null | undefined): Component {
-  return (name && CATEGORY_ICONS[name]) || Tag;
-}
-
 export const CATEGORY_TONES: Tone[] = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'neutral'];
 
 export function asTone(value: string | null | undefined): Tone {
   return CATEGORY_TONES.includes(value as Tone) ? (value as Tone) : 'neutral';
 }
-
-/** Tampilan transfer dan koreksi saldo (tidak punya kategori) */
-export const TRANSFER_STYLE = { icon: ArrowLeftRight, tone: 'neutral' as Tone, name: 'Transfer' };
-export const ADJUSTMENT_STYLE = { icon: Coins, tone: 'neutral' as Tone, name: 'Koreksi saldo' };

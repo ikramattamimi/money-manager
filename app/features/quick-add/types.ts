@@ -1,4 +1,3 @@
-import type { Component } from 'vue';
 import type { Tone } from '@/components/data/tone';
 
 export type TxType = 'expense' | 'income' | 'transfer';
@@ -14,7 +13,6 @@ export interface QuickCategory {
   id: string;
   name: string;
   kind: 'income' | 'expense';
-  icon: Component;
   tone: Tone;
   /** Kata di catatan yang mengarah ke kategori ini (fase 6: dari riwayat) */
   keywords: string[];

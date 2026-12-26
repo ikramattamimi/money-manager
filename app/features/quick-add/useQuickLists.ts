@@ -1,5 +1,5 @@
 import { useAccounts } from '@/features/accounts/useAccounts';
-import { asTone, categoryIcon } from '@/features/categories/icons';
+import { asTone } from '@/features/categories/icons';
 import { useCategories } from '@/features/categories/useCategories';
 import type { QuickAccount, QuickCategory } from './types';
 
@@ -27,7 +27,6 @@ export function useQuickLists() {
         id: c.id,
         name: c.name,
         kind: c.kind,
-        icon: categoryIcon(c.icon),
         tone: asTone(c.tone),
         keywords: c.name
           .toLowerCase()

@@ -26,7 +26,7 @@ nilai literal di komponen atau halaman.
 | Latar lembut aksen | `bg-primary-soft` + `text-primary-accent` |
 | Nominal | Pemasukan `text-inc`, pengeluaran `text-exp`, transfer `text-muted-foreground`. Angka sudah `tabular-nums` dari `body` |
 | Status | `ok` / `warn` / `bad` (+ `-soft`) |
-| Ikon kategori/akun/pengaturan | `ToneIcon` dengan nada. Database: `r1`–`r6`, `neutral` (dipetakan ke biru, oranye, hijau, kuning, merah muda, ungu, abu). Ikon sistem: nama iOS (`blue`, `teal`, `indigo`, …). `solid` = ikon putih di kotak berwarna seperti Pengaturan iOS |
+| Ikon akun/pengaturan | `ToneIcon` dengan nada. Kategori tidak punya ikon: emojinya ditulis di nama, warnanya hanya untuk grafik. Database: `r1`–`r6`, `neutral` (dipetakan ke biru, oranye, hijau, kuning, merah muda, ungu, abu). Ikon sistem: nama iOS (`blue`, `teal`, `indigo`, …). `solid` = ikon putih di kotak berwarna seperti Pengaturan iOS |
 | Papan angka, grid pilihan | `--kb-*` |
 
 Font: `-apple-system, 'SF Pro Text', 'Inter'` (Inter di-host lewat

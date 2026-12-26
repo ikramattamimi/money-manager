@@ -3,8 +3,6 @@ import {
   ArrowLeftRight,
   ChevronRight,
   CircleAlert,
-  CircleCheck,
-  CircleHelp,
   FileDown,
   Plus,
   Sparkles,
@@ -269,27 +267,20 @@ function rowView(r: ReconciledRow) {
   const time = r.time ? ` · ${r.time}` : '';
   if (r.status === 'tercatat')
     return {
-      icon: CircleCheck,
-      tone: 'ok' as const,
       subtitle: `Sudah tercatat${time}`,
       warn: false,
     };
   if (c.transfer) {
     const other = accounts.name(c.counterAccountId);
     return {
-      icon: ArrowLeftRight,
-      tone: 'neutral' as const,
       subtitle: other
         ? `${r.direction === 'out' ? 'Ke' : 'Dari'} ${other}${time}`
         : 'Pilih akun lawan transfer',
       warn: !other,
     };
   }
-  const style = categories.style(c.categoryId);
   const label = categories.label(c.categoryId, true);
   return {
-    icon: c.categoryId ? style.icon : r.status === 'ragu' ? CircleHelp : Tag,
-    tone: c.categoryId ? style.tone : ('neutral' as const),
     subtitle: `${label || 'Tanpa kategori'}${time}`,
     warn: false,
   };

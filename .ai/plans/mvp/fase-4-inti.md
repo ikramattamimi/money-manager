@@ -114,6 +114,8 @@ Dikerjakan di branch `fase-4-inti`. Perbedaan dari rencana:
   di migration `category_icon_tone` dan `category_sub_tone`. Supaya sama
   dengan bahasa visual fase 3 (`ToneIcon`). Subkategori ikut warna induknya.
   Daftar ikon ada di `app/features/categories/icons.ts`.
+  *Diubah 2026-12-26:* pilihan ikon dihapus; kategori tampil sebagai nama
+  saja dengan emoji di dalamnya, warna hanya dipakai di grafik.
 - **RPC:** `months_overview(book, year)` menggantikan `month_summary`, sekalian
   untuk tampilan Bulanan. Ditambah `account_ledger` (saldo berjalan, T6) dan
   `adjust_balance` (T4). Semua `SECURITY INVOKER`, jadi RLS tetap berlaku. Tes

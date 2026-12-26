@@ -11,7 +11,6 @@ import {
   X,
   Zap,
 } from '@lucide/vue';
-import { TONE_CLASS } from '@/components/data/tone';
 import Dock from '@/components/ios/Dock.vue';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
@@ -478,7 +477,6 @@ const dateLabel = computed(() => {
   const p = dayParts(form.date);
   return `${p.weekday}, ${p.num} ${MONTHS_SHORT[Number(form.date.slice(5, 7)) - 1]} ${form.date.slice(0, 4)}`;
 });
-const categoryStyle = computed(() => (form.categoryId ? categories.style(form.categoryId) : null));
 const categoryText = computed(() =>
   form.categoryId ? categories.label(form.categoryId, true) : '',
 );
@@ -1130,16 +1128,6 @@ const panelTitle = computed(() =>
           >
             <span class="tx-label">Kategori</span>
             <span class="flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-row font-medium">
-              <span
-                v-if="categoryStyle"
-                :class="[
-                  'grid size-[26px] shrink-0 place-items-center rounded-lg',
-                  TONE_CLASS[categoryStyle.tone],
-                ]"
-                aria-hidden="true"
-              >
-                <component :is="categoryStyle.icon" class="size-[14px]" />
-              </span>
               <span v-if="categoryText" class="truncate">{{ categoryText }}</span>
               <span v-else class="font-normal text-ter">Pilih kategori</span>
             </span>

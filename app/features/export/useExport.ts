@@ -3,7 +3,7 @@ import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useCategories } from '@/features/categories/useCategories';
 import { exportApi } from './api';
-import { toRealbyteRows } from './realbyteRows';
+import { exportCategoryName, toRealbyteRows } from './realbyteRows';
 
 /** Ekspor transaksi rentang tertentu ke .xlsx gaya Realbyte, langsung diunduh */
 export function useExportExcel() {
@@ -13,7 +13,7 @@ export function useExportExcel() {
 
   const withEmoji = (id: string) => {
     const c = categories.byId.value.get(id);
-    return c ? `${c.emoji} ${c.name}`.trim() : '';
+    return c ? exportCategoryName(c) : '';
   };
 
   return useMutation({

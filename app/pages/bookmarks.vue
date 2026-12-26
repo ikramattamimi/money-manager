@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import Toaster from '@/components/base/Toaster.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
-import { TRANSFER_STYLE } from '@/features/categories/icons';
 import { useCategories } from '@/features/categories/useCategories';
 import type { Template } from '@/features/templates/api';
 import { useTemplateMutations, useTemplates } from '@/features/templates/useTemplates';
@@ -25,8 +23,6 @@ const accounts = useAccounts();
 const categories = useCategories();
 const editor = useTxEditor();
 
-const style = (t: Template) =>
-  t.type === 'transfer' ? TRANSFER_STYLE : categories.style(t.category_id);
 const caption = (t: Template) =>
   t.type === 'transfer'
     ? `${accounts.name(t.account_id)} → ${accounts.name(t.to_account_id)}`
@@ -88,7 +84,6 @@ function use(t: Template) {
           class="bm-row flex min-h-14 w-full items-center gap-3 py-2 pl-4 pr-3.5 text-left active:bg-fill-press"
           @click="use(t)"
         >
-          <ToneIcon :icon="style(t).icon" :tone="style(t).tone" />
           <span class="flex min-w-0 flex-1 flex-col">
             <b class="truncate text-row font-medium">{{ t.note || t.name }}</b>
             <span class="truncate text-meta text-muted-foreground">{{ caption(t) }}</span>

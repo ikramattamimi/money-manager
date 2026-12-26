@@ -32,6 +32,13 @@ export interface ExportLookup {
   category: (id: string | null) => { parent: string; child: string };
 }
 
+/** Nama untuk ekspor. Emoji hasil impor dipakai hanya kalau nama belum diawali emoji sendiri */
+export function exportCategoryName(c: { emoji: string; name: string }): string {
+  return /^[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(c.name)
+    ? c.name
+    : `${c.emoji} ${c.name}`.trim();
+}
+
 /** ISO UTC → serial Excel berisi jam dinding WIB (kebalikan serialToIso di server) */
 export function isoToSerial(iso: string): number {
   const wallClock = new Date(iso).getTime() + 7 * 3_600_000;

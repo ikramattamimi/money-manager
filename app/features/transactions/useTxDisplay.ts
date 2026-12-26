@@ -1,7 +1,6 @@
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useBookMembers } from '@/features/books/useBookAdmin';
-import { ADJUSTMENT_STYLE, TRANSFER_STYLE } from '@/features/categories/icons';
 import { useCategories } from '@/features/categories/useCategories';
 import { formatRupiah } from '@/lib/format';
 import { formatTime } from '@/lib/time';
@@ -10,7 +9,7 @@ import { netAmount } from './effects';
 
 const SIGN = { income: '+', expense: '−', transfer: '' } as const;
 
-/** Data tampilan satu transaksi (ikon, judul, sub, nominal bertanda); dasar rowView */
+/** Data tampilan satu transaksi (judul, sub, nominal bertanda); dasar rowView */
 export function useTxDisplay() {
   const categories = useCategories();
   const accounts = useAccounts();
@@ -24,14 +23,11 @@ export function useTxDisplay() {
   });
 
   function rowProps(t: Transaction, perspectiveAccountId?: string) {
-    const style = t.is_adjustment
-      ? ADJUSTMENT_STYLE
+    const name = t.is_adjustment
+      ? 'Koreksi saldo'
       : t.type === 'transfer'
-        ? TRANSFER_STYLE
-        : {
-            ...categories.style(t.category_id),
-            name: categories.label(t.category_id) || 'Tanpa kategori',
-          };
+        ? 'Transfer'
+        : categories.label(t.category_id) || 'Tanpa kategori';
 
     // Kaitan reimburse/utang: nominal bersih + nominal asli dicoret, konsisten di
     // semua daftar (Transaksi, Statistik, budget, rincian akun).
@@ -51,7 +47,7 @@ export function useTxDisplay() {
           (t.fee ? ` · biaya ${formatRupiah(t.fee)}` : '')
         : t.type === 'income' && linkNote
           ? `${linkNote} · ${accounts.name(t.account_id)}`
-          : `${t.is_adjustment ? 'Koreksi saldo' : style.name} · ${accounts.name(t.account_id)}`;
+          : `${name} · ${accounts.name(t.account_id)}`;
 
     // Di detail akun, transfer dilihat dari sisi akun itu: keluar merah, masuk biru
     let kind: 'income' | 'expense' | 'transfer' = t.is_adjustment ? 'transfer' : t.type;
@@ -63,9 +59,7 @@ export function useTxDisplay() {
     }
 
     return {
-      icon: style.icon,
-      tone: style.tone,
-      title: t.note || style.name,
+      title: t.note || name,
       subtitle,
       amount: sign + formatRupiah(net),
       was: linked.length ? formatRupiah(t.amount) : undefined,

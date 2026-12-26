@@ -60,7 +60,7 @@ const title = computed(() =>
 );
 const style = computed(() =>
   categoryId.value
-    ? categories.style(categoryId.value)
+    ? null
     : {
         icon: isOther.value ? Layers : PiggyBank,
         tone: isOther.value ? ('neutral' as const) : ('primary' as const),
@@ -205,7 +205,7 @@ const editor = useTxEditor();
     <NavBar :title="title" back="Budget" back-to="/stats">
       <template #title>
         <span class="flex items-center justify-center gap-1.5">
-          <ToneIcon :icon="style.icon" :tone="style.tone" size="xs" />{{ title }}
+          <ToneIcon v-if="style" :icon="style.icon" :tone="style.tone" size="xs" />{{ title }}
         </span>
       </template>
       <template #right>

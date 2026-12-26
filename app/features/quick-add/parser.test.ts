@@ -10,12 +10,11 @@ const accounts: QuickAccount[] = [
   { id: 'jago-kuliah', name: 'Jago - Kuliah', aliases: ['jago - kuliah'] },
   { id: 'seabank', name: 'Seabank', aliases: ['seabank'] },
 ];
-const icon = {} as QuickCategory['icon'];
 const categories: QuickCategory[] = [
-  { id: 'coffee', name: 'Kopi', kind: 'expense', icon, tone: 'r2', keywords: ['kopi'] },
-  { id: 'fuel', name: 'Bensin', kind: 'expense', icon, tone: 'r5', keywords: ['bensin'] },
-  { id: 'food', name: 'Makan', kind: 'expense', icon, tone: 'r1', keywords: ['makan'] },
-  { id: 'salary', name: 'Gaji', kind: 'income', icon, tone: 'r3', keywords: ['gaji'] },
+  { id: 'coffee', name: 'Kopi', kind: 'expense', tone: 'r2', keywords: ['kopi'] },
+  { id: 'fuel', name: 'Bensin', kind: 'expense', tone: 'r5', keywords: ['bensin'] },
+  { id: 'food', name: 'Makan', kind: 'expense', tone: 'r1', keywords: ['makan'] },
+  { id: 'salary', name: 'Gaji', kind: 'income', tone: 'r3', keywords: ['gaji'] },
 ];
 
 // Sabtu, 24 Okt 2026 14.05 WIB

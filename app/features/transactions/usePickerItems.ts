@@ -2,7 +2,6 @@ import type { GridItem } from '@/components/data/GridPicker.vue';
 import type { Account } from '@/features/accounts/api';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import type { Category, CategoryKind } from '@/features/categories/api';
-import { asTone, categoryIcon } from '@/features/categories/icons';
 import { useCategories } from '@/features/categories/useCategories';
 
 /** Isi GridPicker (gaya Realbyte) untuk kategori dan akun buku aktif */
@@ -16,19 +15,15 @@ export function usePickerItems() {
    */
   function categoryItems(kind: CategoryKind, archived?: Category | null): GridItem[] {
     const items: GridItem[] = categories.tree(kind).map((p) => {
-      const style = { icon: categoryIcon(p.icon), tone: asTone(p.tone) };
       return {
         id: p.id,
         label: p.name,
-        ...style,
         children: p.children.length
           ? [
-              { id: p.id, label: p.name, hint: 'umum', ...style },
+              { id: p.id, label: p.name, hint: 'umum' },
               ...p.children.map((c) => ({
                 id: c.id,
                 label: c.name,
-                icon: categoryIcon(c.icon),
-                tone: asTone(c.tone),
               })),
             ]
           : undefined,
@@ -39,8 +34,6 @@ export function usePickerItems() {
         id: archived.id,
         label: categories.label(archived.id, true),
         hint: 'diarsipkan',
-        icon: categoryIcon(archived.icon),
-        tone: asTone(archived.tone),
       });
     items.push({ id: '', label: 'Tanpa kategori' });
     return items;

@@ -2,7 +2,6 @@
 import FieldRow from '@/components/data/FieldRow.vue';
 import FormGroup from '@/components/data/FormGroup.vue';
 import InlineAmount from '@/components/data/InlineAmount.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import { FIELD_BUTTON, FIELD_INPUT } from '@/components/data/field';
 import IosButton from '@/components/ios/IosButton.vue';
 import IosSheet from '@/components/ios/IosSheet.vue';
@@ -99,7 +98,6 @@ function choose(id: string) {
   picker.value = null;
 }
 const accountName = (id: string) => accountById.value.get(id)?.name ?? '';
-const categoryStyle = computed(() => (form.categoryId ? categories.style(form.categoryId) : null));
 
 function save() {
   for (const key of Object.keys(errors)) Reflect.deleteProperty(errors, key);
@@ -184,12 +182,6 @@ function remove() {
           :class="[FIELD_BUTTON, !form.categoryId && 'text-muted-foreground']"
           @click="picker = 'category'"
         >
-          <ToneIcon
-            v-if="categoryStyle"
-            :icon="categoryStyle.icon"
-            :tone="categoryStyle.tone"
-            size="xs"
-          />
           <span class="truncate">{{
             form.categoryId ? categories.label(form.categoryId, true) : 'Tanpa kategori'
           }}</span>

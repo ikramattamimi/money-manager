@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue';
 import Overlay from '@/components/base/Overlay.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
@@ -10,8 +9,6 @@ import NavBar from '@/components/ios/NavBar.vue';
 import RecurringForm from '@/components/money/RecurringForm.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
-import { TRANSFER_STYLE } from '@/features/categories/icons';
-import { useCategories } from '@/features/categories/useCategories';
 import type { RecurringRule } from '@/features/recurring/api';
 import { FREQUENCY_LABEL, useRecurringRules } from '@/features/recurring/useRecurring';
 import { formatRupiah } from '@/lib/format';
@@ -25,7 +22,6 @@ useHead({ title: 'Ulangi & cicilan · Money Manager' });
 const { canEdit } = useActiveBook();
 const rules = useRecurringRules();
 const accounts = useAccounts();
-const categories = useCategories();
 
 const active = computed(() => (rules.data.value ?? []).filter((r) => r.active));
 const inactive = computed(() => (rules.data.value ?? []).filter((r) => !r.active));
@@ -34,8 +30,6 @@ const date = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
   return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
 };
-const style = (r: RecurringRule) =>
-  r.type === 'transfer' ? TRANSFER_STYLE : categories.style(r.category_id);
 const schedule = (r: RecurringRule) => {
   const f = FREQUENCY_LABEL[r.frequency];
   const every = r.interval > 1 ? `Setiap ${r.interval} ${f.unit}` : f.one;
@@ -106,9 +100,7 @@ function openForm(rule: RecurringRule | null) {
             :value-tone="tone(r)"
             :chevron="canEdit"
             v-on="canEdit ? { click: () => openForm(r) } : {}"
-          >
-            <template #icon><ToneIcon v-bind="style(r)" size="sm" /></template>
-          </GroupRow>
+          />
         </GroupedList>
         <GroupedList v-if="inactive.length" label="Nonaktif atau selesai">
           <GroupRow
@@ -120,9 +112,7 @@ function openForm(rule: RecurringRule | null) {
             :chevron="canEdit"
             class="opacity-70"
             v-on="canEdit ? { click: () => openForm(r) } : {}"
-          >
-            <template #icon><ToneIcon v-bind="style(r)" size="sm" /></template>
-          </GroupRow>
+          />
         </GroupedList>
       </template>
     </div>

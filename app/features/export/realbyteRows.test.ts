@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseRealbyte, serialToIso } from '../../../server/utils/realbyte';
-import { isoToSerial, toRealbyteRows, type ExportTx } from './realbyteRows';
+import { exportCategoryName, isoToSerial, toRealbyteRows, type ExportTx } from './realbyteRows';
 
 const ACCOUNTS: Record<string, string> = { a1: 'BCA', a2: 'Gopay', a3: 'Cash' };
 const CATEGORIES: Record<string, { parent: string; child: string }> = {
@@ -95,5 +95,18 @@ describe('ekspor gaya Realbyte', () => {
       category: 'expense:food/snacks',
       note: 'kopi',
     });
+  });
+});
+
+describe('exportCategoryName', () => {
+  it('memakai emoji hasil impor kalau nama tanpa emoji', () => {
+    expect(exportCategoryName({ emoji: '🥘', name: 'Food' })).toBe('🥘 Food');
+    expect(exportCategoryName({ emoji: '', name: '3D Print' })).toBe('3D Print');
+  });
+
+  it('tidak mendobel emoji yang sudah ditulis di nama', () => {
+    expect(exportCategoryName({ emoji: '🥘', name: '🥘 Food' })).toBe('🥘 Food');
+    expect(exportCategoryName({ emoji: '🥘', name: '🍜 Food' })).toBe('🍜 Food');
+    expect(exportCategoryName({ emoji: '', name: '🇯🇵 Liburan' })).toBe('🇯🇵 Liburan');
   });
 });

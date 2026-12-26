@@ -6,7 +6,6 @@ import Overlay from '@/components/base/Overlay.vue';
 import EmptyState from '@/components/data/EmptyState.vue';
 import ListRow from '@/components/data/ListRow.vue';
 import Skeleton from '@/components/data/Skeleton.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import { Button } from '@/components/ui/button';
 import { useActiveBook } from '@/features/books/useActiveBook';
 import { useCategories } from '@/features/categories/useCategories';
@@ -292,11 +291,7 @@ async function unlink(incomeId: string) {
             :value="formatRupiah(c.remaining)"
             :meta="c.remaining < c.amount ? `dari ${formatRupiah(c.amount)}` : undefined"
             @click="add(c)"
-          >
-            <template #lead>
-              <ToneIcon v-bind="categories.style(c.category_id)" size="sm" />
-            </template>
-          </ListRow>
+          />
         </div>
       </div>
     </Overlay>

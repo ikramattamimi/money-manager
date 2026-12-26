@@ -12,7 +12,6 @@ import {
   type BudgetSlot,
 } from '@/features/budgets/period';
 import { useBudgetStatus } from '@/features/budgets/useBudgets';
-import { useCategories } from '@/features/categories/useCategories';
 import { formatRupiah } from '@/lib/format';
 
 // Tab Budget di Statistik (mockup stats-budget): kartu "Sisa (mingguan/bulanan/tahunan)" +
@@ -31,7 +30,6 @@ const props = defineProps<{
 }>();
 
 const { canEdit, monthStartDay } = useActiveBook();
-const categories = useCategories();
 const slot = computed(() => props.budgetSlot);
 const words = computed(() => BUDGET_WORDS[slot.value.period]);
 const { query, views } = useBudgetStatus(slot);
@@ -59,9 +57,6 @@ const overRows = computed(() =>
     .map((b) => ({
       key: b.category_id ?? 'total',
       label: b.label,
-      ...(b.category_id
-        ? categories.style(b.category_id)
-        : { icon: PiggyBank, tone: 'primary' as const }),
       over: -b.remaining,
       overText: formatRupiah(-b.remaining),
       detail: `${formatRupiah(b.spent)} dari ${formatRupiah(b.limit)}`,
@@ -107,14 +102,10 @@ const totalRow = computed(() => {
 
 const rows = computed(() =>
   [...(totalRow.value ? [totalRow.value] : []), ...perCategory.value].map((b) => {
-    const style = b.category_id
-      ? categories.style(b.category_id)
-      : { icon: PiggyBank, tone: 'primary' as const };
     const pct = Math.round(b.ratio * 100);
     return {
       key: b.category_id ?? 'total',
       label: b.label,
-      ...style,
       budget: formatRupiah(b.limit),
       width: Math.min(100, b.ratio * 100),
       pct: `${pct}%`,
@@ -202,7 +193,6 @@ const rows = computed(() =>
             :to="`/stats/budget/${o.key}?${slotQuery(slot)}`"
             class="over-row flex min-h-12 items-center gap-3 px-4 py-2 active:bg-fill-press"
           >
-            <ToneIcon :icon="o.icon" :tone="o.tone" size="sm" />
             <span class="flex min-w-0 flex-1 flex-col">
               <b class="truncate text-label font-medium">{{ o.label }}</b>
               <span class="truncate text-meta text-muted-foreground">{{ o.detail }}</span>
@@ -241,7 +231,9 @@ const rows = computed(() =>
           >
             <span class="flex min-w-0 flex-col gap-1">
               <span class="flex items-center gap-1.5 truncate text-note text-muted-foreground">
-                <ToneIcon :icon="b.icon" :tone="b.tone" size="xs" />{{ b.label }}
+                <ToneIcon v-if="b.key === 'total'" :icon="PiggyBank" tone="primary" size="xs" />{{
+                  b.label
+                }}
               </span>
               <b class="whitespace-nowrap text-amount font-semibold tracking-[-0.01em]">{{
                 b.budget

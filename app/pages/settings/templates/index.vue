@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue';
 import Overlay from '@/components/base/Overlay.vue';
-import ToneIcon from '@/components/data/ToneIcon.vue';
 import EmptyCard from '@/components/ios/EmptyCard.vue';
 import GroupRow from '@/components/ios/GroupRow.vue';
 import GroupedList from '@/components/ios/GroupedList.vue';
@@ -10,7 +9,6 @@ import NavBar from '@/components/ios/NavBar.vue';
 import TemplateForm from '@/components/money/TemplateForm.vue';
 import { useAccounts } from '@/features/accounts/useAccounts';
 import { useActiveBook } from '@/features/books/useActiveBook';
-import { TRANSFER_STYLE } from '@/features/categories/icons';
 import { useCategories } from '@/features/categories/useCategories';
 import type { Template } from '@/features/templates/api';
 import { useTemplates } from '@/features/templates/useTemplates';
@@ -27,8 +25,6 @@ const templates = useTemplates();
 const accounts = useAccounts();
 const categories = useCategories();
 
-const style = (t: Template) =>
-  t.type === 'transfer' ? TRANSFER_STYLE : categories.style(t.category_id);
 const subtitle = (t: Template) =>
   [
     t.type === 'transfer'
@@ -88,9 +84,7 @@ function openForm(template: Template | null) {
             :value-tone="t.amount ? tone(t) : undefined"
             :chevron="canEdit"
             v-on="canEdit ? { click: () => openForm(t) } : {}"
-          >
-            <template #icon><ToneIcon v-bind="style(t)" size="sm" /></template>
-          </GroupRow>
+          />
         </GroupedList>
         <p class="mx-8 mt-2 text-meta leading-[1.45] text-muted-foreground">
           Pakai lewat tahan tombol + → Dari bookmark. Bookmark tanpa nominal membuka papan angka

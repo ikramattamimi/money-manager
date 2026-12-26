@@ -45,7 +45,7 @@ const { slices } = useBreakdown(kind);
 const slice = computed(() => slices.value.find((s) => s.id === id.value) ?? null);
 const color = computed(
   () =>
-    `var(--tone-${IOS_TONE[slice.value?.tone ?? (isNone.value ? 'neutral' : categories.style(id.value).tone)]})`,
+    `var(--tone-${IOS_TONE[slice.value?.tone ?? (isNone.value ? 'neutral' : categories.tone(id.value))]})`,
 );
 const pct = (v: number) => (slice.value?.value ? Math.round((v / slice.value.value) * 100) : 0);
 
